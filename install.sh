@@ -204,6 +204,10 @@ if [ ! -f "$RETRO_DIR/.boot-enabled" ]; then
 else
   say "Boot screens: run  retro-theme --boot  once to bring their artwork up to this version"
 fi
+if [ ! -f "$RETRO_DIR/.spotify-enabled" ]; then
+  say "Optional: theme the Spotify desktop app (needs spicetify-cli):  retro-theme --spotify"
+fi
+say "Discord: Vesktop / Vencord get the Retro Orbit theme automatically (Settings → Themes)"
 say "Optional: slowly drifting stars behind the stripes (plays only on the charger):"
 say "  ◐ menu → Drifting stars, or: retro-theme --live on"
 say "Switch everything at once: the ◐ button at the right end of the bar, or: retro-theme red-planet"

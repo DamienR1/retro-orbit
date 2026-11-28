@@ -1,0 +1,114 @@
+/* Retro Orbit for Spotify (Spicetify) — sticker panels, thick outlines, wallpaper stripes.
+   Colors come from color.ini (one section per Retro theme; retro-theme switches the section). */
+
+:root {
+  --ro-outline: 3px solid var(--spice-outline);
+  --ro-radius: 16px;
+}
+
+/* window and panels */
+body, .Root, .Root__top-container { background-color: var(--spice-window) !important; }
+.Root__nav-bar, .Root__main-view, .Root__right-sidebar > * {
+  border-radius: var(--ro-radius) !important;
+  background-color: var(--spice-main) !important;
+}
+
+/* search box: cream sticker pill */
+[data-testid="search-input"], .x-searchInput-searchInputInput, form[role="search"] input {
+  background-color: var(--spice-sticker) !important;
+  color: var(--spice-sticker-text) !important;
+  border: var(--ro-outline) !important;
+  border-radius: 999px !important;
+}
+form[role="search"] svg, .x-searchInput-searchInputSearchIcon { color: var(--spice-sticker-text) !important; }
+
+/* library filter chips: the selected one is a mustard pill */
+[data-encore-id="chip"] { border-radius: 999px !important; }
+[data-encore-id="chip"][aria-checked="true"], [data-encore-id="chip"][aria-selected="true"] {
+  background-color: var(--spice-pill) !important;
+  color: var(--spice-sticker-text) !important;
+  box-shadow: 0 0 0 2.5px var(--spice-outline) !important;
+}
+
+/* the open playlist in the library: cream sticker */
+.main-yourLibraryX-listItem [aria-current="page"],
+.main-yourLibraryX-listItem [aria-selected="true"],
+.main-rootlist-rootlistItemLinkActive {
+  background-color: var(--spice-sticker) !important;
+  border: var(--ro-outline) !important;
+  border-radius: 12px !important;
+}
+.main-yourLibraryX-listItem [aria-current="page"] *,
+.main-yourLibraryX-listItem [aria-selected="true"] * { color: var(--spice-sticker-text) !important; }
+.main-yourLibraryX-listItem [aria-current="page"] [data-encore-id="text"]:first-child { color: var(--spice-accent) !important; }
+
+/* playlist / album header: drop Spotify's tint, add the stripe band along the bottom */
+.main-entityHeader-backgroundColor, .main-entityHeader-overlay, .main-actionBarBackground-background,
+.main-entityHeader-background { background: transparent !important; background-image: none !important; }
+.main-entityHeader-container {
+  box-shadow: inset 0 -8px 0 var(--spice-stripe4), inset 0 -16px 0 var(--spice-stripe3),
+              inset 0 -24px 0 var(--spice-stripe2), inset 0 -32px 0 var(--spice-stripe1) !important;
+  padding-bottom: 48px !important;
+}
+.main-entityHeader-image, .main-entityHeader-imagePlaceholder {
+  border: 4px solid var(--spice-outline) !important;
+  border-radius: 12px !important;
+}
+
+/* big round play buttons: orange with a thick outline */
+[data-testid="play-button"] > span, .main-playButton-PlayButton > span,
+button[data-encore-id="buttonPrimary"] > span {
+  background-color: var(--spice-accent) !important;
+  color: var(--spice-outline) !important;
+  border: 3px solid var(--spice-outline) !important;
+}
+
+/* track list: the song that's playing in the accent color */
+.main-trackList-playingIcon, .main-trackList-rowTitle[data-is-playing="true"],
+.main-trackList-trackListRow[aria-selected="true"] .main-trackList-rowTitle { color: var(--spice-accent) !important; }
+.main-trackList-trackListRow:hover, .main-trackList-trackListRow[aria-selected="true"] {
+  background-color: rgba(var(--spice-rgb-misc), .6) !important;
+  border-radius: 10px;
+}
+
+/* ---------- now-playing bar: the cream sticker, like the top bar ---------- */
+.Root__now-playing-bar, [data-testid="now-playing-bar"] {
+  background-color: var(--spice-sticker) !important;
+  border: 4px solid var(--spice-outline) !important;
+  border-radius: 22px !important;
+  margin: 8px !important;
+}
+.Root__now-playing-bar footer, .Root__now-playing-bar > div { background: transparent !important; }
+.Root__now-playing-bar a, .Root__now-playing-bar span, .Root__now-playing-bar div,
+.Root__now-playing-bar button { color: var(--spice-sticker-text) !important; }
+.Root__now-playing-bar .cover-art, .main-nowPlayingWidget-coverArt img {
+  border: 2.5px solid var(--spice-outline) !important;
+  border-radius: 10px !important;
+}
+/* play/pause: an orange pill */
+[data-testid="control-button-playpause"] {
+  background-color: var(--spice-accent) !important;
+  color: var(--spice-outline) !important;
+  border: 3px solid var(--spice-outline) !important;
+  border-radius: 999px !important;
+  width: 56px !important;
+}
+[data-testid="control-button-playpause"] svg { fill: var(--spice-outline) !important; }
+/* progress + volume bars: outlined pills (orange progress, mustard volume) */
+.Root__now-playing-bar .progress-bar {
+  --fg-color: var(--spice-accent) !important;
+  --is-active-fg-color: var(--spice-accent) !important;
+  --bg-color: transparent !important;
+}
+.Root__now-playing-bar .progress-bar__bg, .Root__now-playing-bar [data-testid="progress-bar-background"] {
+  background-color: var(--spice-sticker) !important;
+  border: 2.5px solid var(--spice-outline) !important;
+  border-radius: 999px !important;
+  height: 10px !important;
+}
+.Root__now-playing-bar .volume-bar .progress-bar { --fg-color: var(--spice-accent2) !important; --is-active-fg-color: var(--spice-accent2) !important; }
+.Root__now-playing-bar .progress-bar__slider {
+  background-color: var(--spice-sticker) !important;
+  border: 3px solid var(--spice-outline) !important;
+  width: 16px !important; height: 16px !important;
+}

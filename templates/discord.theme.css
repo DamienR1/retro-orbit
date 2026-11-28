@@ -1,0 +1,148 @@
+/**
+ * @name Retro Orbit
+ * @description Space-age sticker theme that follows retro-theme ({{LABEL}}). Generated — edit ~/.config/retro-orbit/templates/discord.theme.css instead.
+ * @author drohrman
+ * @version 1.0.0
+ */
+
+:root, .theme-dark, .theme-darker, .theme-midnight, .visual-refresh {
+  --ro-bg: {{BG}};
+  --ro-bg2: {{BG2}};
+  --ro-fg: {{FG}};
+  --ro-accent: {{ACCENT}};
+  --ro-accent2: {{ACCENT2}};
+  --ro-cool: {{COOL}};
+  --ro-muted: {{MUTED}};
+  --ro-warn: {{WARN}};
+  --ro-sticker: {{BAR_BG}};
+  --ro-ink: {{BAR_FG}};
+  --ro-outline: {{BAR_OUTLINE}};
+  --ro-pill: {{BAR_PILL}};
+  --ro-s1: {{STRIPE1}};
+  --ro-s2: {{STRIPE2}};
+  --ro-s3: {{STRIPE3}};
+  --ro-s4: {{STRIPE4}};
+
+  /* classic Discord variables */
+  --background-primary: var(--ro-bg);
+  --background-secondary: var(--ro-bg2);
+  --background-secondary-alt: var(--ro-bg2);
+  --background-tertiary: var(--ro-bg);
+  --background-floating: var(--ro-bg2);
+  --background-accent: var(--ro-muted);
+  --background-modifier-hover: rgba({{MUTED_RGB}}, .45);
+  --background-modifier-active: rgba({{MUTED_RGB}}, .6);
+  --background-modifier-selected: rgba({{MUTED_RGB}}, .7);
+  --background-modifier-accent: rgba({{FG_RGB}}, .12);
+  --channeltextarea-background: var(--ro-sticker);
+  --text-normal: var(--ro-fg);
+  --text-muted: rgba({{FG_RGB}}, .62);
+  --text-link: var(--ro-cool);
+  --header-primary: var(--ro-fg);
+  --header-secondary: rgba({{FG_RGB}}, .7);
+  --interactive-normal: rgba({{FG_RGB}}, .8);
+  --interactive-hover: var(--ro-fg);
+  --interactive-active: var(--ro-fg);
+  --interactive-muted: rgba({{FG_RGB}}, .35);
+  --channels-default: rgba({{FG_RGB}}, .75);
+  --brand-experiment: var(--ro-accent);
+  --brand-500: var(--ro-accent);
+  --scrollbar-auto-thumb: var(--ro-muted);
+  --scrollbar-thin-thumb: var(--ro-muted);
+
+  /* 2025+ "visual refresh" variables */
+  --background-base-lowest: var(--ro-bg);
+  --background-base-lower: var(--ro-bg);
+  --background-base-low: var(--ro-bg2);
+  --background-surface-high: var(--ro-bg2);
+  --background-surface-higher: var(--ro-bg2);
+  --background-surface-highest: var(--ro-muted);
+  --bg-base-primary: var(--ro-bg);
+  --bg-base-secondary: var(--ro-bg2);
+  --bg-base-tertiary: var(--ro-bg);
+  --bg-surface-raised: var(--ro-bg2);
+  --bg-surface-overlay: var(--ro-bg2);
+  --text-default: var(--ro-fg);
+  --text-strong: var(--ro-fg);
+  --text-subtle: rgba({{FG_RGB}}, .7);
+  --chat-background-default: var(--ro-bg);
+  --border-subtle: rgba({{FG_RGB}}, .1);
+}
+
+/* ---------- server rail ---------- */
+nav[aria-label*="Servers"] [class*="wrapper_"] svg foreignObject { border-radius: 50%; }
+nav[aria-label*="Servers"] [class*="selected_"] svg foreignObject,
+nav[aria-label*="Servers"] [class*="wrapper_"]:hover svg foreignObject {
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 3px var(--ro-outline);
+}
+nav[aria-label*="Servers"] [class*="pill_"] [class*="item_"] { background-color: var(--ro-fg) !important; }
+
+/* ---------- server header: a little stripe corner ---------- */
+[class*="sidebar_"] header[class*="header_"] {
+  background-image: linear-gradient(120deg, transparent 72%,
+    var(--ro-s1) 72% 76%, var(--ro-s2) 76% 80%, var(--ro-s3) 80% 84%, var(--ro-s4) 84% 88%, transparent 88%) !important;
+  border-bottom: 3px solid var(--ro-outline);
+}
+
+/* ---------- selected channel: cream sticker ---------- */
+[class*="modeSelected_"] [class*="link_"], li[class*="selected_"] [class*="link_"] {
+  background-color: var(--ro-sticker) !important;
+  box-shadow: 0 0 0 3px var(--ro-outline);
+  border-radius: 10px;
+}
+[class*="modeSelected_"] [class*="link_"] *, li[class*="selected_"] [class*="link_"] * { color: var(--ro-ink) !important; font-weight: 700; }
+
+/* ---------- user panel: cream sticker ---------- */
+section[class*="panels_"] {
+  background-color: var(--ro-sticker) !important;
+  border: 3px solid var(--ro-outline);
+  border-radius: 16px;
+  margin: 8px;
+}
+section[class*="panels_"] *, section[class*="panels_"] button { color: var(--ro-ink) !important; }
+
+/* ---------- message box: cream pill ---------- */
+form [class*="channelTextArea_"] {
+  background-color: var(--ro-sticker) !important;
+  border: 3.5px solid var(--ro-outline) !important;
+  border-radius: 28px !important;
+}
+form [class*="channelTextArea_"] [class*="scrollableContainer_"] { background: transparent !important; }
+form [class*="channelTextArea_"] [role="textbox"], form [class*="channelTextArea_"] [class*="placeholder_"],
+form [class*="channelTextArea_"] button { color: var(--ro-ink) !important; }
+
+/* ---------- messages ---------- */
+[class*="username_"] { font-weight: 700; }
+code[class*="inline"], pre code {
+  background-color: var(--ro-bg) !important;
+  border: 2px solid var(--ro-muted) !important;
+  color: var(--ro-accent2) !important;
+  border-radius: 8px;
+}
+article[class*="embedFull_"], div[class*="embedFull_"] {
+  background-color: var(--ro-bg2) !important;
+  border-left: 6px solid var(--ro-accent) !important;
+  border-radius: 12px;
+}
+[class*="reaction_"] {
+  background-color: var(--ro-sticker) !important;
+  border: 2.5px solid var(--ro-outline) !important;
+  border-radius: 999px !important;
+}
+[class*="reaction_"] [class*="reactionCount_"] { color: var(--ro-ink) !important; }
+[class*="mentioned_"] { background-color: rgba({{ACCENT2_RGB}}, .12) !important; }
+[class*="mentioned_"]::before { background-color: var(--ro-accent2) !important; }
+
+/* ---------- member list + popouts ---------- */
+aside[class*="membersWrap_"], div[class*="members_"] { background-color: var(--ro-bg2) !important; }
+[class*="userPopout"], [class*="userProfileOuter_"] { border: 3px solid var(--ro-outline); border-radius: 16px; }
+
+/* buttons */
+button[class*="colorBrand_"], [class*="lookFilled_"][class*="colorBrand_"] {
+  background-color: var(--ro-accent) !important;
+  color: var(--ro-outline) !important;
+  border: 2.5px solid var(--ro-outline);
+  border-radius: 999px;
+  font-weight: 700;
+}

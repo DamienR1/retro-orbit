@@ -16,6 +16,9 @@
 #   retro-theme --restore-apps → put the original notification, GTK and Qt styling back
 #   retro-theme --live on|off  → slowly drifting stars behind the stripes (only plays on the charger)
 #   retro-theme --fuel test|off|on → low-battery "fuel" alerts and the charger "docked" chime
+#   retro-theme --spotify      → theme the Spotify desktop app with Spicetify (follows theme switches)
+#   retro-theme --restore-spotify / --restore-discord → put those apps back to their own look
+#   (Discord: Vesktop / Vencord pick up the Retro Orbit theme automatically)
 #   retro-theme --animations   → use the Retro Orbit docking window animations
 #   retro-theme --restore-animations → put your previous window animations back
 #
@@ -211,14 +214,72 @@ PY
   fi
 }
 
+# ---------------- Spotify (Spicetify) + Discord (Vesktop / Vencord) ----------------
+SPICE_THEME_DIR="$CFG_HOME/spicetify/Themes/RetroOrbit"
+discord_dirs() {  # every Vencord-based client config folder that exists
+  local d
+  for d in "$CFG_HOME/vesktop" "$CFG_HOME/Vencord" "$CFG_HOME/equibop" \
+           "$HOME/.var/app/dev.vencord.Vesktop/config/vesktop"; do
+    [ -d "$d" ] && echo "$d"
+  done
+}
+discord_running() { pgrep -xi 'vesktop|equibop|discord|discordcanary|discordptb|electron.*vesktop' >/dev/null 2>&1; }
+
+write_spicetify_theme() {  # all six color schemes in one color.ini + the shared user.css
+  local t
+  mkdir -p "$SPICE_THEME_DIR"
+  : > "$SPICE_THEME_DIR/color.ini"
+  for t in $(themes); do
+    ( NAME="$t"; source "$RETRO_DIR/themes/$t.palette"; render spicetify-color.ini "$RETRO_DIR/.spice-$t.ini" )
+    cat "$RETRO_DIR/.spice-$t.ini" >> "$SPICE_THEME_DIR/color.ini"; rm -f "$RETRO_DIR/.spice-$t.ini"
+  done
+  cp -f "$RETRO_DIR/extras/spicetify/user.css" "$SPICE_THEME_DIR/user.css"
+}
+
+apply_media() {  # NAME + palette loaded; quiet, never asks for anything
+  MEDIA_NOTE=""
+  # Discord: write the theme into every Vencord-based client; switch it on once
+  local d
+  for d in $(discord_dirs); do
+    mkdir -p "$d/themes"
+    render discord.theme.css "$d/themes/retro-orbit.theme.css"
+    if [ ! -f "$d/themes/.retro-orbit-enabled" ]; then
+      if discord_running; then
+        MEDIA_NOTE=" Discord: turn on 'Retro Orbit' once in Settings → Themes."
+      elif command -v python3 >/dev/null 2>&1; then
+        mkdir -p "$d/settings"
+        python3 - "$d/settings/settings.json" <<'PY' && touch "$d/themes/.retro-orbit-enabled"
+import json, os, sys
+p = sys.argv[1]
+d = json.load(open(p)) if os.path.exists(p) and os.path.getsize(p) else {}
+t = d.setdefault("enabledThemes", [])
+if "retro-orbit.theme.css" not in t:
+    t.append("retro-orbit.theme.css")
+json.dump(d, open(p, "w"), indent=4)
+PY
+      fi
+    fi
+  done
+  # Spotify: only after 'retro-theme --spotify' set Spicetify up
+  if [ -f "$RETRO_DIR/.spotify-enabled" ] && command -v spicetify >/dev/null 2>&1; then
+    write_spicetify_theme
+    spicetify -q config current_theme RetroOrbit color_scheme "$NAME" >/dev/null 2>&1
+    spicetify -q update >/dev/null 2>&1 || spicetify -q --no-restart apply >/dev/null 2>&1 || true
+    # Spotify reloads its look on Ctrl+Shift+R — press it for you if Spotify is open
+    if pgrep -x spotify >/dev/null 2>&1 && command -v hyprctl >/dev/null 2>&1; then
+      hyprctl dispatch sendshortcut "CTRL SHIFT, R, class:^([Ss]potify)$" >/dev/null 2>&1 || true
+    fi
+  fi
+}
+
 render() {  # render <template> <output>   (uses the palette variables currently loaded)
   local tpl="$RETRO_DIR/templates/$1" out="$2" script=""
   mkdir -p "$(dirname "$out")"
-  for k in NAME LABEL FILE MISSION BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BORDER LAUNCHER_BG LAUNCHER_FG INPUT_BG BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG; do
-    script+="s|{{${k}}}|${!k}|g;"
+  for k in NAME LABEL FILE MISSION BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BORDER LAUNCHER_BG LAUNCHER_FG INPUT_BG BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG STRIPE1 STRIPE2 STRIPE3 STRIPE4; do
+    script+="s|{{${k}}}|${!k:-}|g;"
   done
-  for k in BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG; do
-    local v="${!k}"
+  for k in BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG STRIPE1 STRIPE2 STRIPE3 STRIPE4; do
+    local v="${!k:-#000000}"
     script+="s|{{${k}_HEX}}|${v#\#}|g;s|{{${k}_RGB}}|$(hex_rgb "$v")|g;"
   done
   sed "$script" "$tpl" > "$out"
@@ -403,6 +464,60 @@ case "${1:-}" in
   --fuel)
     [ -x "$RETRO_DIR/fuel-alerts.sh" ] || { echo "Fuel alerts not installed — run the setup command again."; exit 1; }
     exec "$RETRO_DIR/fuel-alerts.sh" "${2:-status}" ;;
+  --spotify)
+    THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
+    command -v spicetify >/dev/null 2>&1 || { echo "Spotify theming uses Spicetify. Install it first:  yay -S spicetify-cli"; exit 1; }
+    spicetify >/dev/null 2>&1 || true                       # creates the config on first run
+    LAUNCHER="$HOME/.local/share/spotify-launcher/install/usr/share/spotify"
+    if [ -d "$LAUNCHER" ]; then
+      spicetify -q config spotify_path "$LAUNCHER"
+    elif [ -d /opt/spotify ] && [ ! -w /opt/spotify ]; then
+      echo "Spotify (AUR) lives in /opt/spotify — Spicetify needs write access there (asks for your password)."
+      sudo chmod a+wr /opt/spotify && sudo chmod a+wr /opt/spotify/Apps -R || exit 1
+    elif [ ! -d /opt/spotify ]; then
+      echo "Couldn't find the Spotify desktop app. Install it first:  sudo pacman -S spotify-launcher"
+      echo "(then open Spotify once and log in, and run this again)"; exit 1
+    fi
+    old="$(spicetify -q config current_theme 2>/dev/null | tail -n1)"
+    [ -n "$old" ] && [ "$old" != "RetroOrbit" ] && [ ! -f "$RETRO_DIR/spicetify-theme.before" ] && echo "$old" > "$RETRO_DIR/spicetify-theme.before"
+    write_spicetify_theme
+    spicetify -q config current_theme RetroOrbit color_scheme "$NAME" inject_css 1 replace_colors 1
+    spicetify -q backup >/dev/null 2>&1 || true            # fails harmlessly if a backup exists
+    if spicetify -q apply; then
+      touch "$RETRO_DIR/.spotify-enabled"
+      echo "Spotify themed ($LABEL). From now on it follows your theme switches."
+    else
+      echo "Spicetify couldn't patch Spotify — open Spotify once, close it, and run: retro-theme --spotify"; exit 1
+    fi
+    exit 0 ;;
+  --restore-spotify)
+    rm -f "$RETRO_DIR/.spotify-enabled"
+    if command -v spicetify >/dev/null 2>&1; then
+      if [ -f "$RETRO_DIR/spicetify-theme.before" ]; then
+        spicetify -q config current_theme "$(cat "$RETRO_DIR/spicetify-theme.before")" && spicetify -q apply
+        rm -f "$RETRO_DIR/spicetify-theme.before"
+      else
+        spicetify -q restore
+      fi
+    fi
+    echo "Spotify is back to its previous look."; exit 0 ;;
+  --discord)
+    rm -f "$RETRO_DIR/.discord-skip"
+    for d in $(discord_dirs); do rm -f "$d/themes/.retro-orbit-enabled"; done
+    [ -n "$(discord_dirs)" ] || { echo "No Vesktop / Vencord found. Install Vesktop:  yay -S vesktop-bin  (then open it once)"; exit 1; }
+    THEME="$(cat "$STATE" 2>/dev/null || echo orbit)" ;;
+  --restore-discord)
+    for d in $(discord_dirs); do
+      rm -f "$d/themes/retro-orbit.theme.css" "$d/themes/.retro-orbit-enabled"
+      [ -f "$d/settings/settings.json" ] && python3 - "$d/settings/settings.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d["enabledThemes"] = [t for t in d.get("enabledThemes", []) if t != "retro-orbit.theme.css"]
+json.dump(d, open(p, "w"), indent=4)
+PY
+    done
+    touch "$RETRO_DIR/.discord-skip"
+    echo "Retro Orbit Discord theme removed (restart Discord if it's open)."; exit 0 ;;
   --animations)
     ANIM_DIR="$HYPR/animations"; UANIM="$HYPR/UserConfigs/user_animations.lua"
     PRESET="$ANIM_DIR/Retro Orbit - Docking.lua"
@@ -478,6 +593,11 @@ render hyprlock.conf "$HYPR/hyprlock.conf"
 # ---- Notifications, GTK and Qt apps (skipped after --restore-apps until --apps) ----
 [ -f "$RETRO_DIR/.apps-skip" ] || apply_apps
 
+# ---- Spotify + Discord (whichever are set up) ----
+MEDIA_NOTE=""
+[ -f "$RETRO_DIR/.discord-skip" ] && discord_dirs() { :; }
+apply_media
+
 # ---- Fastfetch preset ----
 render fastfetch.jsonc "${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/retro-orbit.jsonc"
 
@@ -549,7 +669,7 @@ if [ -f "$RETRO_DIR/.login-enabled" ]; then
   apply_login noninteractive >/dev/null 2>&1 || LOGIN_NOTE=" Run 'retro-theme --login' to update the login screen too."
 fi
 
-command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "Switched to $LABEL.$LOGIN_NOTE${BOOT_NOTE:-}" || true
+command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "Switched to $LABEL.$LOGIN_NOTE${BOOT_NOTE:-}${MEDIA_NOTE:-}" || true
 [ -n "$LOGIN_NOTE" ] && echo "${LOGIN_NOTE# }"
 [ -n "${BOOT_NOTE:-}" ] && echo "${BOOT_NOTE# }"
 exit 0
