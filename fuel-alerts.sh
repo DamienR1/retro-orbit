@@ -6,6 +6,7 @@
 #   fuel-alerts.sh off|on   → turn the alerts off / back on
 #   fuel-alerts.sh status
 #
+# 50% (on battery) → "Fuel at half" soft chirp
 # 20% (on battery) → "Fuel low" caution beep
 # 10% (on battery) → "Fuel critical" master alarm (stays on screen until dismissed)
 # charger plugged in → "Docked" chime
@@ -18,6 +19,7 @@ RUN="${XDG_RUNTIME_DIR:-/tmp}"
 PS="${RETRO_POWER_SUPPLY:-/sys/class/power_supply}"
 OFF="$RETRO_DIR/.fuel-off"
 SND="$RETRO_DIR/extras/sounds"
+HALF=50
 LOW=20
 CRIT=10
 
@@ -111,6 +113,11 @@ notify() {  # notify <urgency> <timeout ms> <icon> <summary> <body>
     -h string:x-canonical-private-synchronous:retro-orbit-fuel "$4" "$5" >/dev/null 2>&1 || true
 }
 
+alert_half() {
+  palette; local ic="$RUN/retro-orbit-fuel-half.svg"; gauge_icon "$PCT" "$ic"
+  notify normal 6000 "$ic" "Fuel at half — ${PCT}%" "$(left_text)"
+  play fuel-half
+}
 alert_low() {
   palette; local ic="$RUN/retro-orbit-fuel-low.svg"; gauge_icon "$PCT" "$ic"
   notify normal 8000 "$ic" "Fuel low — ${PCT}%" "$(left_text)Plug in to refuel."
@@ -133,15 +140,16 @@ case "${1:-status}" in
     exec 7>"$RUN/retro-orbit-fuel.lock"
     flock -n 7 || exit 0                       # already running
     read_power || exit 0                       # no battery (desktop) — nothing to watch
-    last_charger="$CHARGER"; warned=0          # 0 none, 1 low sent, 2 critical sent
+    last_charger="$CHARGER"; warned=0          # 0 none, 1 half sent, 2 low sent, 3 critical sent
     while :; do
       if [ ! -f "$OFF" ] && read_power; then
         if [ "$CHARGER" = 1 ]; then
           [ "$last_charger" = 0 ] && alert_dock
           warned=0
         else
-          if [ "$PCT" -le "$CRIT" ] && [ "$warned" -lt 2 ]; then alert_crit; warned=2
-          elif [ "$PCT" -le "$LOW" ] && [ "$warned" -lt 1 ]; then alert_low; warned=1
+          if [ "$PCT" -le "$CRIT" ] && [ "$warned" -lt 3 ]; then alert_crit; warned=3
+          elif [ "$PCT" -le "$LOW" ] && [ "$warned" -lt 2 ]; then alert_low; warned=2
+          elif [ "$PCT" -le "$HALF" ] && [ "$warned" -lt 1 ]; then alert_half; warned=1
           fi
         fi
         last_charger="$CHARGER"
@@ -151,10 +159,11 @@ case "${1:-status}" in
   test)
     read_power || { PCT=50; MINS=""; }
     real="$PCT"
+    PCT=50; MINS=150; alert_half; sleep 3
     PCT=20; MINS=70; alert_low; sleep 3
     PCT=10; MINS=25; alert_crit; sleep 3
     PCT="$real"; alert_dock
-    echo "Played: fuel low, fuel critical, docked" ;;
+    echo "Played: fuel at half, fuel low, fuel critical, docked" ;;
   off) touch "$OFF"; echo "Fuel alerts off (back on with: retro-theme --fuel on)" ;;
   on)  rm -f "$OFF"; echo "Fuel alerts on" ;;
   status)

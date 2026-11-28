@@ -313,7 +313,9 @@ def sounds():
     launch = np.concatenate([np.concatenate([tone(f, 0.09, shape="tri", release=0.04), rest(0.015)]) for f in notes])
     sweep = tone(1047, 0.45, vol=0.35, shape="sine", slide=1568, release=0.3)
     write_ogg(np.concatenate([launch, sweep]), "login")
-    # fuel alerts: caution (20%), master alarm (10%), docking chime (charger plugged in)
+    # fuel alerts: gentle chirp (50%), caution (20%), master alarm (10%), docking chime (charger plugged in)
+    write_ogg(np.concatenate([tone(784, 0.07, shape="tri", release=0.03), rest(0.03),
+                              tone(659, 0.16, shape="tri", release=0.1)]), "fuel-half")
     caution = np.concatenate([tone(988, 0.12, release=0.04), rest(0.04), tone(784, 0.18, release=0.08)])
     write_ogg(np.concatenate([caution, rest(0.12), caution]), "fuel-low")
     pulse = np.concatenate([tone(1175, 0.09, release=0.02), rest(0.05)])

@@ -215,7 +215,7 @@ When you switch everything at once, the palette also goes to wallust as a color 
 
 ### Fuel alerts
 
-Low-battery warnings with mission-control sounds: **Fuel low** at 20%, **Fuel critical** at 10%
+Low-battery warnings with mission-control sounds: **Fuel at half** at 50% (a soft chirp), **Fuel low** at 20%, **Fuel critical** at 10%
 (stays on screen until dismissed), and a **Docked** chime when you plug in the charger.
 Hear them all with `retro-theme --fuel test`. Turn them off/on with `retro-theme --fuel off` / `--fuel on`.
 
