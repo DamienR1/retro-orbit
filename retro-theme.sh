@@ -253,7 +253,10 @@ spotify_xpui() {  # where Spotify (patched by Spicetify) loads its interface fro
 write_spotify_live() {  # palette loaded → the colors file theme.js reloads every 2 s
   local x; x="$(spotify_xpui)" || return 1
   [ -f "$x/index.html" ] && [ -w "$x" ] || return 1
-  render spotify-live.css "$x/retro-orbit-live.css"
+  render spotify-live.css "$x/retro-orbit-live.css.tmp"
+  # the whole stylesheet rides along, so style updates show up live too (no Spicetify re-apply)
+  cat "$RETRO_DIR/extras/spicetify/user.css" >> "$x/retro-orbit-live.css.tmp" 2>/dev/null
+  mv -f "$x/retro-orbit-live.css.tmp" "$x/retro-orbit-live.css"
 }
 
 apply_media() {  # NAME + palette loaded; quiet, never asks for anything
