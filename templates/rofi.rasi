@@ -69,6 +69,8 @@ listview {
 
 element {
     padding: 8px 14px;
+    border: 3px;
+    border-color: transparent;
     border-radius: 8px;
     spacing: 10px;
 }
@@ -83,6 +85,19 @@ element selected.normal,
 element selected.active {
     background-color: @orange;
     text-color: @onorange;
+}
+
+/* Outline + label highlight, so the selection still shows in pickers that
+   clear the row background (e.g. the KoolDots wallpaper picker, SUPER+W). */
+element selected {
+    border: 3px;
+    border-color: @orange;
+}
+
+element-text selected {
+    background-color: @orange;
+    text-color: @onorange;
+    border-radius: 8px;
 }
 
 element normal.active,

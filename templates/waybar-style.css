@@ -27,9 +27,9 @@
 window#waybar {
   background-color: @barbg;
   color: @barfg;
-  border: 3px solid @outline;
-  border-radius: 20px;
-  font-size: 14px;
+  border: 4px solid @outline;
+  border-radius: 24px;
+  font-size: 15px;
 }
 
 window#waybar.hidden {
@@ -66,16 +66,16 @@ tooltip label {
 #custom-arch,
 #custom-menu {
   color: @active;
-  font-size: 16px;
+  font-size: 18px;
 }
 
 #workspaces {
-  margin: 4px 0px;
+  margin: 6px 0px;
   padding: 0px 2px;
 }
 #workspaces button {
-  min-width: 18px;
-  padding: 0px 6px;
+  min-width: 22px;
+  padding: 0px 7px;
   margin: 0px 2px;
   border-radius: 12px;
   background-color: @dot;
@@ -87,7 +87,7 @@ tooltip label {
   box-shadow: inset 0 0 0 2px @dot;
 }
 #workspaces button.active {
-  padding: 0px 12px;
+  padding: 0px 14px;
   background-color: @active;
   color: @activefg;
 }
@@ -120,7 +120,7 @@ tooltip label {
 
 /* ---- center ---- */
 #clock {
-  font-size: 15px;
+  font-size: 16px;
   padding: 0px 14px;
   color: @barfg;
 }
@@ -181,8 +181,8 @@ tooltip label {
 }
 
 #custom-retro_theme {
-  margin: 4px 6px 4px 4px;
-  padding: 0px 9px;
+  margin: 6px 8px 6px 4px;
+  padding: 0px 11px;
   border-radius: 12px;
   background-color: @pill;
   color: @pillfg;

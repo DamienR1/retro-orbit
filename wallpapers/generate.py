@@ -46,7 +46,7 @@ def contours(seed):
     return paths
 
 
-def stripes_svg(cols, top=150, thick=26):
+def stripes_svg(cols, top=270, thick=26):
     """Stripes as exact parallel offsets of one curve, so no gaps open on the bend."""
     y0 = top + thick * len(cols) / 2          # centerline of the whole band
     drop, bend = 310, 360
@@ -71,7 +71,7 @@ def stripes_svg(cols, top=150, thick=26):
     return "\n".join(out)
 
 
-def badge_svg(t, cx=1490, cy=202, r=118):
+def badge_svg(t, cx=1490, cy=322, r=118):
     s = t["stripes"]
     arcs = "".join(
         f'<circle cx="{cx}" cy="{cy + r * 1.55:.1f}" r="{r * (1.05 - k * 0.13):.1f}" fill="{c}"/>'
