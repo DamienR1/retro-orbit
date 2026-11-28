@@ -315,6 +315,7 @@ render_theme_files() {  # every theme → its own entry in each KoolDots picker
       render rofi.rasi        "$HYPR/rofi/themes/$FILE.rasi"
       render kitty.conf       "$HYPR/UserConfigs/kitty-themes/$FILE.conf"
       render wallust.json     "$RETRO_DIR/wallust/$t.json"
+      render homarr.css       "$RETRO_DIR/homarr/$FILE.css"   # paste into Homarr → Custom CSS
       mkdir -p "$WALLDIR"
       cp -f "$RETRO_DIR/wallpapers/$t.png" "$WALLDIR/$FILE.png"
       if [ -d "$RETRO_DIR/wlogout/$FILE" ]; then

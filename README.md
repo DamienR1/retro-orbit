@@ -248,3 +248,10 @@ Hear them all with `retro-theme --fuel test`. Turn them off/on with `retro-theme
   [Arch-Hyprland installer](https://github.com/LinuxBeginnings/Arch-Hyprland) by JaKooLit and LinuxBeginnings (GPL-3.0).
   The setup command downloads and runs their installer; Retro Orbit only adds files on top and backs up anything it changes.
 - Tested with KoolDots (Lua config, November 2026) on Hyprland 0.57.
+
+## Homarr dashboard
+
+`extras/homarr/` has a Retro Orbit stylesheet for each theme (sticker cards, cream top bar, wallpaper stripes).
+Copy the one you want and paste it into Homarr: **Board → Settings → Custom CSS**. Homarr runs on its own server,
+so it doesn't follow the theme switcher — paste a different file to change it. They're also regenerated on your
+computer in `~/.config/retro-orbit/homarr/` whenever you edit `templates/homarr.css`.
