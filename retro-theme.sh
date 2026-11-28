@@ -7,6 +7,8 @@
 #   retro-theme --render       → (re)write every theme file into the KoolDots pickers, apply nothing
 #   retro-theme --reapply      → re-apply the current theme (e.g. after a wallpaper change recolored things)
 #   retro-theme --restore-lock → put the original KoolDots lock screen back (until the next theme switch)
+#   retro-theme --login        → apply the current theme to the SDDM login screen (asks for your password)
+#   retro-theme --restore-login → put the original SDDM login screen back
 #
 # Every theme's pieces also show up on their own in the KoolDots menus:
 #   Waybar layout  SUPER+ALT+B   → TOP-Retro-Orbit
@@ -28,6 +30,26 @@ STATE="$RETRO_DIR/current"
 themes() { for f in "$RETRO_DIR"/themes/*.palette; do basename "$f" .palette; done; }
 label_of() { ( source "$RETRO_DIR/themes/$1.palette"; echo "$LABEL" ); }
 hex_rgb() { local h="${1#\#}"; printf '%d;%d;%d' "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"; }
+
+sddm_dir() {
+  local d
+  for d in /usr/share/sddm/themes/simple_sddm_2 /run/current-system/sw/share/sddm/themes/simple_sddm_2; do
+    [ -f "$d/theme.conf" ] && { echo "$d"; return 0; }
+  done
+  return 1
+}
+
+apply_login() {  # apply_login [noninteractive]  (palette must be loaded)
+  local dir; dir="$(sddm_dir)" || { echo "SDDM theme simple_sddm_2 not found — skipped the login screen"; return 1; }
+  render sddm.values "$RETRO_DIR/sddm.values"
+  local sudo_cmd=(sudo)
+  [ "${1:-}" = "noninteractive" ] && sudo_cmd=(sudo -n)
+  if "${sudo_cmd[@]}" bash "$RETRO_DIR/sddm-apply.sh" "$dir" "$RETRO_DIR/sddm.values" "$WALLDIR/$FILE.png"; then
+    touch "$RETRO_DIR/.login-enabled"
+    return 0
+  fi
+  return 1
+}
 
 render() {  # render <template> <output>   (uses the palette variables currently loaded)
   local tpl="$RETRO_DIR/templates/$1" out="$2" script=""
@@ -82,6 +104,21 @@ case "${1:-}" in
   --list)    for t in $(themes); do printf '%-12s %s\n' "$t" "$(label_of "$t")"; done; exit 0 ;;
   --render)  render_theme_files; echo "Theme files written"; exit 0 ;;
   --reapply) THEME="$(cat "$STATE" 2>/dev/null || echo orbit)" ;;
+  --login)
+    THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
+    render_theme_files
+    echo "Updating the login screen (SDDM) — this needs your password."
+    apply_login && echo "Login screen set to $LABEL. You'll see it at your next logout or reboot."
+    exit $? ;;
+  --restore-login)
+    dir="$(sddm_dir)" || { echo "SDDM theme simple_sddm_2 not found"; exit 1; }
+    if [ -f "$dir/theme.conf.kooldots" ]; then
+      sudo bash -c 'cp -f "$1/theme.conf.kooldots" "$1/theme.conf"; [ -f "$1/Backgrounds/default.kooldots" ] && cp -f "$1/Backgrounds/default.kooldots" "$1/Backgrounds/default"; exit 0' _ "$dir" \
+        && rm -f "$RETRO_DIR/.login-enabled" && echo "Original login screen restored"
+    else
+      echo "No saved original login screen found"
+    fi
+    exit 0 ;;
   --restore-lock)
     if [ -f "$RETRO_DIR/hyprlock.conf.kooldots" ]; then
       cp -f "$RETRO_DIR/hyprlock.conf.kooldots" "$HYPR/hyprlock.conf"; echo "Original lock screen restored"
@@ -175,5 +212,13 @@ fi
 # Open Kitty windows pick up the new colors
 for pid in $(pidof kitty 2>/dev/null); do kill -SIGUSR1 "$pid" 2>/dev/null || true; done
 
-command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "Switched to $LABEL" || true
+# Login screen (SDDM): follow the theme once you've opted in with --login.
+# Updates silently if sudo still remembers your password; otherwise leaves a reminder.
+LOGIN_NOTE=""
+if [ -f "$RETRO_DIR/.login-enabled" ]; then
+  apply_login noninteractive >/dev/null 2>&1 || LOGIN_NOTE=" Run 'retro-theme --login' to update the login screen too."
+fi
+
+command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "Switched to $LABEL.$LOGIN_NOTE" || true
+[ -n "$LOGIN_NOTE" ] && echo "${LOGIN_NOTE# }"
 exit 0

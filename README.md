@@ -61,6 +61,18 @@ The lock screen follows the active Retro theme. It shows the current wallpaper, 
 
 Your original KoolDots lock screen is saved the first time. Run `retro-theme --restore-lock` to put it back. It stays until your next Retro theme switch.
 
+## Login screen (SDDM)
+
+The login screen is optional, because SDDM's theme lives in a system folder and changing it needs your password. To turn it on once:
+
+```bash
+retro-theme --login
+```
+
+It updates JaKooLit's `simple_sddm_2` theme settings to match: the current Retro wallpaper (dimmed, no blur), a cream clock and date, pill-shaped fields, an accent-colored Login button, and the form centered. The power-button labels are smaller and spaced so they don't touch. Only the theme's settings file and background change, never its code, so JaKooLit updates won't break it.
+
+After that, switching themes updates the login screen too if sudo still remembers your password; otherwise you'll get a reminder to run `retro-theme --login`. Run `retro-theme --restore-login` to put the original back.
+
 ## Switching everything at once
 
 To change the bar, Rofi, Kitty, wallpaper, logout screen, window borders and notification colors in one go, use either of these:

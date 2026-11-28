@@ -71,7 +71,7 @@ mkdir -p "$RETRO_DIR/wallpapers"
 rm -rf "$RETRO_DIR/wlogout"
 cp -r "$HERE/themes" "$HERE/templates" "$HERE/zsh" "$HERE/wlogout" "$RETRO_DIR/"
 cp "$HERE"/wallpapers/*.png "$RETRO_DIR/wallpapers/"
-cp "$HERE/retro-theme.sh" "$RETRO_DIR/"
+cp "$HERE/retro-theme.sh" "$HERE/sddm-apply.sh" "$RETRO_DIR/"
 chmod +x "$RETRO_DIR/retro-theme.sh"
 mkdir -p "$HOME/.local/bin"
 ln -sf "$RETRO_DIR/retro-theme.sh" "$HOME/.local/bin/retro-theme"
@@ -104,4 +104,7 @@ say "  Lock screen: follows the active Retro theme (original saved; retro-theme 
 "$RETRO_DIR/retro-theme.sh" "$THEME"
 
 say "Done. Liftoff."
+if [ ! -f "$RETRO_DIR/.login-enabled" ]; then
+  say "Optional: run  retro-theme --login  to theme the login screen too (asks for your password)."
+fi
 say "Switch everything at once: the ◐ button at the right end of the bar, or: retro-theme red-planet"
