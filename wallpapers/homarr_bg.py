@@ -3,9 +3,10 @@ interest sits at the edges): calm starfield + contours, stripes sweeping up from
 bottom-left so they peek through the gaps between cards, MK3 badge in the bottom-right.
     python3 homarr_bg.py ../extras/homarr     → homarr-<theme>.png (2560×1440) for each theme
 """
-import subprocess, sys
+import re, subprocess, sys
 import generate as g
 
+LABEL = "MK Cluster"   # text on the corner badge
 W, H = g.W, g.H  # 1920×1080 design space, rendered at 2560 wide
 
 
@@ -25,7 +26,8 @@ def build(name):
     stars = [s for s in g.star_list(t)]
     dim = [(x, y, r, op * 0.75) for x, y, r, op in stars[::2]]   # sparser, softer
     s = t["stripes"]
-    badge = g.badge_svg(t, cx=1770, cy=930, r=78).replace(f'font-size="44"', 'font-size="30"')
+    badge = g.badge_svg(dict(t, name=LABEL), cx=1770, cy=930, r=78)
+    badge = re.sub(r'font-size="\d+" letter-spacing="5"', 'font-size="17" letter-spacing="1.5"', badge)
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
 {sky}
 {g.star_svg(dim)}
