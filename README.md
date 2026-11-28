@@ -162,5 +162,5 @@ Hear them all with `retro-theme --fuel test`. Turn them off/on with `retro-theme
 - **Discord** (Vesktop or Vencord): the *Retro Orbit* theme is installed and switched on automatically, and follows
   every theme switch. If Discord was open during setup, turn it on once in Settings → Themes.
   Undo: `retro-theme --restore-discord` (bring it back: `retro-theme --discord`).
-- **Spotify** (desktop app, via Spicetify): `yay -S spicetify-cli`, open Spotify once, then run `retro-theme --spotify`.
+- **Spotify** (desktop app, via Spicetify): `curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh`, open Spotify once, then run `retro-theme --spotify`.
   Theme switches recolor Spotify without restarting it. Undo: `retro-theme --restore-spotify`.

@@ -38,6 +38,8 @@ WLOGOUT_THEMES="${XDG_CONFIG_HOME:-$HOME/.config}/wlogout/themes"
 PICTURES_DIR="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")"
 WALLDIR="$PICTURES_DIR/wallpapers"
 STATE="$RETRO_DIR/current"
+# Spicetify's own installer puts it in ~/.spicetify (not on the PATH the bar button runs with)
+case ":$PATH:" in *":$HOME/.spicetify:"*) ;; *) [ -d "$HOME/.spicetify" ] && PATH="$PATH:$HOME/.spicetify" ;; esac
 
 themes() { for f in "$RETRO_DIR"/themes/*.palette; do basename "$f" .palette; done; }
 label_of() { ( source "$RETRO_DIR/themes/$1.palette"; echo "$LABEL" ); }
@@ -466,7 +468,7 @@ case "${1:-}" in
     exec "$RETRO_DIR/fuel-alerts.sh" "${2:-status}" ;;
   --spotify)
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
-    command -v spicetify >/dev/null 2>&1 || { echo "Spotify theming uses Spicetify. Install it first:  yay -S spicetify-cli"; exit 1; }
+    command -v spicetify >/dev/null 2>&1 || { echo "Spotify theming uses Spicetify. Install it first:  curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh"; exit 1; }
     spicetify >/dev/null 2>&1 || true                       # creates the config on first run
     LAUNCHER="$HOME/.local/share/spotify-launcher/install/usr/share/spotify"
     if [ -d "$LAUNCHER" ]; then
