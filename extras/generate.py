@@ -63,8 +63,8 @@ def shapes(F, O, A, W):
     def wrap(body):
         return f'{defs}<g filter="url(#s)">{body}</g>'
 
-    arrow = (f'<path d="M5 3 L5 20.5 L9.6 16.2 L16.8 16.2 Z" '
-             f'fill="{G}" stroke="{O}" stroke-width="1.25" stroke-linejoin="round"/>')
+    arrow = (f'<path d="M4.5 2.5 L4.5 28.8 L11.4 22.4 L22.2 22.4 Z" '
+             f'fill="{G}" stroke="{O}" stroke-width="1.5" stroke-linejoin="round"/>')
     hand_d = ("M12.2 5.2 a1.9 1.9 0 0 1 3.8 0 V14.2 a1.8 1.8 0 0 1 3.6 0.4 a1.8 1.8 0 0 1 3.4 0.8 "
               "a1.8 1.8 0 0 1 3.3 1.1 V21.5 c0 4.2 -2.8 7 -7 7 h-1.6 c-2.8 0 -4.5 -1.2 -5.9 -3.4 L8 19.6 "
               "a1.8 1.8 0 0 1 2.9 -2.2 L12.2 19 Z")
@@ -88,9 +88,9 @@ def shapes(F, O, A, W):
              f'<circle cx="16" cy="16" r="10.5" fill="none" stroke="{W}" stroke-width="3.2"/>'
              f'<path d="M8.6 8.6 L23.4 23.4" stroke="{O}" stroke-width="5.6"/>'
              f'<path d="M8.6 8.6 L23.4 23.4" stroke="{W}" stroke-width="3.2"/>')
-    helpq = (arrow + f'<circle cx="23.5" cy="23.5" r="6" fill="{GA}" stroke="{O}" stroke-width="1.2"/>'
-             f'<text x="23.5" y="27.2" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" '
-             f'font-size="9.5" fill="{O}">?</text>')
+    helpq = (arrow + f'<circle cx="25.5" cy="25.5" r="5.6" fill="{GA}" stroke="{O}" stroke-width="1.2"/>'
+             f'<text x="25.5" y="29" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" '
+             f'font-size="8.8" fill="{O}">?</text>')
 
     def busy(frame):
         rot = frame * 45
@@ -102,15 +102,15 @@ def shapes(F, O, A, W):
 
     def progress(frame):
         rot = frame * 45
-        return (arrow + f'<circle cx="23.5" cy="23.5" r="5" fill="none" stroke="{O}" stroke-width="3.2"/>'
-                f'<circle cx="23.5" cy="23.5" r="5" fill="none" stroke="{F}" stroke-width="1.6"/>'
-                f'<g transform="rotate({rot} 23.5 23.5)"><path d="M23.5 18.5 A5 5 0 0 1 28.5 23.5" fill="none" '
+        return (arrow + f'<circle cx="26" cy="26" r="4.4" fill="none" stroke="{O}" stroke-width="3"/>'
+                f'<circle cx="26" cy="26" r="4.4" fill="none" stroke="{F}" stroke-width="1.5"/>'
+                f'<g transform="rotate({rot} 26 26)"><path d="M26 21.6 A4.4 4.4 0 0 1 30.4 26" fill="none" '
                 f'stroke="{A}" stroke-width="2" stroke-linecap="round"/></g>')
 
     arrow_w, beam_w = wrap(arrow), wrap(beam)
     return {
         # name: (frames, hotspot)
-        "default": ([arrow_w], (5, 3)),
+        "default": ([arrow_w], (4.5, 2.5)),
         "pointer": ([wrap(hand(G))], (14.1, 4)),
         "grab": ([wrap(hand(G))], (16, 14)),
         "grabbing": ([wrap(hand(GA))], (16, 14)),
@@ -123,9 +123,9 @@ def shapes(F, O, A, W):
         "nwse-resize": ([wrap(double(45))], (16, 16)),
         "nesw-resize": ([wrap(double(-45))], (16, 16)),
         "not-allowed": ([wrap(noway)], (16, 16)),
-        "help": ([wrap(helpq)], (5, 3)),
+        "help": ([wrap(helpq)], (4.5, 2.5)),
         "wait": ([wrap(busy(i)) for i in range(8)], (16, 16)),
-        "progress": ([wrap(progress(i)) for i in range(8)], (5, 3)),
+        "progress": ([wrap(progress(i)) for i in range(8)], (4.5, 2.5)),
     }
 
 
