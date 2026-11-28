@@ -41,6 +41,7 @@ Each theme's parts show up in the normal KoolDots menus, so you can mix and matc
 | Rofi theme | SUPER + CTRL + R | same three |
 | Kitty theme | SUPER + CTRL + K | same three |
 | Wallpaper | SUPER + W | same three |
+| Wlogout (logout screen) | wlogout theme picker | `🎨 Retro-Orbit`, `🎨 Retro-Expedition`, `🎨 Retro-Red-Planet` |
 
 The `TOP-Retro-Orbit` layout is one solid pill-shaped "sticker" bar with a thick outline. It shows the same information as KoolDots' `TOP-Everforest` bar, plus wifi download and upload speed:
 
@@ -50,9 +51,13 @@ The `TOP-Retro-Orbit` layout is one solid pill-shaped "sticker" bar with a thick
 
 It adds a ◐ button at the far right.
 
+## Logout screen (wlogout)
+
+Each Retro wlogout theme shows the matching wallpaper, dimmed, with six round sticker buttons: Lock, Reboot, Shutdown, Logout, Suspend and Hibernate. The hovered or selected button fills with the theme's accent color. The keyboard shortcuts (L, R, S, E, U, H) work as usual. To rebuild the button images after editing colors, run `python3 wlogout/generate.py` in the repo.
+
 ## Switching everything at once
 
-To change the bar, Rofi, Kitty, wallpaper, window borders and notification colors in one go, use either of these:
+To change the bar, Rofi, Kitty, wallpaper, logout screen, window borders and notification colors in one go, use either of these:
 
 - **The ◐ button** at the right end of the bar opens a menu of the three themes.
 - **A terminal:** run `retro-theme orbit`, `retro-theme expedition`, `retro-theme red-planet` or `retro-theme --list`.

@@ -13,11 +13,13 @@
 #   Rofi theme     SUPER+CTRL+R  → Retro-*
 #   Kitty theme    SUPER+CTRL+K  → Retro-*
 #   Wallpaper      SUPER+W       → Retro-*.png
+#   Wlogout theme  (wlogout theme picker) → Retro-*
 
 set -uo pipefail
 
 RETRO_DIR="${RETRO_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/retro-orbit}"
 HYPR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+WLOGOUT_THEMES="${XDG_CONFIG_HOME:-$HOME/.config}/wlogout/themes"
 PICTURES_DIR="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")"
 WALLDIR="$PICTURES_DIR/wallpapers"
 STATE="$RETRO_DIR/current"
@@ -50,6 +52,11 @@ render_theme_files() {  # every theme → its own entry in each KoolDots picker
       render wallust.json     "$RETRO_DIR/wallust/$t.json"
       mkdir -p "$WALLDIR"
       cp -f "$RETRO_DIR/wallpapers/$t.png" "$WALLDIR/$FILE.png"
+      if [ -d "$RETRO_DIR/wlogout/$FILE" ]; then
+        mkdir -p "$WLOGOUT_THEMES"
+        rm -rf "$WLOGOUT_THEMES/$FILE"
+        cp -r "$RETRO_DIR/wlogout/$FILE" "$WLOGOUT_THEMES/"
+      fi
     )
   done
   ( NAME=orbit; source "$RETRO_DIR/themes/orbit.palette"
@@ -100,6 +107,11 @@ KITTY_CFG="$HYPR/UserConfigs/kitty.conf"
 if [ -f "$KITTY_CFG" ]; then
   sed -i -E '/^[[:space:]]*include[[:space:]]+.*kitty-themes\/.*\.conf[[:space:]]*$/d' "$KITTY_CFG"
   echo "include ~/.config/hypr/UserConfigs/kitty-themes/$FILE.conf" >> "$KITTY_CFG"
+fi
+
+# ---- Wlogout: same apply step the KoolDots wlogout theme picker uses ----
+if [ -x "$HYPR/scripts/RofiWlogoutTheme.sh" ] && [ -d "$WLOGOUT_THEMES/$FILE" ]; then
+  "$HYPR/scripts/RofiWlogoutTheme.sh" --set "$FILE" --silent >/dev/null 2>&1 || true
 fi
 
 # ---- Fastfetch preset ----

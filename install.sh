@@ -68,7 +68,8 @@ done
 # ------------------------------------------------------------------
 rm -rf "$RETRO_DIR/templates" "$RETRO_DIR/themes"
 mkdir -p "$RETRO_DIR/wallpapers"
-cp -r "$HERE/themes" "$HERE/templates" "$HERE/zsh" "$RETRO_DIR/"
+rm -rf "$RETRO_DIR/wlogout"
+cp -r "$HERE/themes" "$HERE/templates" "$HERE/zsh" "$HERE/wlogout" "$RETRO_DIR/"
 cp "$HERE"/wallpapers/*.png "$RETRO_DIR/wallpapers/"
 cp "$HERE/retro-theme.sh" "$RETRO_DIR/"
 chmod +x "$RETRO_DIR/retro-theme.sh"
@@ -96,6 +97,7 @@ say "  Waybar style  (SUPER+CTRL+B): Retro-Orbit, Retro-Expedition, Retro-Red-Pl
 say "  Rofi theme    (SUPER+CTRL+R): same three"
 say "  Kitty theme   (SUPER+CTRL+K): same three"
 say "  Wallpapers    (SUPER+W):      same three"
+say "  Wlogout theme picker:         same three"
 
 "$RETRO_DIR/retro-theme.sh" "$THEME"
 
