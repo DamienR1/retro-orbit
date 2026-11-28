@@ -43,8 +43,8 @@
 }
 
 /* ---------- background ----------
-   The matching starfield image is built into the end of this file — no upload needed.
-   (It overrides any background image set in Homarr's board settings.)                          */
+   Upload the matching homarr-<theme>.jpg in Homarr (Board → Settings → Background).
+   Only the color is set here, so the image always shows through.                               */
 body {
   overflow-x: hidden;
   background-color: var(--ro-bg) !important;

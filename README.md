@@ -252,8 +252,7 @@ Hear them all with `retro-theme --fuel test`. Turn them off/on with `retro-theme
 ## Homarr dashboard
 
 `extras/homarr/` has a Retro Orbit stylesheet for each theme (sticker cards, cream top bar, wallpaper stripes).
-Copy the one you want and paste it into Homarr: **Board → Settings → Custom CSS**. The matching background
-(stripes along the bottom, an MK / CLUSTER badge in the corner) is built into the CSS — nothing to upload.
-The images are also there on their own as `homarr-<theme>.png`. Homarr runs on its own server,
+Copy the one you want and paste it into Homarr: **Board → Settings → Custom CSS**. Then upload the matching
+`homarr-<theme>.jpg` as the board background (stripes along the bottom, an MK / CLUSTER badge in the corner). Homarr runs on its own server,
 so it doesn't follow the theme switcher — paste a different file to change it. They're also regenerated on your
 computer in `~/.config/retro-orbit/homarr/` whenever you edit `templates/homarr.css`.
