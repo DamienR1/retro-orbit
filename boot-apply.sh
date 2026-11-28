@@ -16,7 +16,10 @@ PLY_DIR=/usr/share/plymouth/themes/retro-orbit
 MKCONF=/etc/mkinitcpio.conf
 CMDLINE=/etc/kernel/cmdline
 UKI=/boot/EFI/Linux/arch-linux.efi
-UKI_SAFE=/boot/EFI/Linux/arch-linux-pre-retro.efi
+# The safety copy must NOT live in /boot/EFI/Linux: GRUB's 15_uki lists every image there as
+# its own boot entry and can boot the old copy instead of the new one.
+UKI_SAFE=/boot/retro-orbit-backup/arch-linux-pre-retro.efi
+UKI_SAFE_OLD=/boot/EFI/Linux/arch-linux-pre-retro.efi
 
 say() { printf ':: %s\n' "$*"; }
 die() { printf '!! %s\n' "$*" >&2; exit 1; }
@@ -89,11 +92,17 @@ apply_plymouth() {
     pacman -S --needed --noconfirm plymouth
   fi
   save_once "$MKCONF"; save_once "$CMDLINE"
+  if [ -f "$UKI_SAFE_OLD" ]; then  # move a copy left in the scanned folder by an earlier version
+    mkdir -p "$(dirname "$UKI_SAFE")"
+    if [ -f "$UKI_SAFE" ]; then rm -f "$UKI_SAFE_OLD"; else mv -f "$UKI_SAFE_OLD" "$UKI_SAFE"; fi
+    say "Moved the safety kernel copy out of GRUB's boot list (to $(dirname "$UKI_SAFE"))"
+  fi
   if [ -f "$UKI" ] && [ ! -f "$UKI_SAFE" ]; then
     local need free
     need=$(( $(stat -c %s "$UKI") / 1024 + 20480 ))
     free=$(df -Pk "$(dirname "$UKI")" | awk 'NR==2 {print $4}')
     if [ "$free" -gt "$need" ]; then
+      mkdir -p "$(dirname "$UKI_SAFE")"
       cp -a "$UKI" "$UKI_SAFE"
       say "Saved your current kernel image as $(basename "$UKI_SAFE")"
     else
@@ -136,7 +145,7 @@ restore() {
   rebuild_initramfs
   command -v grub-mkconfig >/dev/null && grub-mkconfig -o "$GRUB_CFG"
   rm -rf "$GRUB_THEME_DIR"
-  say "Original boot screens restored (the plymouth package stays installed; your safety kernel copy stays in /boot/EFI/Linux)"
+  say "Original boot screens restored (the plymouth package stays installed; your safety kernel copy stays in $(dirname "$UKI_SAFE"))"
 }
 
 [ "$(id -u)" -eq 0 ] || die "Run through: retro-theme --boot"

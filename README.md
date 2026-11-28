@@ -91,7 +91,7 @@ What `--boot` changes (made for GRUB + mkinitcpio unified kernel images):
 
 - It installs `plymouth` if needed, sets the `retro-orbit` Plymouth theme, and adds `plymouth` after `udev` in `/etc/mkinitcpio.conf`.
 - It adds `quiet splash` to `/etc/kernel/cmdline` (and `splash` to `GRUB_CMDLINE_LINUX_DEFAULT`), rebuilds the kernel images, sets `GRUB_THEME` and regenerates `grub.cfg`.
-- Before anything changes, it backs up every file it touches to `/var/backups/retro-orbit-boot/`. It also keeps a copy of your current kernel image as `/boot/EFI/Linux/arch-linux-pre-retro.efi`.
+- Before anything changes, it backs up every file it touches to `/var/backups/retro-orbit-boot/`. It also keeps a copy of your current kernel image in `/boot/retro-orbit-backup/`, outside the folder GRUB scans for boot entries.
 - If the kernel image rebuild fails, it puts your original settings back and rebuilds again.
 
 After that, theme switches update the GRUB menu automatically if sudo remembers your password. The Plymouth splash lives inside the kernel image, so run `retro-theme --boot` again to switch it. `retro-theme --restore-boot` puts everything back.
