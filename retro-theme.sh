@@ -316,6 +316,10 @@ render_theme_files() {  # every theme → its own entry in each KoolDots picker
       render kitty.conf       "$HYPR/UserConfigs/kitty-themes/$FILE.conf"
       render wallust.json     "$RETRO_DIR/wallust/$t.json"
       render homarr.css       "$RETRO_DIR/homarr/$FILE.css"   # paste into Homarr → Custom CSS
+      if [ -f "$RETRO_DIR/extras/homarr/homarr-$t.webp" ]; then   # background image built into the CSS
+        printf '\n/* ---------- background image (built in) ---------- */\nbody {\n  background-image: url("data:image/webp;base64,%s") !important;\n  background-size: cover !important;\n  background-position: center bottom !important;\n  background-attachment: fixed !important;\n}\n' \
+          "$(base64 -w0 "$RETRO_DIR/extras/homarr/homarr-$t.webp")" >> "$RETRO_DIR/homarr/$FILE.css"
+      fi
       mkdir -p "$WALLDIR"
       cp -f "$RETRO_DIR/wallpapers/$t.png" "$WALLDIR/$FILE.png"
       if [ -d "$RETRO_DIR/wlogout/$FILE" ]; then
