@@ -1,12 +1,15 @@
 # Retro Orbit — a space-age theme for JaKooLit's Arch-Hyprland (KoolDots)
 
-There are three looks, and they plug into the KoolDots theme pickers:
+There are six looks, and they plug into the KoolDots theme pickers:
 
 | Theme | Look |
 |---|---|
 | `orbit` | Cream sticker bar with a navy outline. Deep navy starfield with sky blue, mustard, orange and red stripes |
 | `expedition` | Cream sticker bar with a gray outline. Royal blue starfield with cream, mustard, orange and red stripes |
 | `red-planet` | Navy sticker bar with a red outline. Dark starfield with a red glow and cream, orange, Mars red and dark red stripes |
+| `nebula` | Lavender sticker bar with a deep purple outline. Purple starfield with periwinkle, peach, pink and orchid stripes |
+| `aurora` | Pale green sticker bar with a forest outline. Deep green starfield with mint, gold, emerald and forest stripes |
+| `earthrise` | Off-white sticker bar with an ocean-blue outline. Ocean navy starfield with sky, ocean blue, land green and forest stripes |
 
 Each wallpaper has faint topographic contour lines, stripes sweeping in from the left, and an MK3 mission badge. The SVG sources and `generate.py` are in `wallpapers/`.
 
@@ -37,11 +40,11 @@ Each theme's parts show up in the normal KoolDots menus, so you can mix and matc
 | Picker | Keys | Retro Orbit entries |
 |---|---|---|
 | Waybar layout | SUPER + ALT + B | `TOP-Retro-Orbit` |
-| Waybar style | SUPER + CTRL + B | `Retro-Orbit`, `Retro-Expedition`, `Retro-Red-Planet` |
-| Rofi theme | SUPER + CTRL + R | same three |
-| Kitty theme | SUPER + CTRL + K | same three |
-| Wallpaper | SUPER + W | same three |
-| Wlogout (logout screen) | wlogout theme picker | `🎨 Retro-Orbit`, `🎨 Retro-Expedition`, `🎨 Retro-Red-Planet` |
+| Waybar style | SUPER + CTRL + B | `Retro-Orbit`, `Retro-Expedition`, `Retro-Red-Planet`, `Retro-Nebula`, `Retro-Aurora`, `Retro-Earthrise` |
+| Rofi theme | SUPER + CTRL + R | same six |
+| Kitty theme | SUPER + CTRL + K | same six |
+| Wallpaper | SUPER + W | same six |
+| Wlogout (logout screen) | wlogout theme picker | `🎨 Retro-*`, one per theme |
 
 The `TOP-Retro-Orbit` layout is one solid pill-shaped "sticker" bar with a thick outline. It shows the same information as KoolDots' `TOP-Everforest` bar, plus wifi download and upload speed:
 

@@ -22,6 +22,18 @@ THEMES = {
         bg="#121731", neb=["#4A2236", "#2A2F5A", "#5A2A2E"],
         stripes=["#F2E3C6", "#E0562F", "#D9412B", "#9E2A22"],
         badge="#1A2140", ring="#F2E3C6", ink="#F2E3C6", name="MK3", seed=23),
+    "nebula": dict(
+        bg="#150E2A", neb=["#4B2A7A", "#2E2160", "#6A2E6E"],
+        stripes=["#8FA8F0", "#F2A65A", "#E0567A", "#B57BE0"],
+        badge="#2A1F4D", ring="#F1E6F7", ink="#F1E6F7", name="MK3", seed=31),
+    "aurora": dict(
+        bg="#0B1D1A", neb=["#1F4F45", "#163D36", "#2B5E3E"],
+        stripes=["#7FCFC0", "#D9C85A", "#5CC08A", "#2E7D5B"],
+        badge="#183A33", ring="#EAF2DC", ink="#EAF2DC", name="MK3", seed=37),
+    "earthrise": dict(
+        bg="#0A1A33", neb=["#1E4A7A", "#163A5E", "#1F5A4A"],
+        stripes=["#8FD3E8", "#4FB0DE", "#6CBF6A", "#3F8F4F"],
+        badge="#17335A", ring="#EEF3E6", ink="#EEF3E6", name="MK3", seed=41),
 }
 
 

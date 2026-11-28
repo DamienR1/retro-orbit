@@ -18,6 +18,12 @@ THEMES = {
                        hov="#D9452E", hovicon="#F1EADB", label="#F1EADB"),
     "red-planet": dict(file="Retro-Red-Planet", btn="#1A2140", ol="#D9412B", icon="#F2E3C6",
                        hov="#D9412B", hovicon="#F2E3C6", label="#F2E3C6"),
+    "nebula":     dict(file="Retro-Nebula", btn="#F1E6F7", ol="#2A1F4D", icon="#2A1F4D",
+                       hov="#7B3FB0", hovicon="#F1E6F7", label="#F1E6F7"),
+    "aurora":     dict(file="Retro-Aurora", btn="#EAF2DC", ol="#133029", icon="#133029",
+                       hov="#2A7550", hovicon="#EAF2DC", label="#EAF2DC"),
+    "earthrise":  dict(file="Retro-Earthrise", btn="#EEF3E6", ol="#17335A", icon="#0E2A4A",
+                       hov="#1F6FA3", hovicon="#EEF3E6", label="#EEF3E6"),
 }
 
 # Icons drawn around (0,0) at "mockup" scale; scaled up 3.3x into a 300x360 tile.
