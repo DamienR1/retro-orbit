@@ -29,7 +29,7 @@ hex_rgb() { local h="${1#\#}"; printf '%d;%d;%d' "0x${h:0:2}" "0x${h:2:2}" "0x${
 render() {  # render <template> <output>   (uses the palette variables currently loaded)
   local tpl="$RETRO_DIR/templates/$1" out="$2" script=""
   mkdir -p "$(dirname "$out")"
-  for k in NAME LABEL FILE MISSION BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BORDER LAUNCHER_BG LAUNCHER_FG INPUT_BG; do
+  for k in NAME LABEL FILE MISSION BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BORDER LAUNCHER_BG LAUNCHER_FG INPUT_BG BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG; do
     script+="s|{{${k}}}|${!k}|g;"
   done
   for k in ACCENT ACCENT2 FG BG2; do

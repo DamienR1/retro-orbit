@@ -4,9 +4,11 @@ There are three looks, and they plug into the KoolDots theme pickers:
 
 | Theme | Look |
 |---|---|
-| `orbit` | Navy, cream, orange and mustard, with a striped sun and a ringed planet |
-| `expedition` | Royal blue with red, orange and mustard sunset stripes and a mustard Saturn |
-| `red-planet` | Dark navy and Mars red, with a big banded planet and a rocket on its trajectory |
+| `orbit` | Cream sticker bar with a navy outline. Deep navy starfield with sky blue, mustard, orange and red stripes |
+| `expedition` | Cream sticker bar with a gray outline. Royal blue starfield with cream, mustard, orange and red stripes |
+| `red-planet` | Navy sticker bar with a red outline. Dark starfield with a red glow and cream, orange, Mars red and dark red stripes |
+
+Each wallpaper has faint topographic contour lines, stripes sweeping in from the left, and an MK3 mission badge. The SVG sources and `generate.py` are in `wallpapers/`.
 
 This is made for the current KoolDots (LinuxBeginnings/Hyprland-Dots, the Lua-config version that keeps everything under `~/.config/hypr/`).
 
@@ -40,11 +42,11 @@ Each theme's parts show up in the normal KoolDots menus, so you can mix and matc
 | Kitty theme | SUPER + CTRL + K | same three |
 | Wallpaper | SUPER + W | same three |
 
-The `TOP-Retro-Orbit` layout shows the same information as KoolDots' `TOP-Everforest` bar:
+The `TOP-Retro-Orbit` layout is one solid pill-shaped "sticker" bar with a thick outline. It shows the same information as KoolDots' `TOP-Everforest` bar, plus wifi download and upload speed:
 
-- **Left:** layout, Arch menu, workspaces with app icons, notifications and the tray.
+- **Left:** layout, Arch menu, workspaces, notifications and the tray. The active workspace is a colored pill with its app icons, the others are filled dots, and empty ones are outlined dots.
 - **Center:** the full date and time (`Friday 27.11.2026 - 16:48`).
-- **Right:** cpu, ram, temp, disk, brightness, battery, audio and night light.
+- **Right:** wifi ↓/↑ speed, cpu, ram, temp, disk, brightness, battery, audio and night light. Hover over the speed for the network name and signal, or right-click it for the network menu.
 
 It adds a ◐ button at the far right.
 
