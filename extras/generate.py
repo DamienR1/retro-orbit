@@ -50,65 +50,82 @@ def cur_svg(body):
 
 
 def shapes(F, O, A, W):
-    arrow = (f'<path d="M5 3.5 L5 24.5 L10.2 19.6 L13.6 27.6 L17 26.1 L13.7 18.4 L20.6 18.4 Z" '
-             f'fill="{F}" stroke="{O}" stroke-width="1.7" stroke-linejoin="round"/>')
+    """Aero-style, no-tail cursors: top-lit gradient fill, thin dark outline, soft drop shadow."""
+    defs = (f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/>'
+            f'<stop offset="0.45" stop-color="{F}"/><stop offset="1" stop-color="{F}" stop-opacity="0.92"/></linearGradient>'
+            f'<linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>'
+            f'<stop offset="0.5" stop-color="{A}"/><stop offset="1" stop-color="{A}"/></linearGradient>'
+            f'<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="0.9"/>'
+            f'<feOffset dx="0.9" dy="1.3"/><feComponentTransfer><feFuncA type="linear" slope="0.45"/></feComponentTransfer>'
+            f'<feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>')
+    G, GA = "url(#g)", "url(#ga)"
+
+    def wrap(body):
+        return f'{defs}<g filter="url(#s)">{body}</g>'
+
+    arrow = (f'<path d="M5 3 L5 20.5 L9.6 16.2 L16.8 16.2 Z" '
+             f'fill="{G}" stroke="{O}" stroke-width="1.25" stroke-linejoin="round"/>')
     hand_d = ("M12.2 5.2 a1.9 1.9 0 0 1 3.8 0 V14.2 a1.8 1.8 0 0 1 3.6 0.4 a1.8 1.8 0 0 1 3.4 0.8 "
               "a1.8 1.8 0 0 1 3.3 1.1 V21.5 c0 4.2 -2.8 7 -7 7 h-1.6 c-2.8 0 -4.5 -1.2 -5.9 -3.4 L8 19.6 "
               "a1.8 1.8 0 0 1 2.9 -2.2 L12.2 19 Z")
 
     def hand(fill):
-        return (f'<path d="{hand_d}" fill="{fill}" stroke="{O}" stroke-width="1.6" stroke-linejoin="round"/>'
-                f'<path d="M16 15 v5 M19.6 15.5 v4.5 M23 16.5 v3.5" stroke="{O}" stroke-width="1.1" stroke-linecap="round"/>')
+        return (f'<path d="{hand_d}" fill="{fill}" stroke="{O}" stroke-width="1.25" stroke-linejoin="round"/>'
+                f'<path d="M16 15 v5 M19.6 15.5 v4.5 M23 16.5 v3.5" stroke="{O}" stroke-width="0.9" stroke-linecap="round"/>')
 
     def double(rot):
-        d = "M3 16 L9 10 V13.5 H23 V10 L29 16 L23 22 V18.5 H9 V22 Z"
-        return (f'<g transform="rotate({rot} 16 16)"><path d="{d}" fill="{F}" stroke="{O}" '
-                f'stroke-width="1.6" stroke-linejoin="round"/></g>')
+        d = "M4 16 L9.5 10.5 V13.8 H22.5 V10.5 L28 16 L22.5 21.5 V18.2 H9.5 V21.5 Z"
+        return (f'<g transform="rotate({rot} 16 16)"><path d="{d}" fill="{G}" stroke="{O}" '
+                f'stroke-width="1.2" stroke-linejoin="round"/></g>')
 
-    beam = (f'<path d="M11.5 4.5 h9 M16 4.5 v23 M11.5 27.5 h9" stroke="{O}" stroke-width="5" stroke-linecap="round" fill="none"/>'
-            f'<path d="M11.5 4.5 h9 M16 4.5 v23 M11.5 27.5 h9" stroke="{F}" stroke-width="2.2" stroke-linecap="round" fill="none"/>')
-    cross = (f'<path d="M16 3 v26 M3 16 h26" stroke="{O}" stroke-width="4.6" stroke-linecap="round"/>'
-             f'<path d="M16 3 v26 M3 16 h26" stroke="{F}" stroke-width="2" stroke-linecap="round"/>'
-             f'<circle cx="16" cy="16" r="2.4" fill="{A}" stroke="{O}" stroke-width="1"/>')
+    beam = (f'<path d="M11.5 5 h9 M16 5 v22 M11.5 27 h9" stroke="{O}" stroke-width="4" stroke-linecap="round" fill="none"/>'
+            f'<path d="M11.5 5 h9 M16 5 v22 M11.5 27 h9" stroke="{F}" stroke-width="1.8" stroke-linecap="round" fill="none"/>')
+    cross = (f'<path d="M16 4 v24 M4 16 h24" stroke="{O}" stroke-width="4" stroke-linecap="round"/>'
+             f'<path d="M16 4 v24 M4 16 h24" stroke="{F}" stroke-width="1.8" stroke-linecap="round"/>'
+             f'<circle cx="16" cy="16" r="2.4" fill="{GA}" stroke="{O}" stroke-width="1"/>')
     move = "".join(double(r) for r in (0, 90))
-    noway = (f'<circle cx="16" cy="16" r="11" fill="none" stroke="{O}" stroke-width="6.4"/>'
-             f'<circle cx="16" cy="16" r="11" fill="none" stroke="{W}" stroke-width="3.4"/>'
-             f'<path d="M8.2 8.2 L23.8 23.8" stroke="{O}" stroke-width="6.4"/>'
-             f'<path d="M8.2 8.2 L23.8 23.8" stroke="{W}" stroke-width="3.4"/>')
-    helpq = (arrow + f'<circle cx="24.5" cy="24.5" r="6.3" fill="{A}" stroke="{O}" stroke-width="1.5"/>'
-             f'<text x="24.5" y="28.4" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" '
-             f'font-size="10" fill="{O}">?</text>')
+    noway = (f'<circle cx="16" cy="16" r="10.5" fill="none" stroke="{O}" stroke-width="5.6"/>'
+             f'<circle cx="16" cy="16" r="10.5" fill="none" stroke="{W}" stroke-width="3.2"/>'
+             f'<path d="M8.6 8.6 L23.4 23.4" stroke="{O}" stroke-width="5.6"/>'
+             f'<path d="M8.6 8.6 L23.4 23.4" stroke="{W}" stroke-width="3.2"/>')
+    helpq = (arrow + f'<circle cx="23.5" cy="23.5" r="6" fill="{GA}" stroke="{O}" stroke-width="1.2"/>'
+             f'<text x="23.5" y="27.2" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" '
+             f'font-size="9.5" fill="{O}">?</text>')
 
-    def orbit(frame, cx=16, cy=16, r=9, dot=3.1, wide=1.0):
-        ang = 2 * np.pi * frame / 8 - np.pi / 2
-        x, y = cx + r * np.cos(ang), cy + r * np.sin(ang)
-        return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{O}" stroke-width="{4.4*wide}"/>'
-                f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{F}" stroke-width="{2*wide}"/>'
-                f'<circle cx="{cx}" cy="{cy}" r="{r*0.42}" fill="{A}" stroke="{O}" stroke-width="1.2"/>'
-                f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{dot}" fill="{F}" stroke="{O}" stroke-width="1.3"/>')
+    def busy(frame):
+        rot = frame * 45
+        return (f'<circle cx="16" cy="16" r="9" fill="none" stroke="{O}" stroke-width="4.2"/>'
+                f'<circle cx="16" cy="16" r="9" fill="none" stroke="{G}" stroke-width="2.2"/>'
+                f'<g transform="rotate({rot} 16 16)"><path d="M16 7 A9 9 0 0 1 25 16" fill="none" stroke="{A}" '
+                f'stroke-width="2.6" stroke-linecap="round"/></g>'
+                f'<circle cx="16" cy="16" r="3.4" fill="{GA}" stroke="{O}" stroke-width="1"/>')
 
     def progress(frame):
-        small = orbit(frame, cx=24, cy=24, r=5.2, dot=2, wide=0.7)
-        return arrow + small
+        rot = frame * 45
+        return (arrow + f'<circle cx="23.5" cy="23.5" r="5" fill="none" stroke="{O}" stroke-width="3.2"/>'
+                f'<circle cx="23.5" cy="23.5" r="5" fill="none" stroke="{F}" stroke-width="1.6"/>'
+                f'<g transform="rotate({rot} 23.5 23.5)"><path d="M23.5 18.5 A5 5 0 0 1 28.5 23.5" fill="none" '
+                f'stroke="{A}" stroke-width="2" stroke-linecap="round"/></g>')
 
+    arrow_w, beam_w = wrap(arrow), wrap(beam)
     return {
         # name: (frames, hotspot)
-        "default": ([arrow], (5, 3.5)),
-        "pointer": ([hand(F)], (14.1, 4)),
-        "grab": ([hand(F)], (16, 14)),
-        "grabbing": ([hand(A)], (16, 14)),
-        "text": ([beam], (16, 16)),
-        "vertical-text": ([f'<g transform="rotate(90 16 16)">{beam}</g>'], (16, 16)),
-        "crosshair": ([cross], (16, 16)),
-        "move": ([move], (16, 16)),
-        "ew-resize": ([double(0)], (16, 16)),
-        "ns-resize": ([double(90)], (16, 16)),
-        "nwse-resize": ([double(45)], (16, 16)),
-        "nesw-resize": ([double(-45)], (16, 16)),
-        "not-allowed": ([noway], (16, 16)),
-        "help": ([helpq], (5, 3.5)),
-        "wait": ([orbit(i) for i in range(8)], (16, 16)),
-        "progress": ([progress(i) for i in range(8)], (5, 3.5)),
+        "default": ([arrow_w], (5, 3)),
+        "pointer": ([wrap(hand(G))], (14.1, 4)),
+        "grab": ([wrap(hand(G))], (16, 14)),
+        "grabbing": ([wrap(hand(GA))], (16, 14)),
+        "text": ([beam_w], (16, 16)),
+        "vertical-text": ([f'<g transform="rotate(90 16 16)">{beam_w}</g>'], (16, 16)),
+        "crosshair": ([wrap(cross)], (16, 16)),
+        "move": ([wrap(move)], (16, 16)),
+        "ew-resize": ([wrap(double(0))], (16, 16)),
+        "ns-resize": ([wrap(double(90))], (16, 16)),
+        "nwse-resize": ([wrap(double(45))], (16, 16)),
+        "nesw-resize": ([wrap(double(-45))], (16, 16)),
+        "not-allowed": ([wrap(noway)], (16, 16)),
+        "help": ([wrap(helpq)], (5, 3)),
+        "wait": ([wrap(busy(i)) for i in range(8)], (16, 16)),
+        "progress": ([wrap(progress(i)) for i in range(8)], (5, 3)),
     }
 
 
@@ -213,22 +230,22 @@ ICON_ALIASES = {
 
 
 def folder_svg(p, stripes, emblem, opened=False):
-    back, front, out, ink = p["MUTED"], p["ACCENT"], p["BG"], p["BG"]
-    s = stripes
-    front_d = ("M4 25 a4 4 0 0 1 4 -4 h48 a4 4 0 0 1 4 4 v24 a4 4 0 0 1 -4 4 H8 a4 4 0 0 1 -4 -4 Z" if not opened
+    """Mission-badge folder: dark body, accent rule, round patch holding the emblem."""
+    out, body, back, ring, acc = p["BG"], p["BG2"], p["MUTED"], p["FG"], p["ACCENT"]
+    front_d = ("M4 26 a5 5 0 0 1 5 -5 h46 a5 5 0 0 1 5 5 v23 a5 5 0 0 1 -5 5 H9 a5 5 0 0 1 -5 -5 Z" if not opened
                else "M9 25 a4 4 0 0 1 4 -4 h46 a3 3 0 0 1 2.8 3.9 l-6.8 25.3 a4 4 0 0 1 -3.9 2.8 H6.8 a3 3 0 0 1 -2.9 -3.7 Z")
+    rule = "M4 27 H60" if not opened else "M7.6 27 H60.6"
+    mark = (f'<g transform="translate(32 39) scale(0.62) translate(-32 -33)">{emblem.format(c=out)}</g>' if emblem else
+            f'<path d="M32 32.5 l1.8 4.6 l4.6 1.8 l-4.6 1.8 l-1.8 4.6 l-1.8 -4.6 l-4.6 -1.8 l4.6 -1.8 Z" fill="{out}"/>')
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
 <defs><clipPath id="f"><path d="{front_d}"/></clipPath></defs>
 <path d="M6 15 a4 4 0 0 1 4 -4 h13 a3 3 0 0 1 2.2 1 l3.6 4 h25.2 a4 4 0 0 1 4 4 v28 H6 Z" fill="{back}" stroke="{out}" stroke-width="2.4" stroke-linejoin="round"/>
-<path d="{front_d}" fill="{front}"/>
-<g clip-path="url(#f)">
-<rect x="0" y="41" width="64" height="2.6" fill="{s[0]}"/><rect x="0" y="43.6" width="64" height="2.6" fill="{s[1]}"/>
-<rect x="0" y="46.2" width="64" height="2.6" fill="{s[2]}"/><rect x="0" y="48.8" width="64" height="2.6" fill="{s[3]}"/>
-</g>
+<path d="{front_d}" fill="{body}"/>
+<path d="{rule}" stroke="{acc}" stroke-width="2" clip-path="url(#f)"/>
 <path d="{front_d}" fill="none" stroke="{out}" stroke-width="2.4" stroke-linejoin="round"/>
-<g transform="translate(0 -3)">{emblem.format(c=ink)}</g>
+<circle cx="32" cy="39" r="12.5" fill="{ring}" stroke="{out}" stroke-width="2"/><circle cx="32" cy="39" r="10" fill="{acc}"/>
+{mark}
 </svg>"""
-
 
 def icons(key, p):
     name = f"{p['FILE']}-Icons"
