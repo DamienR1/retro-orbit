@@ -10,6 +10,8 @@
 #   retro-theme --restore-lock → put the original KoolDots lock screen back (until the next theme switch)
 #   retro-theme --login        → apply the current theme to the SDDM login screen (asks for your password)
 #   retro-theme --restore-login → put the original SDDM login screen back
+#   retro-theme --boot         → theme the GRUB menu + Plymouth boot splash (asks for your password)
+#   retro-theme --restore-boot → put the original boot screens back
 #
 # Every theme's pieces also show up on their own in the KoolDots menus:
 #   Waybar layout  SUPER+ALT+B   → TOP-Retro-Orbit
@@ -156,6 +158,20 @@ case "${1:-}" in
     echo "Updating the login screen (SDDM) — this needs your password."
     apply_login && echo "Login screen set to $LABEL. You'll see it at your next logout or reboot."
     exit $? ;;
+  --boot)
+    THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
+    render_theme_files
+    render grub-theme.txt "$RETRO_DIR/grub-theme.txt"
+    echo "Theming the boot screens (GRUB + Plymouth) — this needs your password and takes a minute."
+    if sudo bash "$RETRO_DIR/boot-apply.sh" apply "$RETRO_DIR" "$FILE" "$RETRO_DIR/grub-theme.txt"; then
+      touch "$RETRO_DIR/.boot-enabled"
+    else
+      exit 1
+    fi
+    exit 0 ;;
+  --restore-boot)
+    sudo bash "$RETRO_DIR/boot-apply.sh" restore "$RETRO_DIR" && rm -f "$RETRO_DIR/.boot-enabled"
+    exit $? ;;
   --restore-login)
     dir="$(sddm_dir)" || { echo "SDDM theme simple_sddm_2 not found"; exit 1; }
     if [ -f "$dir/theme.conf.kooldots" ]; then
@@ -251,6 +267,17 @@ fi
 # Open Kitty windows pick up the new colors
 for pid in $(pidof kitty 2>/dev/null); do kill -SIGUSR1 "$pid" 2>/dev/null || true; done
 
+# Boot menu (GRUB): follow the theme once you've opted in with --boot (artwork only, no rebuild).
+# The Plymouth splash is built into the kernel image, so it only changes with --boot.
+if [ -f "$RETRO_DIR/.boot-enabled" ]; then
+  render grub-theme.txt "$RETRO_DIR/grub-theme.txt"
+  if sudo -n bash "$RETRO_DIR/boot-apply.sh" apply "$RETRO_DIR" "$FILE" "$RETRO_DIR/grub-theme.txt" grub-only >/dev/null 2>&1; then
+    BOOT_NOTE=" Run 'retro-theme --boot' to update the boot splash too."
+  else
+    BOOT_NOTE=" Run 'retro-theme --boot' to update the boot screens too."
+  fi
+fi
+
 # Login screen (SDDM): follow the theme once you've opted in with --login.
 # Updates silently if sudo still remembers your password; otherwise leaves a reminder.
 LOGIN_NOTE=""
@@ -258,6 +285,7 @@ if [ -f "$RETRO_DIR/.login-enabled" ]; then
   apply_login noninteractive >/dev/null 2>&1 || LOGIN_NOTE=" Run 'retro-theme --login' to update the login screen too."
 fi
 
-command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "Switched to $LABEL.$LOGIN_NOTE" || true
+command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "Switched to $LABEL.$LOGIN_NOTE${BOOT_NOTE:-}" || true
 [ -n "$LOGIN_NOTE" ] && echo "${LOGIN_NOTE# }"
+[ -n "${BOOT_NOTE:-}" ] && echo "${BOOT_NOTE# }"
 exit 0

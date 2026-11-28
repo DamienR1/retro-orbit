@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# Retro Orbit — boot screen installer (runs as root via retro-theme --boot / --restore-boot)
+#
+#   boot-apply.sh apply   <retro_dir> <File> <grub-theme.txt> [grub-only]
+#   boot-apply.sh restore <retro_dir>
+#
+# Made for: GRUB + mkinitcpio unified kernel images (systemd-stub), kernel options in
+# /etc/kernel/cmdline. Every file it changes is backed up once to /var/backups/retro-orbit-boot/.
+set -euo pipefail
+
+BK=/var/backups/retro-orbit-boot
+GRUB_CFG=/boot/grub/grub.cfg
+GRUB_DEF=/etc/default/grub
+GRUB_THEME_DIR=/boot/grub/themes/retro-orbit
+PLY_DIR=/usr/share/plymouth/themes/retro-orbit
+MKCONF=/etc/mkinitcpio.conf
+CMDLINE=/etc/kernel/cmdline
+UKI=/boot/EFI/Linux/arch-linux.efi
+UKI_SAFE=/boot/EFI/Linux/arch-linux-pre-retro.efi
+
+say() { printf ':: %s\n' "$*"; }
+die() { printf '!! %s\n' "$*" >&2; exit 1; }
+
+save_once() {  # keep the very first original of each file
+  local f="$1"
+  [ -e "$f" ] || return 0
+  mkdir -p "$BK$(dirname "$f")"
+  [ -e "$BK$f" ] || cp -a "$f" "$BK$f"
+}
+
+rebuild_initramfs() {
+  say "Rebuilding the kernel images (mkinitcpio -P) — this takes a minute"
+  mkinitcpio -P
+}
+
+grub_font() {  # grub_font <size> <out.pf2> → prints the font's GRUB name
+  local size="$1" out="$2" ttf
+  ttf="$(fc-match -f '%{file}' 'JetBrainsMono Nerd Font:style=Bold' 2>/dev/null || true)"
+  [ -f "$ttf" ] || ttf="$(fc-match -f '%{file}' 'DejaVu Sans Mono:style=Bold' 2>/dev/null || true)"
+  [ -f "$ttf" ] || return 1
+  grub-mkfont -s "$size" -n "RetroOrbit" -o "$out" "$ttf" >/dev/null 2>&1 || return 1
+  LC_ALL=C grep -ao 'RetroOrbit[ A-Za-z]* [0-9][0-9]*' "$out" | head -n1
+}
+
+set_grub_var() {  # set_grub_var KEY VALUE  (uncomments/replaces or appends in /etc/default/grub)
+  local k="$1" v="$2"
+  if grep -Eq "^#?[[:space:]]*$k=" "$GRUB_DEF"; then
+    sed -i -E "s|^#?[[:space:]]*$k=.*|$k=\"$v\"|" "$GRUB_DEF"
+  else
+    printf '%s="%s"\n' "$k" "$v" >> "$GRUB_DEF"
+  fi
+}
+
+apply_grub() {
+  local retro="$1" file="$2" theme_txt="$3" title item small
+  [ -f "$GRUB_CFG" ] && [ -f "$GRUB_DEF" ] || die "GRUB config not found ($GRUB_CFG / $GRUB_DEF)"
+  command -v grub-mkconfig >/dev/null || die "grub-mkconfig not found"
+  save_once "$GRUB_DEF"; save_once "$GRUB_CFG"
+
+  mkdir -p "$GRUB_THEME_DIR"
+  cp -f "$retro/boot/grub/$file/"*.png "$GRUB_THEME_DIR/"
+  title="$(grub_font 28 "$GRUB_THEME_DIR/title.pf2" || true)"
+  item="$(grub_font 22 "$GRUB_THEME_DIR/item.pf2" || true)"
+  small="$(grub_font 16 "$GRUB_THEME_DIR/small.pf2" || true)"
+  sed -e "s|@TITLE_FONT@|${title:-Unknown Regular 16}|; s|@ITEM_FONT@|${item:-Unknown Regular 16}|g; s|@SMALL_FONT@|${small:-Unknown Regular 16}|" \
+      "$theme_txt" > "$GRUB_THEME_DIR/theme.txt"
+  [ -n "$item" ] || say "Couldn't make GRUB fonts; the menu will use GRUB's built-in font"
+
+  if [ "${4:-}" = "grub-only" ] && grep -q "^GRUB_THEME=\"$GRUB_THEME_DIR/theme.txt\"" "$GRUB_DEF"; then
+    say "GRUB theme artwork updated"
+    return 0
+  fi
+  set_grub_var GRUB_THEME "$GRUB_THEME_DIR/theme.txt"
+  # a graphical theme can't show on a text-only GRUB terminal
+  sed -i -E 's|^(GRUB_TERMINAL_OUTPUT=["]?console["]?)|#\1  # disabled by Retro Orbit (themes need gfxterm)|' "$GRUB_DEF"
+  # "splash" in case GRUB boots the kernel directly rather than the bundled image
+  if ! grep -Eq '^GRUB_CMDLINE_LINUX_DEFAULT=.*\bsplash\b' "$GRUB_DEF"; then
+    sed -i -E 's|^(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*)"|\1 splash"|' "$GRUB_DEF"
+  fi
+  say "Regenerating GRUB config"
+  grub-mkconfig -o "$GRUB_CFG"
+}
+
+apply_plymouth() {
+  local retro="$1" file="$2"
+  [ -f "$MKCONF" ] || die "$MKCONF not found"
+  if ! command -v plymouth-set-default-theme >/dev/null; then
+    say "Installing plymouth"
+    pacman -S --needed --noconfirm plymouth
+  fi
+  save_once "$MKCONF"; save_once "$CMDLINE"
+  if [ -f "$UKI" ] && [ ! -f "$UKI_SAFE" ]; then
+    local need free
+    need=$(( $(stat -c %s "$UKI") / 1024 + 20480 ))
+    free=$(df -Pk "$(dirname "$UKI")" | awk 'NR==2 {print $4}')
+    if [ "$free" -gt "$need" ]; then
+      cp -a "$UKI" "$UKI_SAFE"
+      say "Saved your current kernel image as $(basename "$UKI_SAFE")"
+    else
+      say "Not enough space on the boot partition for an extra kernel image copy — skipping that safety copy"
+    fi
+  fi
+
+  mkdir -p "$PLY_DIR"
+  cp -f "$retro/boot/plymouth/retro-orbit.plymouth" "$retro/boot/plymouth/retro-orbit.script" "$PLY_DIR/"
+  cp -f "$retro/boot/plymouth/$file/"*.png "$PLY_DIR/"
+  plymouth-set-default-theme retro-orbit
+
+  local changed=0
+  if ! grep -Eq '^HOOKS=\(.*\bplymouth\b' "$MKCONF"; then
+    sed -i -E 's/^(HOOKS=\(base (systemd|udev))/\1 plymouth/' "$MKCONF"
+    grep -Eq '^HOOKS=\(.*\bplymouth\b' "$MKCONF" || die "Couldn't add plymouth to HOOKS in $MKCONF — left unchanged"
+    changed=1
+  fi
+  if [ -f "$CMDLINE" ] && ! grep -qw splash "$CMDLINE"; then
+    if grep -qw quiet "$CMDLINE"; then add="splash"; else add="quiet splash"; fi
+    sed -i -E "1s/[[:space:]]*\$/ $add/" "$CMDLINE"
+    changed=1
+  fi
+
+  if ! rebuild_initramfs; then
+    say "Kernel image rebuild failed — putting your original settings back"
+    cp -a "$BK$MKCONF" "$MKCONF"
+    [ -e "$BK$CMDLINE" ] && cp -a "$BK$CMDLINE" "$CMDLINE"
+    rebuild_initramfs || true
+    die "Boot splash not installed. Your previous setup was restored."
+  fi
+}
+
+restore() {
+  local retro="$1"
+  [ -d "$BK" ] || die "No Retro Orbit boot backup found"
+  for f in "$GRUB_DEF" "$MKCONF" "$CMDLINE"; do
+    [ -e "$BK$f" ] && cp -a "$BK$f" "$f" && say "Restored $f"
+  done
+  rebuild_initramfs
+  command -v grub-mkconfig >/dev/null && grub-mkconfig -o "$GRUB_CFG"
+  rm -rf "$GRUB_THEME_DIR"
+  say "Original boot screens restored (the plymouth package stays installed; your safety kernel copy stays in /boot/EFI/Linux)"
+}
+
+[ "$(id -u)" -eq 0 ] || die "Run through: retro-theme --boot"
+case "${1:-}" in
+  apply)
+    retro="$2"; file="$3"; theme_txt="$4"; mode="${5:-}"
+    if [ "$mode" = "grub-only" ]; then
+      apply_grub "$retro" "$file" "$theme_txt" grub-only
+      exit 0
+    fi
+    apply_plymouth "$retro" "$file"
+    apply_grub "$retro" "$file" "$theme_txt"
+    say "Boot screens set to $file. You'll see them at the next reboot."
+    ;;
+  restore) restore "$2" ;;
+  *) die "usage: boot-apply.sh apply|restore ..." ;;
+esac

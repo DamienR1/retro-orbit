@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Retro Orbit
+Description=Retro Orbit mission splash: MK3 badge, a launching rocket and countdown dots
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/retro-orbit
+ScriptFile=/usr/share/plymouth/themes/retro-orbit/retro-orbit.script

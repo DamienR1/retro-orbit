@@ -76,6 +76,26 @@ It updates JaKooLit's `simple_sddm_2` theme settings to match: the current Retro
 
 After that, switching themes updates the login screen too if sudo still remembers your password; otherwise you'll get a reminder to run `retro-theme --login`. Run `retro-theme --restore-login` to put the original back.
 
+## Boot screens (GRUB + Plymouth)
+
+This is optional and needs your password, because it changes boot settings:
+
+```bash
+retro-theme --boot
+```
+
+- **GRUB menu:** The current theme's wallpaper (dimmed), "Select launch vehicle", boot entries with the selected one in a sticker pill, a "Launch in N s" countdown and key hints.
+- **Plymouth splash:** A big MK3 badge, a rocket launching along a dotted trail, countdown dots and "Launching…". If the system ever asks for a password at boot, it appears in a sticker pill.
+
+What `--boot` changes (made for GRUB + mkinitcpio unified kernel images):
+
+- It installs `plymouth` if needed, sets the `retro-orbit` Plymouth theme, and adds `plymouth` after `udev` in `/etc/mkinitcpio.conf`.
+- It adds `quiet splash` to `/etc/kernel/cmdline` (and `splash` to `GRUB_CMDLINE_LINUX_DEFAULT`), rebuilds the kernel images, sets `GRUB_THEME` and regenerates `grub.cfg`.
+- Before anything changes, it backs up every file it touches to `/var/backups/retro-orbit-boot/`. It also keeps a copy of your current kernel image as `/boot/EFI/Linux/arch-linux-pre-retro.efi`.
+- If the kernel image rebuild fails, it puts your original settings back and rebuilds again.
+
+After that, theme switches update the GRUB menu automatically if sudo remembers your password. The Plymouth splash lives inside the kernel image, so run `retro-theme --boot` again to switch it. `retro-theme --restore-boot` puts everything back.
+
 ## Switching everything at once
 
 To change the bar, Rofi, Kitty, wallpaper, logout screen, window borders and notification colors in one go, use either of these:

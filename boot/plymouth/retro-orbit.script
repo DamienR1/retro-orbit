@@ -1,0 +1,133 @@
+// Retro Orbit — Plymouth boot splash
+// MK3 badge in the middle, a rocket launching along the dotted trail, countdown dots.
+// Artwork is drawn for 1080p and scaled to the screen.
+
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+s = sh / 1080;
+
+Window.SetBackgroundTopColor(0.06, 0.08, 0.15);
+Window.SetBackgroundBottomColor(0.06, 0.08, 0.15);
+
+// ---- background (starfield, contours and the dotted launch trail)
+bg_image = Image("bg.png");
+bg_sprite = Sprite(bg_image.Scale(sw, sh));
+bg_sprite.SetPosition(0, 0, -100);
+
+// ---- MK3 badge
+badge_image = Image("badge.png");
+bw = badge_image.GetWidth() * s;
+bh = badge_image.GetHeight() * s;
+badge_sprite = Sprite(badge_image.Scale(bw, bh));
+bx = sw / 2 - bw / 2;
+by = sh / 2 - bh / 2 - 60 * s;
+badge_sprite.SetPosition(bx, by, 10);
+
+// ---- countdown dots
+dot_on_image = Image("dot_on.png");
+dot_off_image = Image("dot_off.png");
+ds = dot_on_image.GetWidth() * s;
+dot_on = dot_on_image.Scale(ds, ds);
+dot_off = dot_off_image.Scale(ds, ds);
+for (i = 0; i < 5; i++)
+  {
+    dots[i] = Sprite(dot_off);
+    dots[i].SetPosition(sw / 2 + (i - 2) * 34 * s - ds / 2, by + bh + 45 * s, 10);
+  }
+
+// ---- "Launching…"
+text_image = Image("text.png");
+tw = text_image.GetWidth() * s;
+th = text_image.GetHeight() * s;
+text_sprite = Sprite(text_image.Scale(tw, th));
+text_sprite.SetPosition(sw / 2 - tw / 2, by + bh + 80 * s, 10);
+
+// ---- rocket on a quadratic curve (same curve as the trail drawn into bg.png)
+rocket_image = Image("rocket.png");
+rw = rocket_image.GetWidth() * s;
+rh = rocket_image.GetHeight() * s;
+rocket_base = rocket_image.Scale(rw, rh);
+rocket = Sprite(rocket_base);
+rocket.SetOpacity(0);
+
+x0 = 230 * sw / 1920;  y0 = 1026 * s;
+x1 = 384 * sw / 1920;  y1 = 670 * s;
+x2 = 770 * sw / 1920;  y2 = 465 * s;
+
+frame = 0;
+period = 200;   // refreshes per launch (~4 s at 50 fps)
+
+fun refresh_callback ()
+  {
+    frame++;
+    t = frame / period - Math.Int(frame / period);
+    u = 1 - t;
+
+    x = u * u * x0 + 2 * u * t * x1 + t * t * x2;
+    y = u * u * y0 + 2 * u * t * y1 + t * t * y2;
+    dx = 2 * u * (x1 - x0) + 2 * t * (x2 - x1);
+    dy = 2 * u * (y1 - y0) + 2 * t * (y2 - y1);
+    angle = Math.ATan2(dy, dx) + Math.Pi / 2;
+
+    rocket.SetImage(rocket_base.Rotate(angle));
+    rocket.SetPosition(x - rw / 2, y - rh / 2, 5);
+
+    if (t < 0.1)
+      op = t / 0.1;
+    else if (t > 0.85)
+      op = (1 - t) / 0.15;
+    else
+      op = 1;
+    rocket.SetOpacity(op);
+
+    lit = Math.Int(t * 5.5);
+    for (i = 0; i < 5; i++)
+      {
+        if (i < lit)
+          dots[i].SetImage(dot_on);
+        else
+          dots[i].SetImage(dot_off);
+      }
+  }
+
+Plymouth.SetRefreshFunction(refresh_callback);
+
+// ---- password prompt (only appears if the system asks for one, e.g. disk encryption)
+entry_image = Image("entry.png");
+ew = entry_image.GetWidth() * s;
+eh = entry_image.GetHeight() * s;
+entry_sprite = Sprite(entry_image.Scale(ew, eh));
+entry_sprite.SetPosition(sw / 2 - ew / 2, by + bh + 130 * s, 20);
+entry_sprite.SetOpacity(0);
+
+bullet_image = Image("bullet.png");
+bsz = bullet_image.GetWidth() * s;
+bullet_scaled = bullet_image.Scale(bsz, bsz);
+
+fun display_password_callback (prompt, bullets)
+  {
+    entry_sprite.SetOpacity(1);
+    for (i = 0; i < 24; i++)
+      {
+        if (!bullet_sprites[i])
+          bullet_sprites[i] = Sprite(bullet_scaled);
+        if (i < bullets && i < 24)
+          {
+            bullet_sprites[i].SetPosition(sw / 2 - (Math.Min(bullets, 24) * 22 * s) / 2 + i * 22 * s, by + bh + 130 * s + eh / 2 - bsz / 2, 21);
+            bullet_sprites[i].SetOpacity(1);
+          }
+        else
+          bullet_sprites[i].SetOpacity(0);
+      }
+  }
+
+fun display_normal_callback ()
+  {
+    entry_sprite.SetOpacity(0);
+    for (i = 0; i < 24; i++)
+      if (bullet_sprites[i])
+        bullet_sprites[i].SetOpacity(0);
+  }
+
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+Plymouth.SetDisplayNormalFunction(display_normal_callback);

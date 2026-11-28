@@ -71,7 +71,8 @@ mkdir -p "$RETRO_DIR/wallpapers"
 rm -rf "$RETRO_DIR/wlogout"
 cp -r "$HERE/themes" "$HERE/templates" "$HERE/zsh" "$HERE/wlogout" "$RETRO_DIR/"
 cp "$HERE"/wallpapers/*.png "$RETRO_DIR/wallpapers/"
-cp "$HERE/retro-theme.sh" "$HERE/sddm-apply.sh" "$RETRO_DIR/"
+cp "$HERE/retro-theme.sh" "$HERE/sddm-apply.sh" "$HERE/boot-apply.sh" "$RETRO_DIR/"
+rm -rf "$RETRO_DIR/boot"; cp -r "$HERE/boot" "$RETRO_DIR/"
 chmod +x "$RETRO_DIR/retro-theme.sh"
 mkdir -p "$HOME/.local/bin"
 ln -sf "$RETRO_DIR/retro-theme.sh" "$HOME/.local/bin/retro-theme"
@@ -160,6 +161,10 @@ say "Done. Liftoff."
 if [ ! -f "$RETRO_DIR/.login-enabled" ]; then
   say "Optional: theme the login screen too (asks for your password):"
   say "  ~/.config/retro-orbit/retro-theme.sh --login"
+fi
+if [ ! -f "$RETRO_DIR/.boot-enabled" ]; then
+  say "Optional: theme the GRUB menu and boot splash (asks for your password):"
+  say "  ~/.config/retro-orbit/retro-theme.sh --boot"
 fi
 say "Switch everything at once: the ◐ button at the right end of the bar, or: retro-theme red-planet"
 say "(open a new terminal first so the retro-theme command is found)"
