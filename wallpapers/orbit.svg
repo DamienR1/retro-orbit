@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <clipPath id="sun"><circle cx="1560" cy="1120" r="430"/></clipPath>
+  </defs>
+  <rect width="1920" height="1080" fill="#1B2E4B"/>
+
+  <g fill="#F3E6C8">
+    <circle cx="120" cy="140" r="2.5"/><circle cx="310" cy="90" r="2"/><circle cx="520" cy="210" r="3"/>
+    <circle cx="760" cy="120" r="2"/><circle cx="980" cy="260" r="2.5"/><circle cx="1180" cy="80" r="2"/>
+    <circle cx="1400" cy="190" r="3"/><circle cx="1650" cy="110" r="2"/><circle cx="1840" cy="240" r="2.5"/>
+    <circle cx="210" cy="420" r="2"/><circle cx="640" cy="470" r="2.5"/><circle cx="880" cy="380" r="2"/>
+    <circle cx="1120" cy="460" r="3"/><circle cx="1320" cy="360" r="2"/><circle cx="1760" cy="420" r="2"/>
+    <circle cx="420" cy="620" r="2"/><circle cx="1000" cy="600" r="2.5"/><circle cx="1240" cy="640" r="2"/>
+    <circle cx="80" cy="700" r="2.5"/><circle cx="760" cy="720" r="2"/>
+  </g>
+  <g fill="#E9B44C">
+    <path d="M300 300 l7 20 l20 7 l-20 7 l-7 20 l-7 -20 l-20 -7 l20 -7 Z"/>
+    <path d="M1500 260 l5 15 l15 5 l-15 5 l-5 15 l-5 -15 l-15 -5 l15 -5 Z"/>
+    <path d="M880 540 l5 14 l14 5 l-14 5 l-5 14 l-5 -14 l-14 -5 l14 -5 Z"/>
+  </g>
+
+  <!-- striped retro sun -->
+  <circle cx="1560" cy="1120" r="430" fill="#E8742C"/>
+  <g clip-path="url(#sun)" fill="#1B2E4B">
+    <rect x="1100" y="790" width="900" height="22"/>
+    <rect x="1100" y="850" width="900" height="20"/>
+    <rect x="1100" y="905" width="900" height="18"/>
+    <rect x="1100" y="955" width="900" height="16"/>
+    <rect x="1100" y="1000" width="900" height="14"/>
+  </g>
+  <circle cx="1560" cy="1120" r="300" fill="none" stroke="#C8452C" stroke-width="0"/>
+
+  <!-- ringed planet -->
+  <ellipse cx="440" cy="780" rx="230" ry="44" fill="none" stroke="#E9B44C" stroke-width="12"/>
+  <circle cx="440" cy="780" r="140" fill="#6FA8C7"/>
+  <rect x="300" y="755" width="280" height="22" fill="#1B2E4B"/>
+  <rect x="306" y="805" width="268" height="16" fill="#1B2E4B"/>
+  <path d="M210 780 A230 44 0 0 0 670 780" fill="none" stroke="#E9B44C" stroke-width="12"/>
+
+  <!-- horizon -->
+  <path d="M0 1080 L0 960 L180 880 L330 950 L470 900 L640 990 L780 1080 Z" fill="#13233A"/>
+  <rect x="0" y="1040" width="1920" height="40" fill="#13233A"/>
+
+  <!-- rocket -->
+  <g transform="translate(1000 760)">
+    <path d="M-30 150 L-30 40 Q0 -40 30 40 L30 150 Z" fill="#F3E6C8"/>
+    <circle cx="0" cy="55" r="14" fill="#1B2E4B"/>
+    <circle cx="0" cy="55" r="8" fill="#6FA8C7"/>
+    <path d="M-30 100 L-60 170 L-30 150 Z M30 100 L60 170 L30 150 Z" fill="#C8452C"/>
+    <rect x="-8" y="110" width="16" height="40" fill="#C8452C"/>
+    <path d="M-22 150 L0 230 L22 150 Z" fill="#E9B44C"/>
+    <path d="M-12 150 L0 195 L12 150 Z" fill="#E8742C"/>
+  </g>
+
+  <!-- mission patch -->
+  <g transform="translate(160 260)">
+    <circle r="78" fill="#F3E6C8"/>
+    <circle r="70" fill="#1B2E4B" stroke="#C8452C" stroke-width="6"/>
+    <path d="M0 -42 L14 4 L0 -6 L-14 4 Z" fill="#E8742C"/>
+    <rect x="-44" y="14" width="88" height="6" fill="#E9B44C"/>
+    <text x="0" y="46" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-weight="bold" font-size="20" fill="#F3E6C8">HYPR-1</text>
+  </g>
+</svg>
