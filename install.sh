@@ -72,6 +72,9 @@ rm -rf "$RETRO_DIR/wlogout"
 cp -r "$HERE/themes" "$HERE/templates" "$HERE/zsh" "$HERE/wlogout" "$RETRO_DIR/"
 cp "$HERE"/wallpapers/*.png "$RETRO_DIR/wallpapers/"
 cp "$HERE/retro-theme.sh" "$HERE/sddm-apply.sh" "$HERE/boot-apply.sh" "$HERE/boot-sync.sh" "$RETRO_DIR/"
+cp "$HERE/live-wallpaper.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/live-wallpaper.sh"
+rm -rf "$RETRO_DIR/wallpapers/live"; cp -r "$HERE/wallpapers/live" "$RETRO_DIR/wallpapers/"
+rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/retro-orbit/live"   # rebuild star loops from the new layers
 rm -rf "$RETRO_DIR/systemd"; cp -r "$HERE/systemd" "$RETRO_DIR/"
 rm -rf "$RETRO_DIR/boot" "$RETRO_DIR/extras"; cp -r "$HERE/boot" "$HERE/extras" "$RETRO_DIR/"
 chmod +x "$RETRO_DIR/retro-theme.sh"
@@ -127,6 +130,25 @@ if [ -f "$HIDLE" ] && grep -q 'scripts/WallpaperDaemon.sh' "$HIDLE" && ! grep -q
   say "Wake from sleep: Retro border colors now come back after the laptop wakes"
 fi
 
+# Drifting-star wallpaper: a tiny watcher that starts/stops it with the charger (it stays off
+# until you turn it on from the ◐ menu or with: retro-theme --live on)
+if [ -f "$USTART" ] && ! grep -q 'live-wallpaper.sh daemon' "$USTART" && grep -q '^local startup_commands = {' "$USTART"; then
+  backup "$USTART"
+  sed -i '0,/^local startup_commands = {/s||local startup_commands = {\n  "$HOME/.config/retro-orbit/live-wallpaper.sh daemon", -- Retro Orbit: drifting stars (on the charger only)|' "$USTART"
+fi
+pkill -f 'retro-orbit/live-wallpaper.sh daemon' 2>/dev/null || true
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then setsid -f "$RETRO_DIR/live-wallpaper.sh" daemon >/dev/null 2>&1 || true; fi
+
+# Window animations: add the docking preset to the KoolDots Animations menu and use it once
+mkdir -p "$HYPR/animations"
+cp -f "$HERE/animations/Retro Orbit - Docking.lua" "$HYPR/animations/"
+if [ ! -f "$RETRO_DIR/.animations-offered" ]; then
+  backup "$HYPR/UserConfigs/user_animations.lua"
+  RETRO_DIR="$RETRO_DIR" "$HERE/retro-theme.sh" --animations >/dev/null 2>&1 || true
+  touch "$RETRO_DIR/.animations-offered"
+  say "Window animations: Retro Orbit - Docking (undo: retro-theme --restore-animations)"
+fi
+
 # Sleep/resume: keep the built-in screen at scale 1 so opening the lid doesn't zoom things
 UMON="$HYPR/UserConfigs/monitors.lua"
 if [ -f "$UMON" ] && ! grep -q 'Retro Orbit: built-in screen scale' "$UMON" \
@@ -173,5 +195,7 @@ if [ ! -f "$RETRO_DIR/.boot-enabled" ]; then
 else
   say "Boot screens: run  retro-theme --boot  once to bring their artwork up to this version"
 fi
+say "Optional: slowly drifting stars behind the stripes (plays only on the charger):"
+say "  ◐ menu → Drifting stars, or: retro-theme --live on"
 say "Switch everything at once: the ◐ button at the right end of the bar, or: retro-theme red-planet"
 say "(open a new terminal first so the retro-theme command is found)"

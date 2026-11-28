@@ -14,6 +14,9 @@
 #   retro-theme --restore-boot → put the original boot screens back
 #   retro-theme --apps         → one-time setup so GTK/Qt apps use the Retro colors (asks for your password)
 #   retro-theme --restore-apps → put the original notification, GTK and Qt styling back
+#   retro-theme --live on|off  → slowly drifting stars behind the stripes (only plays on the charger)
+#   retro-theme --animations   → use the Retro Orbit docking window animations
+#   retro-theme --restore-animations → put your previous window animations back
 #
 # Every theme's pieces also show up on their own in the KoolDots menus:
 #   Waybar layout  SUPER+ALT+B   → TOP-Retro-Orbit
@@ -251,6 +254,8 @@ pick() {
     local mark=""; [ "$t" = "$current" ] && mark="👉 "
     menu+="${mark}$(label_of "$t")|$t"$'\n'
   done
+  if [ -f "$RETRO_DIR/.live-enabled" ]; then menu+="✦ Drifting stars: on (turn off)|__live"$'\n'
+  else menu+="✧ Drifting stars: off (turn on)|__live"$'\n'; fi
   choice="$(printf '%s' "$menu" | cut -d'|' -f1 | rofi -dmenu -i -p "Retro Orbit" "${rofi_cfg[@]}")" || exit 0
   [ -z "$choice" ] && exit 0
   printf '%s' "$menu" | grep -F "${choice}|" | head -n1 | cut -d'|' -f2
@@ -391,7 +396,35 @@ case "${1:-}" in
       echo "No saved original lock screen found"
     fi
     exit 0 ;;
-  "")        THEME="$(pick)"; [ -z "$THEME" ] && exit 0 ;;
+  --live)
+    [ -x "$RETRO_DIR/live-wallpaper.sh" ] || { echo "Live wallpaper not installed — run the setup command again."; exit 1; }
+    exec "$RETRO_DIR/live-wallpaper.sh" "${2:-toggle}" ;;
+  --animations)
+    ANIM_DIR="$HYPR/animations"; UANIM="$HYPR/UserConfigs/user_animations.lua"
+    PRESET="$ANIM_DIR/Retro Orbit - Docking.lua"
+    [ -f "$PRESET" ] || { echo "Animation preset missing — run the setup command again."; exit 1; }
+    if [ -f "$UANIM" ] && ! cmp -s "$PRESET" "$UANIM" && [ ! -f "$RETRO_DIR/user_animations.lua.before" ]; then
+      cp -f "$UANIM" "$RETRO_DIR/user_animations.lua.before"
+    fi
+    mkdir -p "$HYPR/UserConfigs"
+    cp -f "$PRESET" "$UANIM"
+    echo "Retro Orbit - Docking" > "$HYPR/UserConfigs/.current_animation"
+    command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
+    echo "Window animations: Retro Orbit - Docking (also listed in the KoolDots Animations menu)"
+    exit 0 ;;
+  --restore-animations)
+    UANIM="$HYPR/UserConfigs/user_animations.lua"
+    if [ -f "$RETRO_DIR/user_animations.lua.before" ]; then
+      cp -f "$RETRO_DIR/user_animations.lua.before" "$UANIM"; rm -f "$RETRO_DIR/user_animations.lua.before"
+      rm -f "$HYPR/UserConfigs/.current_animation"
+      command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
+      echo "Previous window animations restored."
+    else
+      echo "No saved animations to restore — pick any preset from the KoolDots Animations menu."
+    fi
+    exit 0 ;;
+  "")        THEME="$(pick)"; [ -z "$THEME" ] && exit 0
+             if [ "$THEME" = "__live" ]; then exec "$RETRO_DIR/live-wallpaper.sh" toggle; fi ;;
   *)         THEME="$1" ;;
 esac
 
@@ -486,6 +519,9 @@ elif command -v waybar >/dev/null 2>&1; then
   pkill -x waybar; sleep 0.4
   setsid -f waybar -c "$HYPR/waybar/config" -s "$HYPR/waybar/style.css" >/dev/null 2>&1
 fi
+
+# Drifting-star wallpaper follows the theme (only if turned on, and only on the charger)
+[ -x "$RETRO_DIR/live-wallpaper.sh" ] && setsid -f "$RETRO_DIR/live-wallpaper.sh" sync >/dev/null 2>&1
 
 # Open Kitty windows pick up the new colors
 for pid in $(pidof kitty 2>/dev/null); do kill -SIGUSR1 "$pid" 2>/dev/null || true; done

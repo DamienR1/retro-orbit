@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Retro Orbit — drifting-star live wallpaper (optional, off by default)
+#
+#   live-wallpaper.sh on       → turn it on (plays only while the charger is plugged in)
+#   live-wallpaper.sh off      → turn it off (back to the still wallpaper)
+#   live-wallpaper.sh toggle
+#   live-wallpaper.sh status
+#   live-wallpaper.sh sync     → start/stop/switch the video to match the setting, charger and theme
+#   live-wallpaper.sh daemon   → (runs at login) checks the charger every few seconds
+#   live-wallpaper.sh render [theme] → build a theme's star loop now
+#
+# The video plays on top of the normal wallpaper (same as KoolDots' video wallpapers),
+# so stopping it simply shows the still wallpaper again. Each theme's loop is built once
+# on this computer from small layer images and kept in ~/.cache/retro-orbit/live.
+
+set -uo pipefail
+
+RETRO_DIR="${RETRO_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/retro-orbit}"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/retro-orbit/live"
+RUN="${XDG_RUNTIME_DIR:-/tmp}"
+FLAG="$RETRO_DIR/.live-enabled"
+STATE="$RETRO_DIR/current"
+PS="${RETRO_POWER_SUPPLY:-/sys/class/power_supply}"
+LOOP=300   # seconds; both star layers move a whole number of screen widths per loop
+FPS=15
+
+note() { command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "$1" || true; echo "$1"; }
+
+on_charger() {
+  local d has_batt=0 online=0
+  for d in "$PS"/*; do
+    [ -r "$d/type" ] || continue
+    if [ "$(cat "$d/type")" = "Battery" ]; then has_batt=1
+    elif [ "$(cat "$d/online" 2>/dev/null || echo 0)" = "1" ]; then online=1
+    fi
+  done
+  [ "$has_batt" = 0 ] || [ "$online" = 1 ]
+}
+
+theme() { cat "$STATE" 2>/dev/null || echo orbit; }
+running() { pgrep -f "mpvpaper.*retro-orbit/live/" >/dev/null 2>&1; }
+running_theme() { pgrep -af "mpvpaper.*retro-orbit/live/" 2>/dev/null | sed -n 's|.*retro-orbit/live/\([a-z-]*\)\.mp4.*|\1|p' | head -n1; }
+stop() { pkill -f "mpvpaper.*retro-orbit/live/" 2>/dev/null || true; }
+
+render() {  # render <theme>
+  local t="$1" L="$RETRO_DIR/wallpapers/live/$1" out="$CACHE/$1.mp4" tmp
+  [ -f "$out" ] && return 0
+  [ -f "$L/bg.png" ] || { echo "No star layers for '$t'"; return 1; }
+  command -v ffmpeg >/dev/null 2>&1 || { note "Drifting stars need ffmpeg: sudo pacman -S ffmpeg"; return 1; }
+  mkdir -p "$CACHE"; tmp="$CACHE/.$t.$$.mp4"
+  local w; w="$(ffprobe -v error -select_streams v -show_entries stream=width -of csv=p=0 "$L/bg.png" 2>/dev/null || echo 1920)"
+  local far near; far="$(awk -v w="$w" -v l="$LOOP" 'BEGIN{print w/l}')"; near="$(awk -v w="$w" -v l="$LOOP" 'BEGIN{print 2*w/l}')"
+  # each layer is decoded once and repeated in memory (loop filter), then stacked
+  local rep="loop=loop=-1:size=1,fps=$FPS,setpts=N/$FPS/TB"
+  nice -n 10 ffmpeg -v error -y -i "$L/bg.png" -i "$L/far.png" -i "$L/near.png" -i "$L/fg.png" \
+    -filter_complex "[0]$rep,format=yuv420p[s0];[1]$rep[s1];[2]$rep[s2];[3]$rep[s3];[s0][s1]overlay=x='-mod(t*$far,$w)':y=0:format=yuv420[a];[a][s2]overlay=x='-mod(t*$near,$w)':y=0:format=yuv420[b];[b][s3]overlay=0:0:format=yuv420,format=yuv420p[v]" \
+    -map "[v]" -t "$LOOP" -c:v libx264 -preset veryfast -crf 24 -tune stillimage -movflags +faststart "$tmp" \
+    && mv -f "$tmp" "$out" || { rm -f "$tmp"; return 1; }
+}
+
+start() {  # start <theme>
+  local t="$1"
+  command -v mpvpaper >/dev/null 2>&1 || { note "Drifting stars need mpvpaper: sudo pacman -S mpvpaper"; return 1; }
+  if [ ! -f "$CACHE/$t.mp4" ]; then
+    note "Building the drifting-star loop for this theme (a minute or two, only the first time)…"
+    render "$t" || { note "Couldn't build the star loop for $t"; return 1; }
+  fi
+  stop
+  # 8>&- 9>&-: the player must not inherit (and so hold) the script's locks
+  setsid -f mpvpaper -p -o "no-audio loop hwdec=auto load-scripts=no" '*' "$CACHE/$t.mp4" >/dev/null 2>&1 8>&- 9>&-
+}
+
+sync() {
+  exec 9>"$RUN/retro-orbit-live.lock"
+  flock -w 2 9 || return 0          # another sync is busy (e.g. building a loop)
+  if [ -f "$FLAG" ] && on_charger; then
+    local t; t="$(theme)"
+    if ! running || [ "$(running_theme)" != "$t" ]; then start "$t"; fi
+  else
+    running && stop
+  fi
+  return 0
+}
+
+case "${1:-status}" in
+  on)     touch "$FLAG"
+          on_charger && note "Drifting stars on." || note "Drifting stars on — they start when the charger is plugged in."
+          sync ;;
+  off)    rm -f "$FLAG"; stop; note "Drifting stars off." ;;
+  toggle) if [ -f "$FLAG" ]; then "$0" off; else "$0" on; fi ;;
+  sync)   sync ;;
+  render) render "${2:-$(theme)}" && echo "Built $CACHE/${2:-$(theme)}.mp4" ;;
+  status) printf 'setting: %s  charger: %s  playing: %s\n' \
+            "$([ -f "$FLAG" ] && echo on || echo off)" "$(on_charger && echo yes || echo no)" \
+            "$(running && running_theme || echo no)" ;;
+  daemon)
+    exec 8>"$RUN/retro-orbit-live-daemon.lock"
+    flock -n 8 || exit 0            # already running
+    sleep 4                          # let the normal wallpaper come up first
+    while :; do sync; sleep 5; done ;;
+  *) sed -n '3,10p' "$0"; exit 1 ;;
+esac

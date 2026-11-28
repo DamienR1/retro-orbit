@@ -139,3 +139,14 @@ When you switch everything at once, the palette also goes to wallust as a color 
 
 - **Switch back:** Pick any other layout, style, Rofi or Kitty theme in the KoolDots menus. Everything from KoolDots is still there.
 - **Restore everything:** Copy the files back from `~/.config/retro-orbit-backup-<date>/`.
+
+## Drifting stars and docking animations
+
+- **Drifting stars** (optional, off by default): the stars slowly drift behind the stripes.
+  Turn it on from the ◐ menu (*Drifting stars*) or with `retro-theme --live on`.
+  It only plays while the charger is plugged in and stops by itself on battery.
+  Each theme's loop is built once on your computer (a minute or two) and needs `mpvpaper`
+  (`sudo pacman -S mpvpaper`). Turn it off with `retro-theme --live off`.
+- **Docking window animations**: windows glide up and settle into place, and drop away when closed.
+  It's also listed in the KoolDots Animations menu as *Retro Orbit - Docking*.
+  Undo with `retro-theme --restore-animations`.

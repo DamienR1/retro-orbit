@@ -103,9 +103,34 @@ def badge_svg(t, cx=1490, cy=322, r=118):
 {dots}"""
 
 
-def build(name):
-    t = THEMES[name]
+def star_list(t):
     rng = np.random.default_rng(t["seed"] + 100)
+    out = []
+    for _ in range(170):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        rr = rng.choice([1.1, 1.4, 1.8, 2.4, 3.4], p=[0.35, 0.3, 0.2, 0.1, 0.05])
+        op = rng.uniform(0.55, 1)
+        out.append((x, y, rr, op))
+    return out
+
+
+def star_svg(stars, dx=0):
+    return "".join(f'<circle cx="{x + dx:.0f}" cy="{y:.0f}" r="{rr}" fill="#FFFFFF" opacity="{op:.2f}"/>'
+                   for x, y, rr, op in stars)
+
+
+def build(name, layer="all"):
+    """layer: all | bg (sky, nebula, contours) | far / near (star tiles, 2W wide) | fg (stripes + badge)."""
+    t = THEMES[name]
+    head = f'<svg xmlns="http://www.w3.org/2000/svg" width="{{w}}" height="{H}" viewBox="0 0 {{w}} {H}">'
+    stars = star_list(t)
+    if layer in ("far", "near"):
+        pick = [s for s in stars if (s[2] <= 1.4) == (layer == "far")]
+        # drawn three times so a 2W-wide tile scrolled by 0..W always wraps seamlessly
+        return head.format(w=2 * W) + "".join(star_svg(pick, dx) for dx in (-W, 0, W, 2 * W)) + "</svg>"
+    fg = f"{stripes_svg(t['stripes'])}\n{badge_svg(t)}"
+    if layer == "fg":
+        return head.format(w=W) + fg + "</svg>"
     neb = "".join(
         f'<radialGradient id="n{i}"><stop offset="0" stop-color="{c}" stop-opacity="0.55"/>'
         f'<stop offset="1" stop-color="{c}" stop-opacity="0"/></radialGradient>'
@@ -114,22 +139,11 @@ def build(name):
         f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="url(#n{i})"/>'
         for i, (x, y, rx, ry) in enumerate([(1250, 700, 760, 420), (420, 560, 620, 380), (1560, 300, 520, 300)]))
     topo = "".join(f'<polyline points="{p}"/>' for p in contours(t["seed"]))
-    stars = []
-    for _ in range(170):
-        x, y = rng.uniform(0, W), rng.uniform(0, H)
-        rr = rng.choice([1.1, 1.4, 1.8, 2.4, 3.4], p=[0.35, 0.3, 0.2, 0.1, 0.05])
-        op = rng.uniform(0.55, 1)
-        stars.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{rr}" fill="#FFFFFF" opacity="{op:.2f}"/>')
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
-<defs>{neb}</defs>
-<rect width="{W}" height="{H}" fill="{t['bg']}"/>
-{blobs}
-<g fill="none" stroke="{t['ink']}" stroke-opacity="0.16" stroke-width="1.3">{topo}</g>
-{''.join(stars)}
-{stripes_svg(t['stripes'])}
-{badge_svg(t)}
-</svg>"""
-    return svg
+    sky = (f"<defs>{neb}</defs>\n<rect width=\"{W}\" height=\"{H}\" fill=\"{t['bg']}\"/>\n{blobs}\n"
+           f"<g fill=\"none\" stroke=\"{t['ink']}\" stroke-opacity=\"0.16\" stroke-width=\"1.3\">{topo}</g>")
+    if layer == "bg":
+        return head.format(w=W) + sky + "</svg>"
+    return head.format(w=W) + f"\n{sky}\n{star_svg(stars)}\n{fg}\n</svg>"
 
 
 if __name__ == "__main__":
