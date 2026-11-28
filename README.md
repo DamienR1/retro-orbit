@@ -15,13 +15,13 @@ Each theme recolors Waybar, Rofi, Kitty, the Hyprland window borders and Fastfet
 Install JaKooLit's Arch-Hyprland first. Then run this one command:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/YOUR-GITHUB-NAME/retro-orbit/main/setup.sh | bash
+curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash
 ```
 
 To start on a specific theme, add its name:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/YOUR-GITHUB-NAME/retro-orbit/main/setup.sh | bash -s -- red-planet
+curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash -s -- red-planet
 ```
 
 Run the same command again later to update. It pulls the latest version and keeps your current theme.

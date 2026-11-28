@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Retro Orbit — one-command installer
 #
-#   curl -fsSL https://raw.githubusercontent.com/YOUR-GITHUB-NAME/retro-orbit/main/setup.sh | bash
-#   curl -fsSL https://raw.githubusercontent.com/YOUR-GITHUB-NAME/retro-orbit/main/setup.sh | bash -s -- red-planet
+#   curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash -s -- red-planet
 #
 # Running it again updates to the latest version and re-applies your current theme.
 
 set -euo pipefail
 
-REPO="${RETRO_REPO:-https://github.com/YOUR-GITHUB-NAME/retro-orbit.git}"
+REPO="${RETRO_REPO:-https://github.com/DamienR1/retro-orbit.git}"
 SRC="$HOME/.local/share/retro-orbit"
 THEME="${1:-}"
 
