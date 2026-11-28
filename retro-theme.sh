@@ -6,6 +6,7 @@
 #   retro-theme --list         → list themes
 #   retro-theme --render       → (re)write every theme file into the KoolDots pickers, apply nothing
 #   retro-theme --reapply      → re-apply the current theme (e.g. after a wallpaper change recolored things)
+#   retro-theme --restore-lock → put the original KoolDots lock screen back (until the next theme switch)
 #
 # Every theme's pieces also show up on their own in the KoolDots menus:
 #   Waybar layout  SUPER+ALT+B   → TOP-Retro-Orbit
@@ -34,7 +35,7 @@ render() {  # render <template> <output>   (uses the palette variables currently
   for k in NAME LABEL FILE MISSION BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BORDER LAUNCHER_BG LAUNCHER_FG INPUT_BG BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG; do
     script+="s|{{${k}}}|${!k}|g;"
   done
-  for k in ACCENT ACCENT2 FG BG2; do
+  for k in BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG; do
     local v="${!k}"
     script+="s|{{${k}_HEX}}|${v#\#}|g;s|{{${k}_RGB}}|$(hex_rgb "$v")|g;"
   done
@@ -81,6 +82,13 @@ case "${1:-}" in
   --list)    for t in $(themes); do printf '%-12s %s\n' "$t" "$(label_of "$t")"; done; exit 0 ;;
   --render)  render_theme_files; echo "Theme files written"; exit 0 ;;
   --reapply) THEME="$(cat "$STATE" 2>/dev/null || echo orbit)" ;;
+  --restore-lock)
+    if [ -f "$RETRO_DIR/hyprlock.conf.kooldots" ]; then
+      cp -f "$RETRO_DIR/hyprlock.conf.kooldots" "$HYPR/hyprlock.conf"; echo "Original lock screen restored"
+    else
+      echo "No saved original lock screen found"
+    fi
+    exit 0 ;;
   "")        THEME="$(pick)"; [ -z "$THEME" ] && exit 0 ;;
   *)         THEME="$1" ;;
 esac
@@ -113,6 +121,12 @@ fi
 if [ -x "$HYPR/scripts/RofiWlogoutTheme.sh" ] && [ -d "$WLOGOUT_THEMES/$FILE" ]; then
   "$HYPR/scripts/RofiWlogoutTheme.sh" --set "$FILE" --silent >/dev/null 2>&1 || true
 fi
+
+# ---- Lock screen (hyprlock reads ~/.config/hypr/hyprlock.conf) ----
+if [ -f "$HYPR/hyprlock.conf" ] && [ ! -f "$RETRO_DIR/hyprlock.conf.kooldots" ] && ! grep -q 'Retro Orbit' "$HYPR/hyprlock.conf"; then
+  cp -f "$HYPR/hyprlock.conf" "$RETRO_DIR/hyprlock.conf.kooldots"
+fi
+render hyprlock.conf "$HYPR/hyprlock.conf"
 
 # ---- Fastfetch preset ----
 render fastfetch.jsonc "${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/retro-orbit.jsonc"

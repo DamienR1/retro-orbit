@@ -81,6 +81,7 @@ backup "$HYPR/waybar/config"
 backup "$HYPR/waybar/style.css"
 backup "$HYPR/rofi/config.rasi"
 backup "$HYPR/UserConfigs/kitty.conf"
+backup "$HYPR/hyprlock.conf"
 
 # White username in the agnosterzak zsh prompt (loads after oh-my-zsh)
 ZSHRC="$HOME/.zshrc"
@@ -98,6 +99,7 @@ say "  Rofi theme    (SUPER+CTRL+R): same three"
 say "  Kitty theme   (SUPER+CTRL+K): same three"
 say "  Wallpapers    (SUPER+W):      same three"
 say "  Wlogout theme picker:         same three"
+say "  Lock screen: follows the active Retro theme (original saved; retro-theme --restore-lock)"
 
 "$RETRO_DIR/retro-theme.sh" "$THEME"
 
