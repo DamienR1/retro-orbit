@@ -21,8 +21,8 @@ RUN="${XDG_RUNTIME_DIR:-/tmp}"
 FLAG="$RETRO_DIR/.live-enabled"
 STATE="$RETRO_DIR/current"
 PS="${RETRO_POWER_SUPPLY:-/sys/class/power_supply}"
-LOOP=300   # seconds; both star layers move a whole number of screen widths per loop
-FPS=15
+FPS=30     # divides evenly into a 60 Hz screen, so every frame is shown for the same time
+VER=2      # bump when the look of the loop changes, so old loops get rebuilt
 
 note() { command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "$1" || true; echo "$1"; }
 
@@ -39,22 +39,24 @@ on_charger() {
 
 theme() { cat "$STATE" 2>/dev/null || echo orbit; }
 running() { pgrep -f "mpvpaper.*retro-orbit/live/" >/dev/null 2>&1; }
-running_theme() { pgrep -af "mpvpaper.*retro-orbit/live/" 2>/dev/null | sed -n 's|.*retro-orbit/live/\([a-z-]*\)\.mp4.*|\1|p' | head -n1; }
+running_theme() { pgrep -af "mpvpaper.*retro-orbit/live/" 2>/dev/null | sed -n 's|.*retro-orbit/live/\([a-z-]*\)-v[0-9]*\.mp4.*|\1|p' | head -n1; }
 stop() { pkill -f "mpvpaper.*retro-orbit/live/" 2>/dev/null || true; }
 
 render() {  # render <theme>
-  local t="$1" L="$RETRO_DIR/wallpapers/live/$1" out="$CACHE/$1.mp4" tmp
+  local t="$1" L="$RETRO_DIR/wallpapers/live/$1" out="$CACHE/$1-v$VER.mp4" tmp
   [ -f "$out" ] && return 0
   [ -f "$L/bg.png" ] || { echo "No star layers for '$t'"; return 1; }
   command -v ffmpeg >/dev/null 2>&1 || { note "Drifting stars need ffmpeg: sudo pacman -S ffmpeg"; return 1; }
   mkdir -p "$CACHE"; tmp="$CACHE/.$t.$$.mp4"
   local w; w="$(ffprobe -v error -select_streams v -show_entries stream=width -of csv=p=0 "$L/bg.png" 2>/dev/null || echo 1920)"
-  local far near; far="$(awk -v w="$w" -v l="$LOOP" 'BEGIN{print w/l}')"; near="$(awk -v w="$w" -v l="$LOOP" 'BEGIN{print 2*w/l}')"
-  # each layer is decoded once and repeated in memory (loop filter), then stacked
+  # Whole-pixel steps every frame (far 1 px, near 2 px) = perfectly even motion, no jitter.
+  # The far layer crosses one screen width per loop, so the loop is w frames long.
+  # each layer is decoded once and repeated in memory (loop filter), then stacked in full RGB:
+  # yuv420 overlays snap to even pixels, which made the stars hop 2 px every other frame
   local rep="loop=loop=-1:size=1,fps=$FPS,setpts=N/$FPS/TB"
   nice -n 10 ffmpeg -v error -y -i "$L/bg.png" -i "$L/far.png" -i "$L/near.png" -i "$L/fg.png" \
-    -filter_complex "[0]$rep,format=yuv420p[s0];[1]$rep[s1];[2]$rep[s2];[3]$rep[s3];[s0][s1]overlay=x='-mod(t*$far,$w)':y=0:format=yuv420[a];[a][s2]overlay=x='-mod(t*$near,$w)':y=0:format=yuv420[b];[b][s3]overlay=0:0:format=yuv420,format=yuv420p[v]" \
-    -map "[v]" -t "$LOOP" -c:v libx264 -preset veryfast -crf 24 -tune stillimage -movflags +faststart "$tmp" \
+    -filter_complex "[0]$rep,format=gbrp[s0];[1]$rep[s1];[2]$rep[s2];[3]$rep[s3];[s0][s1]overlay=x='-mod(n,$w)':y=0:format=gbrp[a];[a][s2]overlay=x='-mod(2*n,$w)':y=0:format=gbrp[b];[b][s3]overlay=0:0:format=gbrp,format=yuv420p[v]" \
+    -map "[v]" -frames:v "$w" -c:v libx264 -preset veryfast -crf 24 -tune stillimage -movflags +faststart "$tmp" \
     && mv -f "$tmp" "$out" || { rm -f "$tmp"; return 1; }
 }
 
@@ -64,13 +66,13 @@ start() {  # start <theme>
     local h=yay; command -v yay >/dev/null 2>&1 || { command -v paru >/dev/null 2>&1 && h=paru; }
     note "Drifting stars need mpvpaper (from the AUR). Install it with:  $h -S mpvpaper"; return 1
   fi
-  if [ ! -f "$CACHE/$t.mp4" ]; then
+  if [ ! -f "$CACHE/$t-v$VER.mp4" ]; then
     note "Building the drifting-star loop for this theme (a minute or two, only the first time)…"
     render "$t" || { note "Couldn't build the star loop for $t"; return 1; }
   fi
   stop
   # 8>&- 9>&-: the player must not inherit (and so hold) the script's locks
-  setsid -f mpvpaper -p -o "no-audio loop hwdec=auto load-scripts=no" '*' "$CACHE/$t.mp4" >/dev/null 2>&1 8>&- 9>&-
+  setsid -f mpvpaper -p -o "no-audio loop hwdec=auto load-scripts=no video-sync=display-resample" '*' "$CACHE/$t-v$VER.mp4" >/dev/null 2>&1 8>&- 9>&-
 }
 
 sync() {
@@ -92,7 +94,7 @@ case "${1:-status}" in
   off)    rm -f "$FLAG"; stop; note "Drifting stars off." ;;
   toggle) if [ -f "$FLAG" ]; then "$0" off; else "$0" on; fi ;;
   sync)   sync ;;
-  render) render "${2:-$(theme)}" && echo "Built $CACHE/${2:-$(theme)}.mp4" ;;
+  render) render "${2:-$(theme)}" && echo "Built $CACHE/${2:-$(theme)}-v$VER.mp4" ;;
   status) printf 'setting: %s  charger: %s  playing: %s\n' \
             "$([ -f "$FLAG" ] && echo on || echo off)" "$(on_charger && echo yes || echo no)" \
             "$(running && running_theme || echo no)" ;;
