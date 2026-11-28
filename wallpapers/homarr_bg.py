@@ -10,6 +10,13 @@ LABEL = "MK"   # placeholder; the badge text is drawn as two stacked lines below
 W, H = g.W, g.H  # 1920×1080 design space, rendered at 2560 wide
 
 
+def small_star(svg, cx, cy, ink):
+    """The full-size badge's star is too big for the small badge — redraw it smaller and lower."""
+    star = (f'<path d="M {cx} {cy - 58} l 5.4 13.5 l 13.5 5.4 l -13.5 5.4 l -5.4 13.5 l -5.4 -13.5 '
+            f'l -13.5 -5.4 l 13.5 -5.4 Z" fill="{ink}"/>')
+    return re.sub(r'<path d="M [^"]*l 7 18[^"]*"[^>]*/>', star, svg, count=1)
+
+
 def band(cols, x0, y0, x1, y1, thick=30):
     """Straight parallel stripes from (x0,y0) to (x1,y1), first color on top."""
     out = []
@@ -34,6 +41,7 @@ def build(name):
              f'<text x="{cx}" y="{cy + 20}" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" '
              f'font-size="13" letter-spacing="3" fill="{t["ink"]}">CLUSTER</text>')
     badge = re.sub(r'<text[^>]*>[^<]*</text>', lines, badge, count=1)
+    badge = small_star(badge, cx, cy, t["ink"])
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
 {sky}
 {g.star_svg(dim)}
