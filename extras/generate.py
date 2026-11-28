@@ -313,6 +313,17 @@ def sounds():
     launch = np.concatenate([np.concatenate([tone(f, 0.09, shape="tri", release=0.04), rest(0.015)]) for f in notes])
     sweep = tone(1047, 0.45, vol=0.35, shape="sine", slide=1568, release=0.3)
     write_ogg(np.concatenate([launch, sweep]), "login")
+    # fuel alerts: caution (20%), master alarm (10%), docking chime (charger plugged in)
+    caution = np.concatenate([tone(988, 0.12, release=0.04), rest(0.04), tone(784, 0.18, release=0.08)])
+    write_ogg(np.concatenate([caution, rest(0.12), caution]), "fuel-low")
+    pulse = np.concatenate([tone(1175, 0.09, release=0.02), rest(0.05)])
+    write_ogg(np.concatenate([pulse, pulse, pulse, rest(0.06), tone(587, 0.32, release=0.16, slide=440)]),
+              "fuel-critical")
+    clunk = tone(150, 0.09, vol=0.9, shape="sine", attack=0.002, release=0.07, slide=70)
+    chime = np.concatenate([tone(659, 0.07, shape="tri", release=0.03), rest(0.02),
+                            tone(988, 0.07, shape="tri", release=0.03), rest(0.02),
+                            tone(1319, 0.26, vol=0.4, shape="sine", release=0.2)])
+    write_ogg(np.concatenate([clunk, rest(0.07), chime]), "dock")
 
 
 if __name__ == "__main__":

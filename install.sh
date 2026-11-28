@@ -73,6 +73,7 @@ cp -r "$HERE/themes" "$HERE/templates" "$HERE/zsh" "$HERE/wlogout" "$RETRO_DIR/"
 cp "$HERE"/wallpapers/*.png "$RETRO_DIR/wallpapers/"
 cp "$HERE/retro-theme.sh" "$HERE/sddm-apply.sh" "$HERE/boot-apply.sh" "$HERE/boot-sync.sh" "$RETRO_DIR/"
 cp "$HERE/live-wallpaper.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/live-wallpaper.sh"
+cp "$HERE/fuel-alerts.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/fuel-alerts.sh"
 rm -rf "$RETRO_DIR/wallpapers/live"; cp -r "$HERE/wallpapers/live" "$RETRO_DIR/wallpapers/"
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/retro-orbit/live"   # rebuild star loops from the new layers
 rm -rf "$RETRO_DIR/systemd"; cp -r "$HERE/systemd" "$RETRO_DIR/"
@@ -138,6 +139,14 @@ if [ -f "$USTART" ] && ! grep -q 'live-wallpaper.sh daemon' "$USTART" && grep -q
 fi
 pkill -f 'retro-orbit/live-wallpaper.sh daemon' 2>/dev/null || true
 if [ -n "${WAYLAND_DISPLAY:-}" ]; then setsid -f "$RETRO_DIR/live-wallpaper.sh" daemon >/dev/null 2>&1 || true; fi
+
+# Fuel alerts: low-battery warnings at 20% / 10% and a "docked" chime on the charger
+if [ -f "$USTART" ] && ! grep -q 'fuel-alerts.sh daemon' "$USTART" && grep -q '^local startup_commands = {' "$USTART"; then
+  sed -i '0,/^local startup_commands = {/s||local startup_commands = {\n  "$HOME/.config/retro-orbit/fuel-alerts.sh daemon", -- Retro Orbit: low-battery alerts + docking chime|' "$USTART"
+fi
+pkill -f 'retro-orbit/fuel-alerts.sh daemon' 2>/dev/null || true
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then setsid -f "$RETRO_DIR/fuel-alerts.sh" daemon >/dev/null 2>&1 || true; fi
+say "Fuel alerts: warnings at 20% and 10%, chime when you plug in (hear them: retro-theme --fuel test)"
 
 # Window animations: add the docking preset to the KoolDots Animations menu and use it once
 mkdir -p "$HYPR/animations"

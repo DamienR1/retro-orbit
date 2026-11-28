@@ -150,3 +150,9 @@ When you switch everything at once, the palette also goes to wallust as a color 
 - **Docking window animations**: windows glide up and settle into place, and drop away when closed.
   It's also listed in the KoolDots Animations menu as *Retro Orbit - Docking*.
   Undo with `retro-theme --restore-animations`.
+
+## Fuel alerts
+
+Low-battery warnings with mission-control sounds: **Fuel low** at 20%, **Fuel critical** at 10%
+(stays on screen until dismissed), and a **Docked** chime when you plug in the charger.
+Hear them all with `retro-theme --fuel test`. Turn them off/on with `retro-theme --fuel off` / `--fuel on`.

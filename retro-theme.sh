@@ -15,6 +15,7 @@
 #   retro-theme --apps         → one-time setup so GTK/Qt apps use the Retro colors (asks for your password)
 #   retro-theme --restore-apps → put the original notification, GTK and Qt styling back
 #   retro-theme --live on|off  → slowly drifting stars behind the stripes (only plays on the charger)
+#   retro-theme --fuel test|off|on → low-battery "fuel" alerts and the charger "docked" chime
 #   retro-theme --animations   → use the Retro Orbit docking window animations
 #   retro-theme --restore-animations → put your previous window animations back
 #
@@ -399,6 +400,9 @@ case "${1:-}" in
   --live)
     [ -x "$RETRO_DIR/live-wallpaper.sh" ] || { echo "Live wallpaper not installed — run the setup command again."; exit 1; }
     exec "$RETRO_DIR/live-wallpaper.sh" "${2:-toggle}" ;;
+  --fuel)
+    [ -x "$RETRO_DIR/fuel-alerts.sh" ] || { echo "Fuel alerts not installed — run the setup command again."; exit 1; }
+    exec "$RETRO_DIR/fuel-alerts.sh" "${2:-status}" ;;
   --animations)
     ANIM_DIR="$HYPR/animations"; UANIM="$HYPR/UserConfigs/user_animations.lua"
     PRESET="$ANIM_DIR/Retro Orbit - Docking.lua"
