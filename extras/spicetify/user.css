@@ -16,15 +16,17 @@
 }
 
 /* ---------------- window: stripes sweeping up from the bottom-left, like the wallpaper ---------------- */
-body, .Root, .Root__top-container {
-  background-color: var(--spice-window) !important;
+body, .Root, .Root__top-container, #main { background-color: var(--spice-window) !important; }
+.Root__top-container { position: relative; isolation: isolate; }
+.Root__top-container::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background-image: linear-gradient(345deg,
       transparent 0 30%,
       var(--spice-stripe4) 30% 33.5%, var(--spice-stripe3) 33.5% 37%,
       var(--spice-stripe2) 37% 40.5%, var(--spice-stripe1) 40.5% 44%,
-      transparent 44%) !important;
-  background-attachment: fixed !important;
+      transparent 44%);
 }
+.Root__globalNav, .main-globalNav-globalNav, header.main-topBar-container { background: transparent !important; }
 
 /* panels: slightly see-through so the stripes show behind them */
 .Root__nav-bar, .Root__main-view, .Root__right-sidebar, .Root__right-sidebar > div,
@@ -33,7 +35,12 @@ body, .Root, .Root__top-container {
   border-radius: 16px !important;
 }
 .Root__nav-bar *, .Root__main-view *, .Root__right-sidebar * {
-  --background-base: transparent;
+  --background-base: transparent !important;
+  --background-tinted-base: color-mix(in srgb, var(--spice-misc) 70%, transparent) !important;
+  --lyrics-color-background: var(--spice-misc) !important;
+  --lyrics-color-text: var(--spice-text) !important;
+  --lyrics-color-active: var(--spice-text) !important;
+  --lyrics-color-inactive: color-mix(in srgb, var(--spice-text) 50%, transparent) !important;
 }
 .Root__main-view .main-view-container, .main-view-container__scroll-node, .main-view-container__scroll-node-child,
 .main-yourLibraryX-library > div, .Root__nav-bar > div, .Root__right-sidebar > div > div {
@@ -78,7 +85,17 @@ form[role="search"] svg, .main-globalNav-searchSection svg, .x-searchInput-searc
   border: 2.5px solid var(--spice-outline) !important;
 }
 [data-encore-id="chip"][aria-checked="true"] *, [data-encore-id="chip"][aria-selected="true"] *,
-[data-encore-id="chip"][aria-pressed="true"] * { color: var(--spice-pill-text) !important; }
+[data-encore-id="chip"][aria-pressed="true"] * {
+  color: var(--spice-pill-text) !important;
+  background-color: var(--spice-pill) !important;
+  --essential-base: var(--spice-pill-text) !important;
+  --text-base: var(--spice-pill-text) !important;
+}
+[data-encore-id="chip"] > span, [data-encore-id="chip"] > div { border-radius: 999px !important; }
+[data-encore-id="chip"]:not([aria-checked="true"]):not([aria-selected="true"]):not([aria-pressed="true"]) > span,
+[data-encore-id="chip"]:not([aria-checked="true"]):not([aria-selected="true"]):not([aria-pressed="true"]) > div {
+  background-color: transparent !important; color: var(--spice-text) !important;
+}
 
 /* ---------------- library: the open playlist is a cream sticker ---------------- */
 .main-yourLibraryX-listItem [aria-current="page"], .main-yourLibraryX-listItem [aria-current="true"],
@@ -216,4 +233,27 @@ li[aria-selected="true"] > div[role="group"] [data-encore-id="text"]:first-child
 .Root__now-playing-bar [data-testid="progress-bar-slider"], .Root__now-playing-bar .x-progressBar-sliderArea div {
   background-color: var(--spice-sticker) !important;
   border: 3px solid var(--spice-outline) !important;
+}
+
+/* progress / volume — Spotify sets these colors inline on inner elements, so cover all of them */
+.playback-bar, .playback-bar *, .Root__now-playing-bar [data-testid="playback-progressbar"] * {
+  --fg-color: var(--spice-accent) !important;
+  --is-active-fg-color: var(--spice-accent) !important;
+  --bg-color: var(--ro-ink-22) !important;
+}
+.volume-bar, .volume-bar *, [data-testid="volume-bar"], [data-testid="volume-bar"] * {
+  --fg-color: var(--spice-accent2) !important;
+  --is-active-fg-color: var(--spice-accent2) !important;
+  --bg-color: var(--ro-ink-22) !important;
+}
+.playback-bar .x-progressBar-progressBarBg, .volume-bar .x-progressBar-progressBarBg,
+[data-testid="volume-bar"] .x-progressBar-progressBarBg {
+  outline: 2.5px solid var(--spice-outline) !important; border-radius: 999px !important; height: 8px !important;
+  background-color: var(--ro-ink-22) !important;
+}
+.playback-bar .x-progressBar-fillColor { background-color: var(--spice-accent) !important; }
+.volume-bar .x-progressBar-fillColor, [data-testid="volume-bar"] .x-progressBar-fillColor { background-color: var(--spice-accent2) !important; }
+.playback-bar .x-progressBar-sliderArea > div, .volume-bar .x-progressBar-sliderArea > div {
+  background-color: var(--spice-sticker) !important; border: 3px solid var(--spice-outline) !important;
+  width: 14px !important; height: 14px !important; display: block !important;
 }

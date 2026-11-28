@@ -108,13 +108,33 @@
   --custom-theme-background: none !important;
 }
 
-/* Discord's own gradient / Nitro color themes paint the window — flatten them to the Retro background */
-html.custom-theme-background, .custom-theme-background, [class*="bg_"][class*="app"], div[class*="app_"] > [class*="bg_"],
-div[class*="layers_"], div[class*="base_"] { background: var(--ro-bg) !important; background-image: none !important; }
-nav[aria-label*="Servers"], [class*="guilds_"] { background: var(--ro-bg) !important; }
-div[class*="sidebar_"], nav[class*="privateChannels_"], div[class*="privateChannels_"] { background: var(--ro-bg2) !important; }
-main[class*="chatContent_"], div[class*="chat_"], section[class*="container_"][aria-label="Friends"], div[class*="peopleColumn_"],
-div[class*="nowPlayingColumn_"] { background: var(--ro-bg) !important; }
+/* ---------- the stripes: sweeping up from the bottom-left behind see-through panels, like the wallpaper ---------- */
+html, body, #app-mount {
+  background-color: var(--ro-bg) !important;
+  background-image: linear-gradient(345deg,
+      transparent 0 30%,
+      var(--ro-s4) 30% 33.5%, var(--ro-s3) 33.5% 37%,
+      var(--ro-s2) 37% 40.5%, var(--ro-s1) 40.5% 44%,
+      transparent 44%) !important;
+  background-attachment: fixed !important;
+}
+/* Discord's own gradient / Nitro color themes and full-window layers: let the stripes through */
+html.custom-theme-background, .custom-theme-background, #app-mount [class*="bg_"], div[class*="app_"],
+div[class*="appMount_"], div[class*="layers_"], div[class*="layer_"]:not([class*="Modal"]), div[class*="base_"],
+div[class*="content_"]:has(> div[class*="sidebar_"]) {
+  background: transparent !important; background-image: none !important;
+}
+/* panels: slightly see-through */
+nav[aria-label*="Servers"], [class*="guilds_"] { background: rgba({{BG_RGBC}}, .55) !important; }
+div[class*="sidebar_"], nav[class*="privateChannels_"], div[class*="privateChannels_"] {
+  background: rgba({{BG2_RGBC}}, .86) !important;
+}
+main[class*="chatContent_"], div[class*="chat_"], section[class*="container_"][aria-label="Friends"],
+div[class*="peopleColumn_"], div[class*="page_"] { background: rgba({{BG_RGBC}}, .82) !important; }
+div[class*="nowPlayingColumn_"], aside[class*="membersWrap_"], div[class*="members_"] {
+  background: rgba({{BG2_RGBC}}, .86) !important;
+}
+section[class*="title_"], [class*="chat_"] > section, div[class*="subtitleContainer_"] { background: transparent !important; }
 
 /* DM / channel names and friend rows: always readable */
 [class*="privateChannels_"] [class*="name_"], [class*="privateChannels_"] [class*="overflow_"],
@@ -193,7 +213,7 @@ article[class*="embedFull_"], div[class*="embedFull_"] {
 [class*="mentioned_"]::before { background-color: var(--ro-accent2) !important; }
 
 /* ---------- member list + popouts ---------- */
-aside[class*="membersWrap_"], div[class*="members_"] { background-color: var(--ro-bg2) !important; }
+aside[class*="membersWrap_"], div[class*="members_"] { background-color: rgba({{BG2_RGBC}}, .86) !important; }
 [class*="userPopout"], [class*="userProfileOuter_"] { border: 3px solid var(--ro-outline); border-radius: 16px; }
 
 /* friends tabs: the active tab is a mustard pill, Add Friend an orange one */
