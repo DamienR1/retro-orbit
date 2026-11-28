@@ -99,6 +99,37 @@ if [ -f "$ZSHRC" ] && ! grep -q 'retro-orbit/zsh/prompt.zsh' "$ZSHRC"; then
   say "Prompt: username is white on its yellow block (new terminals)"
 fi
 
+# Login: put the Retro palette + window borders back after KoolDots' wallpaper pass
+USTART="$HYPR/UserConfigs/user_startup.lua"
+if [ -f "$USTART" ] && ! grep -q 'retro-theme.sh --startup' "$USTART"; then
+  if grep -q '^local startup_commands = {' "$USTART"; then
+    backup "$USTART"
+    sed -i '0,/^local startup_commands = {/s||local startup_commands = {\n  "$HOME/.config/retro-orbit/retro-theme.sh --startup", -- Retro Orbit: palette + borders at login|' "$USTART"
+    say "Login: Retro border colors now come back after every reboot"
+  else
+    warn "Couldn't find the startup list in user_startup.lua — border colors may reset at login (run: retro-theme --reapply)"
+  fi
+fi
+
+# Sleep/resume: keep the built-in screen at scale 1 so opening the lid doesn't zoom things
+UMON="$HYPR/UserConfigs/monitors.lua"
+if [ -f "$UMON" ] && ! grep -q 'Retro Orbit: built-in screen scale' "$UMON" \
+   && ! grep -Eq '^[[:space:]]*(output[[:space:]]*=[[:space:]]*"(eDP|LVDS)|hl\.monitor\(\{[^}]*"(eDP|LVDS))' "$UMON"; then
+  backup "$UMON"
+  cat >> "$UMON" <<'LUA'
+
+-- Retro Orbit: built-in screen scale. Opening the lid re-enables the panel with
+-- scale "auto" unless a scale is set here, which zooms and overlaps everything.
+hl.monitor({
+    output = "eDP-1",
+    mode = "preferred",
+    position = "auto",
+    scale = "1",
+})
+LUA
+  say "Display: built-in screen pinned to scale 1 (fixes the zoom after waking from sleep)"
+fi
+
 "$RETRO_DIR/retro-theme.sh" --render >/dev/null
 say "Added to the KoolDots pickers:"
 say "  Waybar layout (SUPER+ALT+B):  TOP-Retro-Orbit"

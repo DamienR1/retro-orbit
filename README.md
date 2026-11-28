@@ -91,6 +91,12 @@ When you switch everything at once, the palette also goes to wallust as a color 
 3. Add a 1920×1080 `mine.png` to `~/.config/retro-orbit/wallpapers/`.
 4. Run `retro-theme mine`. It also appears in all the KoolDots pickers.
 
+## Fixes the installer applies to KoolDots
+
+- **Border colors at login:** At every login, KoolDots recolors the window borders from the wallpaper. A one-line startup entry in `UserConfigs/user_startup.lua` (`retro-theme.sh --startup`) puts the Retro borders back once that finishes.
+- **Wallpaper effects menu (SUPER+SHIFT+W):** Its search bar shows a wallpaper preview, which clashes with the Retro pill search bar. While a Retro Rofi theme is active, that preview is turned off (original saved in `~/.config/retro-orbit/`).
+- **Waking from sleep:** Opening the lid turns the built-in screen back on with scale "auto", which can zoom everything and make things overlap. The installer pins `eDP-1` to scale 1 in `UserConfigs/monitors.lua`. It skips this if you already set a scale for the built-in screen there.
+
 ## Undo
 
 - **Switch back:** Pick any other layout, style, Rofi or Kitty theme in the KoolDots menus. Everything from KoolDots is still there.

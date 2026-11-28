@@ -6,6 +6,7 @@
 #   retro-theme --list         → list themes
 #   retro-theme --render       → (re)write every theme file into the KoolDots pickers, apply nothing
 #   retro-theme --reapply      → re-apply the current theme (e.g. after a wallpaper change recolored things)
+#   retro-theme --startup      → (runs at login) restore the palette + borders after KoolDots' wallpaper pass
 #   retro-theme --restore-lock → put the original KoolDots lock screen back (until the next theme switch)
 #   retro-theme --login        → apply the current theme to the SDDM login screen (asks for your password)
 #   retro-theme --restore-login → put the original SDDM login screen back
@@ -49,6 +50,21 @@ apply_login() {  # apply_login [noninteractive]  (palette must be loaded)
     return 0
   fi
   return 1
+}
+
+apply_colors() {  # palette must be loaded
+  if command -v wallust >/dev/null 2>&1; then
+    wallust_args=()
+    # shellcheck source=/dev/null
+    [ -f "$HYPR/scripts/WallustConfig.sh" ] && . "$HYPR/scripts/WallustConfig.sh"
+    wallust "${wallust_args[@]}" cs "$RETRO_DIR/wallust/$THEME.json" \
+      > "$RETRO_DIR/wallust.log" 2>&1 || echo "wallust couldn't apply the palette (see $RETRO_DIR/wallust.log)"
+  fi
+  # Window borders straight from the palette, so they don't depend on wallust
+  if command -v hyprctl >/dev/null 2>&1; then
+    hyprctl eval "hl.config({ general = { col = { active_border = 'rgb(${ACCENT#\#})', inactive_border = 'rgb(${BG2#\#})' } }, decoration = { shadow = { color = 'rgb(${ACCENT#\#})', color_inactive = 'rgb(${BG2#\#})' } } })" >/dev/null 2>&1 || true
+  fi
+  command -v swaync-client >/dev/null 2>&1 && swaync-client --reload-css >/dev/null 2>&1 || true
 }
 
 render() {  # render <template> <output>   (uses the palette variables currently loaded)
@@ -104,6 +120,20 @@ case "${1:-}" in
   --list)    for t in $(themes); do printf '%-12s %s\n' "$t" "$(label_of "$t")"; done; exit 0 ;;
   --render)  render_theme_files; echo "Theme files written"; exit 0 ;;
   --reapply) THEME="$(cat "$STATE" 2>/dev/null || echo orbit)" ;;
+  --startup)
+    # Run at login: KoolDots' wallpaper pass rewrites colors from the wallpaper,
+    # so wait for it to finish, then put the Retro palette and borders back.
+    [ -f "$STATE" ] || exit 0
+    sleep 3
+    for _ in $(seq 1 60); do
+      pgrep -f 'WallustSwww\.sh|WallpaperDaemon\.sh' >/dev/null 2>&1 || break
+      sleep 0.5
+    done
+    THEME="$(cat "$STATE")"; NAME="$THEME"
+    [ -f "$RETRO_DIR/themes/$THEME.palette" ] || exit 0
+    source "$RETRO_DIR/themes/$THEME.palette"
+    apply_colors
+    exit 0 ;;
   --login)
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
     render_theme_files
@@ -147,6 +177,14 @@ if [ -f "$ROFI_CFG" ]; then
   echo "@theme \"~/.config/hypr/rofi/themes/$FILE.rasi\"" >> "$ROFI_CFG"
 fi
 
+# The wallpaper effects menu (SUPER+SHIFT+W) paints a wallpaper preview behind its search bar,
+# which clashes with the Retro pill search bar — switch that preview off.
+FX_CFG="$HYPR/rofi/config-wallpaper-effect.rasi"
+if [ -f "$FX_CFG" ] && grep -q '^[[:space:]]*background-image: url("~/.config/hypr/wallpaper_effects/.wallpaper_modified"' "$FX_CFG"; then
+  [ -f "$RETRO_DIR/config-wallpaper-effect.rasi.kooldots" ] || cp -f "$FX_CFG" "$RETRO_DIR/config-wallpaper-effect.rasi.kooldots"
+  sed -i 's|^\([[:space:]]*\)\(background-image: url("~/.config/hypr/wallpaper_effects/.wallpaper_modified", width);\)|\1/* retro-orbit: preview off — \2 */|' "$FX_CFG"
+fi
+
 # ---- Kitty: same edit Kitty_themes.sh makes ----
 KITTY_CFG="$HYPR/UserConfigs/kitty.conf"
 if [ -f "$KITTY_CFG" ]; then
@@ -183,23 +221,8 @@ mkdir -p "$HYPR/wallpaper_effects"
 cp -f "$WALL" "$HYPR/wallpaper_effects/.wallpaper_current" 2>/dev/null || true
 cp -f "$WALL" "$HYPR/wallpaper_effects/.wallpaper_base" 2>/dev/null || true
 
-# Palette → wallust, so borders, swaync, cava etc. follow the theme
-if command -v wallust >/dev/null 2>&1; then
-  wallust_args=()
-  # shellcheck source=/dev/null
-  [ -f "$HYPR/scripts/WallustConfig.sh" ] && . "$HYPR/scripts/WallustConfig.sh"
-  wallust "${wallust_args[@]}" cs "$RETRO_DIR/wallust/$THEME.json" \
-    > "$RETRO_DIR/wallust.log" 2>&1 || echo "wallust couldn't apply the palette (see $RETRO_DIR/wallust.log)"
-fi
-
-# Window borders from the fresh wallust colors (same live update ThemeChanger.sh uses)
-if command -v hyprctl >/dev/null 2>&1; then
-  hyprctl eval '
-    local home = os.getenv("HOME") or ""
-    local ok = pcall(dofile, home .. "/.config/hypr/UserConfigs/user_decorations.lua")
-    if not ok then pcall(dofile, home .. "/.config/hypr/lua/decorations.lua") end
-  ' >/dev/null 2>&1 || true
-fi
+# Palette → wallust (swaync, cava, …) and window borders
+apply_colors
 
 # Waybar, swaync, rofi — KoolDots' own refresh (restarts Waybar safely)
 if [ -x "$HYPR/scripts/Refresh.sh" ]; then
