@@ -6,7 +6,7 @@ bottom-left so they peek through the gaps between cards, MK3 badge in the bottom
 import re, subprocess, sys
 import generate as g
 
-LABEL = "MK Cluster"   # text on the corner badge
+LABEL = "MK"   # placeholder; the badge text is drawn as two stacked lines below
 W, H = g.W, g.H  # 1920×1080 design space, rendered at 2560 wide
 
 
@@ -27,7 +27,13 @@ def build(name):
     dim = [(x, y, r, op * 0.75) for x, y, r, op in stars[::2]]   # sparser, softer
     s = t["stripes"]
     badge = g.badge_svg(dict(t, name=LABEL), cx=1770, cy=930, r=78)
-    badge = re.sub(r'font-size="\d+" letter-spacing="5"', 'font-size="17" letter-spacing="1.5"', badge)
+    # two stacked lines: big "MK", smaller "CLUSTER" underneath
+    cx, cy = 1770, 930
+    lines = (f'<text x="{cx}" y="{cy - 1}" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" '
+             f'font-size="27" letter-spacing="4" fill="{t["ink"]}">MK</text>'
+             f'<text x="{cx}" y="{cy + 20}" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" '
+             f'font-size="13" letter-spacing="3" fill="{t["ink"]}">CLUSTER</text>')
+    badge = re.sub(r'<text[^>]*>[^<]*</text>', lines, badge, count=1)
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
 {sky}
 {g.star_svg(dim)}
