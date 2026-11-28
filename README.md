@@ -55,6 +55,12 @@ It adds a ◐ button at the far right.
 
 Each Retro wlogout theme shows the matching wallpaper, dimmed, with six round sticker buttons: Lock, Reboot, Shutdown, Logout, Suspend and Hibernate. The hovered or selected button fills with the theme's accent color. The keyboard shortcuts (L, R, S, E, U, H) work as usual. To rebuild the button images after editing colors, run `python3 wlogout/generate.py` in the repo.
 
+## Lock screen (hyprlock)
+
+The lock screen follows the active Retro theme. It shows the current wallpaper, lightly blurred, with a large cream clock and the date and username below it. The password field is a sticker pill: it turns the theme's mustard while checking and red on a wrong password, and caps lock gets its own color. Battery and uptime sit in a pill in the bottom-right corner.
+
+Your original KoolDots lock screen is saved the first time. Run `retro-theme --restore-lock` to put it back. It stays until your next Retro theme switch.
+
 ## Switching everything at once
 
 To change the bar, Rofi, Kitty, wallpaper, logout screen, window borders and notification colors in one go, use either of these:
