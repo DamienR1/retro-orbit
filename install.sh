@@ -83,6 +83,14 @@ backup "$HYPR/rofi/config.rasi"
 backup "$HYPR/UserConfigs/kitty.conf"
 backup "$HYPR/hyprlock.conf"
 
+# Make the "retro-theme" command available in new terminals (~/.local/bin on PATH)
+for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
+  if [ -f "$rc" ] && ! grep -q 'retro-orbit: .local/bin' "$rc"; then
+    backup "$rc"
+    printf '\n# retro-orbit: .local/bin on PATH for the retro-theme command\ncase ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac\n' >> "$rc"
+  fi
+done
+
 # White username in the agnosterzak zsh prompt (loads after oh-my-zsh)
 ZSHRC="$HOME/.zshrc"
 if [ -f "$ZSHRC" ] && ! grep -q 'retro-orbit/zsh/prompt.zsh' "$ZSHRC"; then
@@ -105,6 +113,8 @@ say "  Lock screen: follows the active Retro theme (original saved; retro-theme 
 
 say "Done. Liftoff."
 if [ ! -f "$RETRO_DIR/.login-enabled" ]; then
-  say "Optional: run  retro-theme --login  to theme the login screen too (asks for your password)."
+  say "Optional: theme the login screen too (asks for your password):"
+  say "  ~/.config/retro-orbit/retro-theme.sh --login"
 fi
 say "Switch everything at once: the ◐ button at the right end of the bar, or: retro-theme red-planet"
+say "(open a new terminal first so the retro-theme command is found)"
