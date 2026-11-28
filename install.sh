@@ -68,7 +68,7 @@ done
 # ------------------------------------------------------------------
 rm -rf "$RETRO_DIR/templates" "$RETRO_DIR/themes"
 mkdir -p "$RETRO_DIR/wallpapers"
-cp -r "$HERE/themes" "$HERE/templates" "$RETRO_DIR/"
+cp -r "$HERE/themes" "$HERE/templates" "$HERE/zsh" "$RETRO_DIR/"
 cp "$HERE"/wallpapers/*.png "$RETRO_DIR/wallpapers/"
 cp "$HERE/retro-theme.sh" "$RETRO_DIR/"
 chmod +x "$RETRO_DIR/retro-theme.sh"
@@ -80,6 +80,14 @@ backup "$HYPR/waybar/config"
 backup "$HYPR/waybar/style.css"
 backup "$HYPR/rofi/config.rasi"
 backup "$HYPR/UserConfigs/kitty.conf"
+
+# Readable username in the agnosterzak zsh prompt (loads after oh-my-zsh)
+ZSHRC="$HOME/.zshrc"
+if [ -f "$ZSHRC" ] && ! grep -q 'retro-orbit/zsh/prompt.zsh' "$ZSHRC"; then
+  backup "$ZSHRC"
+  printf '\n# Retro Orbit: readable username in the prompt\n[ -f "$HOME/.config/retro-orbit/zsh/prompt.zsh" ] && source "$HOME/.config/retro-orbit/zsh/prompt.zsh"\n' >> "$ZSHRC"
+  say "Prompt: username now uses dark text on its yellow block (new terminals)"
+fi
 
 "$RETRO_DIR/retro-theme.sh" --render >/dev/null
 say "Added to the KoolDots pickers:"
