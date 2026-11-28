@@ -12,6 +12,8 @@
 #   retro-theme --restore-login → put the original SDDM login screen back
 #   retro-theme --boot         → theme the GRUB menu + Plymouth boot splash (asks for your password)
 #   retro-theme --restore-boot → put the original boot screens back
+#   retro-theme --apps         → one-time setup so GTK/Qt apps use the Retro colors (asks for your password)
+#   retro-theme --restore-apps → put the original notification, GTK and Qt styling back
 #
 # Every theme's pieces also show up on their own in the KoolDots menus:
 #   Waybar layout  SUPER+ALT+B   → TOP-Retro-Orbit
@@ -87,6 +89,40 @@ PY
     hyprctl eval "hl.config({ general = { col = { active_border = 'rgb(${ACCENT#\#})', inactive_border = 'rgb(${BG2#\#})' } }, decoration = { shadow = { color = 'rgb(${ACCENT#\#})', color_inactive = 'rgb(${BG2#\#})' } } })" >/dev/null 2>&1 || true
   fi
   command -v swaync-client >/dev/null 2>&1 && swaync-client --reload-css >/dev/null 2>&1 || true
+}
+
+CFG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+save_original() {  # save_original <file> <name>  — keep the first non-Retro version once
+  local f="$1" dst="$RETRO_DIR/originals/$2"
+  mkdir -p "$RETRO_DIR/originals"
+  [ -e "$dst" ] || [ -e "$dst.none" ] && return 0
+  if [ -f "$f" ] && ! grep -q 'Retro Orbit' "$f" 2>/dev/null; then cp -f "$f" "$dst"; else touch "$dst.none"; fi
+}
+
+apply_apps() {  # notifications, GTK and Qt colors (palette must be loaded); no password needed
+  # notifications (swaync)
+  if [ -d "$CFG_HOME/swaync" ]; then
+    save_original "$CFG_HOME/swaync/style.css" swaync-style.css
+    render swaync.css "$CFG_HOME/swaync/style.css"
+  fi
+  # GTK 3 + 4 colors
+  local v
+  for v in gtk-3.0 gtk-4.0; do
+    mkdir -p "$CFG_HOME/$v"
+    save_original "$CFG_HOME/$v/gtk.css" "$v-gtk.css"
+    render gtk.css "$CFG_HOME/$v/gtk.css"
+  done
+  # Qt colors (qt5ct / qt6ct)
+  local q
+  for q in qt5ct qt6ct; do
+    mkdir -p "$CFG_HOME/$q/colors"
+    render qtct-colors.conf "$CFG_HOME/$q/colors/RetroOrbit.conf"
+    if [ -f "$CFG_HOME/$q/$q.conf" ]; then
+      save_original "$CFG_HOME/$q/$q.conf" "$q.conf"
+      sed -i -E "s|^color_scheme_path=.*|color_scheme_path=$CFG_HOME/$q/colors/RetroOrbit.conf|; s|^custom_palette=.*|custom_palette=true|" "$CFG_HOME/$q/$q.conf"
+    fi
+  done
 }
 
 render() {  # render <template> <output>   (uses the palette variables currently loaded)
@@ -178,6 +214,61 @@ case "${1:-}" in
   --restore-boot)
     sudo bash "$RETRO_DIR/boot-apply.sh" restore "$RETRO_DIR" && rm -f "$RETRO_DIR/.boot-enabled"
     exit $? ;;
+  --apps)
+    THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
+    if [ ! -d /usr/share/themes/adw-gtk3-dark ]; then
+      echo "Installing the adw-gtk3 GTK theme (needs your password)…"
+      sudo pacman -S --needed --noconfirm adw-gtk-theme \
+        || { command -v paru >/dev/null && paru -S --needed --noconfirm adw-gtk3; } \
+        || { command -v yay >/dev/null && yay -S --needed --noconfirm adw-gtk3; } \
+        || echo "Couldn't install adw-gtk3 — GTK 4 apps will still get the colors"
+    fi
+    mkdir -p "$RETRO_DIR/originals"
+    if command -v gsettings >/dev/null; then
+      [ -e "$RETRO_DIR/originals/gtk-theme" ] || gsettings get org.gnome.desktop.interface gtk-theme > "$RETRO_DIR/originals/gtk-theme" 2>/dev/null || true
+      [ -e "$RETRO_DIR/originals/color-scheme" ] || gsettings get org.gnome.desktop.interface color-scheme > "$RETRO_DIR/originals/color-scheme" 2>/dev/null || true
+      [ -d /usr/share/themes/adw-gtk3-dark ] && gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark'
+      gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+    fi
+    for v in gtk-3.0 gtk-4.0; do
+      ini="$CFG_HOME/$v/settings.ini"
+      if [ -f "$ini" ] && [ -d /usr/share/themes/adw-gtk3-dark ]; then
+        save_original "$ini" "$v-settings.ini"
+        sed -i -E 's|^gtk-theme-name=.*|gtk-theme-name=adw-gtk3-dark|; s|^gtk-application-prefer-dark-theme=.*|gtk-application-prefer-dark-theme=1|' "$ini"
+      fi
+    done
+    # Qt apps read the qt5ct/qt6ct colors only when this is set (KoolDots ships it commented out)
+    UENV="$HYPR/UserConfigs/user_env.lua"
+    if [ -f "$UENV" ] && grep -Eq '^[[:space:]]*--[[:space:]]*hl\.env\("QT_QPA_PLATFORMTHEME", "qt6ct"\)' "$UENV"; then
+      save_original "$UENV" user_env.lua
+      sed -i -E 's|^([[:space:]]*)--[[:space:]]*(hl\.env\("QT_QPA_PLATFORMTHEME", "qt6ct"\))|\1\2 -- enabled by Retro Orbit|' "$UENV"
+      QT_NOTE=" Log out and back in once so Qt apps pick up their colors."
+    fi
+    rm -f "$RETRO_DIR/.apps-skip"
+    apply_apps
+    touch "$RETRO_DIR/.apps-enabled"
+    echo "Apps set to $LABEL. Reopen open apps to see the new colors.${QT_NOTE:-}"
+    exit 0 ;;
+  --restore-apps)
+    O="$RETRO_DIR/originals"
+    put_back() { if [ -f "$O/$2" ]; then cp -f "$O/$2" "$1"; elif [ -e "$O/$2.none" ]; then rm -f "$1"; fi; }
+    put_back "$CFG_HOME/swaync/style.css" swaync-style.css
+    put_back "$CFG_HOME/gtk-3.0/gtk.css" gtk-3.0-gtk.css
+    put_back "$CFG_HOME/gtk-4.0/gtk.css" gtk-4.0-gtk.css
+    put_back "$CFG_HOME/gtk-3.0/settings.ini" gtk-3.0-settings.ini
+    put_back "$CFG_HOME/gtk-4.0/settings.ini" gtk-4.0-settings.ini
+    put_back "$CFG_HOME/qt5ct/qt5ct.conf" qt5ct.conf
+    put_back "$CFG_HOME/qt6ct/qt6ct.conf" qt6ct.conf
+    [ -f "$O/user_env.lua" ] && cp -f "$O/user_env.lua" "$HYPR/UserConfigs/user_env.lua"
+    if command -v gsettings >/dev/null; then
+      [ -s "$O/gtk-theme" ] && gsettings set org.gnome.desktop.interface gtk-theme "$(tr -d "'" < "$O/gtk-theme")"
+      [ -s "$O/color-scheme" ] && gsettings set org.gnome.desktop.interface color-scheme "$(tr -d "'" < "$O/color-scheme")"
+    fi
+    rm -f "$RETRO_DIR/.apps-enabled"
+    touch "$RETRO_DIR/.apps-skip"
+    command -v swaync-client >/dev/null && swaync-client --reload-css >/dev/null 2>&1
+    echo "Original notification, GTK and Qt styling restored"
+    exit 0 ;;
   --restore-login)
     dir="$(sddm_dir)" || { echo "SDDM theme simple_sddm_2 not found"; exit 1; }
     if [ -f "$dir/theme.conf.kooldots" ]; then
@@ -248,6 +339,9 @@ if [ -f "$HYPR/hyprlock.conf" ] && [ ! -f "$RETRO_DIR/hyprlock.conf.kooldots" ] 
   cp -f "$HYPR/hyprlock.conf" "$RETRO_DIR/hyprlock.conf.kooldots"
 fi
 render hyprlock.conf "$HYPR/hyprlock.conf"
+
+# ---- Notifications, GTK and Qt apps (skipped after --restore-apps until --apps) ----
+[ -f "$RETRO_DIR/.apps-skip" ] || apply_apps
 
 # ---- Fastfetch preset ----
 render fastfetch.jsonc "${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/retro-orbit.jsonc"

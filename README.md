@@ -96,6 +96,18 @@ What `--boot` changes (made for GRUB + mkinitcpio unified kernel images):
 
 `--boot` also sets up a small system service (`retro-orbit-boot.path`). When you switch themes, `retro-theme` writes just the theme's name to `/var/lib/retro-orbit/boot-request`. The service checks that name against its own root-owned copy of the themes in `/usr/local/share/retro-orbit`, then updates the GRUB menu and rebuilds the boot splash in the background, which takes about a minute. No password is stored and no sudo rule is added; the service only ever accepts a known theme name. After updating Retro Orbit, run `retro-theme --boot` once so the service gets the new artwork. `retro-theme --restore-boot` puts everything back.
 
+## Notifications and apps
+
+- **Notifications (swaync):** Notifications are sticker cards with a thick outline, a pill close button and pill action buttons. The notification center panel is framed like the bar, with pill quick-buttons, a pill "Clear" button and sticker media and slider cards. This follows every theme switch automatically.
+- **GTK and Qt apps:** Run this once (it asks for your password):
+
+  ```bash
+  retro-theme --apps
+  ```
+
+  It installs `adw-gtk3` and writes the theme's colors for GTK 3 and GTK 4 apps (`~/.config/gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`), so Thunar, pavucontrol, nwg-look and similar apps match. It also sets a qt5ct/qt6ct color scheme and turns on KoolDots' commented-out `QT_QPA_PLATFORMTHEME=qt6ct` line for Qt apps; log out and back in once for that. After that, theme switches update the colors; reopen an app to see them.
+- **Undo:** `retro-theme --restore-apps` puts back the original notification style, GTK files, Qt settings and GTK theme.
+
 ## Switching everything at once
 
 To change the bar, Rofi, Kitty, wallpaper, logout screen, window borders and notification colors in one go, use either of these:

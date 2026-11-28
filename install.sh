@@ -163,6 +163,10 @@ if [ ! -f "$RETRO_DIR/.login-enabled" ]; then
   say "Optional: theme the login screen too (asks for your password):"
   say "  ~/.config/retro-orbit/retro-theme.sh --login"
 fi
+if [ ! -f "$RETRO_DIR/.apps-enabled" ]; then
+  say "Optional: make GTK/Qt apps (Thunar, pavucontrol, …) use the theme colors (asks for your password):"
+  say "  ~/.config/retro-orbit/retro-theme.sh --apps"
+fi
 if [ ! -f "$RETRO_DIR/.boot-enabled" ]; then
   say "Optional: theme the GRUB menu and boot splash (asks for your password):"
   say "  ~/.config/retro-orbit/retro-theme.sh --boot"
