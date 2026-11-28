@@ -17,6 +17,8 @@
   --ro-sticker: {{BAR_BG}};
   --ro-ink: {{BAR_FG}};
   --ro-outline: {{BAR_OUTLINE}};
+  --ro-onaccent: {{ON_ACCENT}};
+  --ro-pilltext: {{BAR_PILL_FG}};
   --ro-pill: {{BAR_PILL}};
   --ro-s1: {{STRIPE1}};
   --ro-s2: {{STRIPE2}};
@@ -95,8 +97,8 @@
   --button-filled-brand-background: var(--ro-accent) !important;
   --button-filled-brand-background-hover: var(--ro-accent2) !important;
   --button-filled-brand-background-active: var(--ro-accent2) !important;
-  --button-filled-brand-text: var(--ro-outline) !important;
-  --button-filled-brand-text-hover: var(--ro-outline) !important;
+  --button-filled-brand-text: var(--ro-onaccent) !important;
+  --button-filled-brand-text-hover: var(--ro-onaccent) !important;
   --background-mod-subtle: rgba({{MUTED_RGBC}}, .4) !important;
   --background-mod-normal: rgba({{MUTED_RGBC}}, .55) !important;
   --background-mod-strong: rgba({{MUTED_RGBC}}, .7) !important;
@@ -153,7 +155,7 @@ nav[aria-label*="Servers"] [class*="wrapper_"]:hover svg foreignObject {
 nav[aria-label*="Servers"] [class*="pill_"] [class*="item_"] { background-color: var(--ro-fg) !important; }
 
 /* ---------- server header: a little stripe corner ---------- */
-[class*="sidebar_"] header[class*="header_"], [class*="privateChannels_"] [class*="searchBar_"] {
+[class*="sidebar_"] header[class*="header_"] {
   background-image: linear-gradient(120deg, transparent 72%,
     var(--ro-s1) 72% 76%, var(--ro-s2) 76% 80%, var(--ro-s3) 80% 84%, var(--ro-s4) 84% 88%, transparent 88%) !important;
   border-bottom: 3px solid var(--ro-outline);
@@ -218,19 +220,24 @@ aside[class*="membersWrap_"], div[class*="members_"] { background-color: rgba({{
 
 /* friends tabs: the active tab is a mustard pill, Add Friend an orange one */
 [class*="tabBar_"] [class*="item_"][class*="selected_"], [role="tab"][aria-selected="true"] {
-  background-color: var(--ro-pill) !important; color: var(--ro-ink) !important;
+  background-color: var(--ro-pill) !important; color: var(--ro-pilltext) !important;
   border: 2.5px solid var(--ro-outline); border-radius: 999px !important;
 }
 [class*="addFriend_"], [class*="tabBar_"] [class*="addFriend"] {
-  background-color: var(--ro-accent) !important; color: var(--ro-outline) !important;
+  background-color: var(--ro-accent) !important; color: var(--ro-onaccent) !important;
   border: 2.5px solid var(--ro-outline); border-radius: 999px !important;
 }
+
+[class*="addFriend_"] *, [class*="tabBar_"] [class*="addFriend"] *,
+[role="tab"][aria-selected="true"] * { color: inherit !important; }
 
 /* buttons */
 button[class*="colorBrand_"], [class*="lookFilled_"][class*="colorBrand_"] {
   background-color: var(--ro-accent) !important;
-  color: var(--ro-outline) !important;
+  color: var(--ro-onaccent) !important;
   border: 2.5px solid var(--ro-outline);
   border-radius: 999px;
   font-weight: 700;
 }
+
+button[class*="colorBrand_"] *, [class*="lookFilled_"][class*="colorBrand_"] * { color: var(--ro-onaccent) !important; }
