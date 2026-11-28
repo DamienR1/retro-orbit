@@ -1,45 +1,35 @@
 #!/usr/bin/env bash
-# Retro Orbit theme switcher
-#   retro-theme.sh               → pick a theme from a Rofi menu
-#   retro-theme.sh red-planet    → switch straight to a theme
-#   retro-theme.sh --list        → list themes
-#   retro-theme.sh --reapply     → re-apply the current theme (e.g. after wallust ran)
+# Retro Orbit theme switcher for KoolDots (JaKooLit / LinuxBeginnings Hyprland-Dots, Lua config)
+#
+#   retro-theme                → pick a theme from a Rofi menu
+#   retro-theme red-planet     → switch everything to one theme
+#   retro-theme --list         → list themes
+#   retro-theme --render       → (re)write every theme file into the KoolDots pickers, apply nothing
+#   retro-theme --reapply      → re-apply the current theme (e.g. after a wallpaper change recolored things)
+#
+# Every theme's pieces also show up on their own in the KoolDots menus:
+#   Waybar layout  SUPER+ALT+B   → TOP-Retro-Orbit
+#   Waybar style   SUPER+CTRL+B  → Retro-Orbit / Retro-Expedition / Retro-Red-Planet
+#   Rofi theme     SUPER+CTRL+R  → Retro-*
+#   Kitty theme    SUPER+CTRL+K  → Retro-*
+#   Wallpaper      SUPER+W       → Retro-*.png
 
-set -euo pipefail
+set -uo pipefail
 
-RETRO_DIR="${RETRO_DIR:-$HOME/.config/retro-orbit}"
-CFG="$HOME/.config"
-WALLDIR="$HOME/Pictures/wallpapers"
+RETRO_DIR="${RETRO_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/retro-orbit}"
+HYPR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+PICTURES_DIR="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")"
+WALLDIR="$PICTURES_DIR/wallpapers"
 STATE="$RETRO_DIR/current"
 
 themes() { for f in "$RETRO_DIR"/themes/*.palette; do basename "$f" .palette; done; }
-
 label_of() { ( source "$RETRO_DIR/themes/$1.palette"; echo "$LABEL" ); }
+hex_rgb() { local h="${1#\#}"; printf '%d;%d;%d' "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"; }
 
-hex_rgb() {  # "#E8742C" → "232;116;44"
-  local h="${1#\#}"
-  printf '%d;%d;%d' "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"
-}
-
-pick() {
-  if ! command -v rofi >/dev/null 2>&1; then
-    echo "Usage: $(basename "$0") <theme>   (themes: $(themes | tr '\n' ' '))"; exit 1
-  fi
-  local current="" menu="" choice
-  [ -f "$STATE" ] && current="$(cat "$STATE")"
-  for t in $(themes); do
-    mark="  "; [ "$t" = "$current" ] && mark="● "
-    menu+="${mark}$(label_of "$t")|$t"$'\n'
-  done
-  choice="$(printf '%s' "$menu" | cut -d'|' -f1 | rofi -dmenu -i -p "theme" -no-custom)" || exit 0
-  printf '%s' "$menu" | grep -F "${choice}|" | head -n1 | cut -d'|' -f2
-}
-
-render() {  # render <template> <output>
-  local tpl="$RETRO_DIR/templates/$1" out="$2"
+render() {  # render <template> <output>   (uses the palette variables currently loaded)
+  local tpl="$RETRO_DIR/templates/$1" out="$2" script=""
   mkdir -p "$(dirname "$out")"
-  local script=""
-  for k in NAME LABEL MISSION BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BORDER LAUNCHER_BG LAUNCHER_FG INPUT_BG; do
+  for k in NAME LABEL FILE MISSION BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BORDER LAUNCHER_BG LAUNCHER_FG INPUT_BG; do
     script+="s|{{${k}}}|${!k}|g;"
   done
   for k in ACCENT ACCENT2 FG BG2; do
@@ -49,44 +39,115 @@ render() {  # render <template> <output>
   sed "$script" "$tpl" > "$out"
 }
 
+render_theme_files() {  # every theme → its own entry in each KoolDots picker
+  local t
+  for t in $(themes); do
+    (
+      NAME="$t"; source "$RETRO_DIR/themes/$t.palette"
+      render waybar-style.css "$HYPR/waybar/style/$FILE.css"
+      render rofi.rasi        "$HYPR/rofi/themes/$FILE.rasi"
+      render kitty.conf       "$HYPR/UserConfigs/kitty-themes/$FILE.conf"
+      render wallust.json     "$RETRO_DIR/wallust/$t.json"
+      mkdir -p "$WALLDIR"
+      cp -f "$RETRO_DIR/wallpapers/$t.png" "$WALLDIR/$FILE.png"
+    )
+  done
+  ( NAME=orbit; source "$RETRO_DIR/themes/orbit.palette"
+    render waybar-layout.jsonc "$HYPR/waybar/configs/TOP-Retro-Orbit" )
+}
+
+pick() {
+  command -v rofi >/dev/null 2>&1 || { echo "Usage: retro-theme <$(themes | tr '\n' '|')>"; exit 1; }
+  local current="" menu="" choice rofi_cfg=()
+  [ -f "$STATE" ] && current="$(cat "$STATE")"
+  [ -f "$HYPR/rofi/config.rasi" ] && rofi_cfg=(-config "$HYPR/rofi/config.rasi")
+  for t in $(themes); do
+    local mark=""; [ "$t" = "$current" ] && mark="👉 "
+    menu+="${mark}$(label_of "$t")|$t"$'\n'
+  done
+  choice="$(printf '%s' "$menu" | cut -d'|' -f1 | rofi -dmenu -i -p "Retro Orbit" "${rofi_cfg[@]}")" || exit 0
+  [ -z "$choice" ] && exit 0
+  printf '%s' "$menu" | grep -F "${choice}|" | head -n1 | cut -d'|' -f2
+}
+
 case "${1:-}" in
   --list)    for t in $(themes); do printf '%-12s %s\n' "$t" "$(label_of "$t")"; done; exit 0 ;;
+  --render)  render_theme_files; echo "Theme files written"; exit 0 ;;
   --reapply) THEME="$(cat "$STATE" 2>/dev/null || echo orbit)" ;;
   "")        THEME="$(pick)"; [ -z "$THEME" ] && exit 0 ;;
   *)         THEME="$1" ;;
 esac
 
 PALETTE="$RETRO_DIR/themes/$THEME.palette"
-if [ ! -f "$PALETTE" ]; then
-  echo "Unknown theme '$THEME'. Themes: $(themes | tr '\n' ' ')"; exit 1
+[ -f "$PALETTE" ] || { echo "Unknown theme '$THEME'. Themes: $(themes | tr '\n' ' ')"; exit 1; }
+
+render_theme_files
+NAME="$THEME"; source "$PALETTE"
+
+# ---- Waybar: same symlinks WaybarLayout.sh / WaybarStyles.sh manage ----
+ln -sf "$HYPR/waybar/configs/TOP-Retro-Orbit" "$HYPR/waybar/config"
+ln -sf "$HYPR/waybar/style/$FILE.css"         "$HYPR/waybar/style.css"
+
+# ---- Rofi: same edit RofiThemeSelector.sh makes ----
+ROFI_CFG="$HYPR/rofi/config.rasi"
+if [ -f "$ROFI_CFG" ]; then
+  sed -i -E 's/^(\s*@theme)/\/\/\1/' "$ROFI_CFG"
+  echo "@theme \"~/.config/hypr/rofi/themes/$FILE.rasi\"" >> "$ROFI_CFG"
 fi
 
-NAME="$THEME"
-# shellcheck source=/dev/null
-source "$PALETTE"
+# ---- Kitty: same edit Kitty_themes.sh makes ----
+KITTY_CFG="$HYPR/UserConfigs/kitty.conf"
+if [ -f "$KITTY_CFG" ]; then
+  sed -i -E '/^[[:space:]]*include[[:space:]]+.*kitty-themes\/.*\.conf[[:space:]]*$/d' "$KITTY_CFG"
+  echo "include ~/.config/hypr/UserConfigs/kitty-themes/$FILE.conf" >> "$KITTY_CFG"
+fi
 
-render waybar-layout.jsonc "$CFG/waybar/configs/[TOP] Retro Orbit"
-render waybar-style.css    "$CFG/waybar/style/[Retro] Orbit.css"
-render rofi.rasi           "$CFG/rofi/themes/RetroOrbit.rasi"
-render kitty.conf          "$CFG/kitty/retro-orbit.conf"
-render hypr.conf           "$CFG/hypr/UserConfigs/RetroOrbit.conf"
-render fastfetch.jsonc     "$CFG/fastfetch/retro-orbit.jsonc"
+# ---- Fastfetch preset ----
+render fastfetch.jsonc "${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/retro-orbit.jsonc"
 
-mkdir -p "$WALLDIR"
-WALL="$WALLDIR/retro-$THEME.png"
-cp "$RETRO_DIR/wallpapers/$THEME.png" "$WALL"
 echo "$THEME" > "$STATE"
-
 [ "${RETRO_NO_RELOAD:-0}" = "1" ] && { echo "Rendered $THEME (no reload)"; exit 0; }
 
-# ---- apply live ----
-command -v swww >/dev/null 2>&1 && \
-  swww img "$WALL" --transition-type grow --transition-pos 0.85,0.9 --transition-duration 1.2 || true
-command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null || true
-if command -v waybar >/dev/null 2>&1; then
-  pkill -x waybar 2>/dev/null || true
-  sleep 0.4
-  setsid -f waybar >/dev/null 2>&1 || true
+# ---------------- apply live ----------------
+WALL="$WALLDIR/$FILE.png"
+
+# Wallpaper (awww preferred, swww fallback — same as KoolDots' WallpaperCmd.sh)
+if command -v awww >/dev/null 2>&1; then WWW=awww; elif command -v swww >/dev/null 2>&1; then WWW=swww; else WWW=""; fi
+if [ -n "$WWW" ]; then
+  "$WWW" img "$WALL" --transition-type grow --transition-pos 0.85,0.9 --transition-duration 1.2 >/dev/null 2>&1 || true
 fi
-pkill -SIGUSR1 -x kitty 2>/dev/null || true
-command -v notify-send >/dev/null 2>&1 && notify-send "Retro Orbit" "Switched to $LABEL" || true
+mkdir -p "$HYPR/wallpaper_effects"
+cp -f "$WALL" "$HYPR/wallpaper_effects/.wallpaper_current" 2>/dev/null || true
+cp -f "$WALL" "$HYPR/wallpaper_effects/.wallpaper_base" 2>/dev/null || true
+
+# Palette → wallust, so borders, swaync, cava etc. follow the theme
+if command -v wallust >/dev/null 2>&1; then
+  wallust_args=()
+  # shellcheck source=/dev/null
+  [ -f "$HYPR/scripts/WallustConfig.sh" ] && . "$HYPR/scripts/WallustConfig.sh"
+  wallust "${wallust_args[@]}" cs "$RETRO_DIR/wallust/$THEME.json" \
+    > "$RETRO_DIR/wallust.log" 2>&1 || echo "wallust couldn't apply the palette (see $RETRO_DIR/wallust.log)"
+fi
+
+# Window borders from the fresh wallust colors (same live update ThemeChanger.sh uses)
+if command -v hyprctl >/dev/null 2>&1; then
+  hyprctl eval '
+    local home = os.getenv("HOME") or ""
+    local ok = pcall(dofile, home .. "/.config/hypr/UserConfigs/user_decorations.lua")
+    if not ok then pcall(dofile, home .. "/.config/hypr/lua/decorations.lua") end
+  ' >/dev/null 2>&1 || true
+fi
+
+# Waybar, swaync, rofi — KoolDots' own refresh (restarts Waybar safely)
+if [ -x "$HYPR/scripts/Refresh.sh" ]; then
+  "$HYPR/scripts/Refresh.sh" >/dev/null 2>&1 &
+elif command -v waybar >/dev/null 2>&1; then
+  pkill -x waybar; sleep 0.4
+  setsid -f waybar -c "$HYPR/waybar/config" -s "$HYPR/waybar/style.css" >/dev/null 2>&1
+fi
+
+# Open Kitty windows pick up the new colors
+for pid in $(pidof kitty 2>/dev/null); do kill -SIGUSR1 "$pid" 2>/dev/null || true; done
+
+command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "Switched to $LABEL" || true
+exit 0

@@ -1,0 +1,27 @@
+{
+  "wallpaper": "",
+  "alpha": "100",
+  "special": {
+    "background": "{{BG}}",
+    "foreground": "{{FG}}",
+    "cursor": "{{ACCENT}}"
+  },
+  "colors": {
+    "color0": "{{BG}}",
+    "color1": "{{WARN}}",
+    "color2": "#8FB38A",
+    "color3": "{{ACCENT2}}",
+    "color4": "{{COOL}}",
+    "color5": "#D98A7A",
+    "color6": "#7FC2BC",
+    "color7": "{{FG}}",
+    "color8": "{{MUTED}}",
+    "color9": "{{ACCENT}}",
+    "color10": "{{BG2}}",
+    "color11": "{{ACCENT2}}",
+    "color12": "{{ACCENT}}",
+    "color13": "{{ACCENT2}}",
+    "color14": "{{COOL}}",
+    "color15": "{{FG}}"
+  }
+}

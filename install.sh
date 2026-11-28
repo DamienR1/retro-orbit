@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Retro Orbit — theme pack installer for JaKooLit's Arch-Hyprland (Hyprland-Dots)
-# Run from inside the retro-orbit folder:  ./install.sh [theme]
-# Themes: orbit (default), expedition, red-planet
-# Everything it changes is backed up to ~/.config/retro-orbit-backup-<timestamp>/
+# Retro Orbit — installer for KoolDots (JaKooLit / LinuxBeginnings Hyprland-Dots, Lua config)
+#   ./install.sh [orbit|expedition|red-planet]
+# Files it changes are backed up to ~/.config/retro-orbit-backup-<timestamp>/
 
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CFG="$HOME/.config"
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+HYPR="$CFG/hypr"
 RETRO_DIR="$CFG/retro-orbit"
 BACKUP="$CFG/retro-orbit-backup-$(date +%Y%m%d-%H%M%S)"
 THEME="${1:-orbit}"
@@ -15,7 +15,7 @@ THEME="${1:-orbit}"
 say()  { printf '\033[38;2;232;116;44m::\033[0m %s\n' "$*"; }
 warn() { printf '\033[38;2;200;69;44m!!\033[0m %s\n' "$*"; }
 
-backup() {  # backup <path>  (keeps symlinks as symlinks)
+backup() {
   local p="$1"
   if [ -e "$p" ] || [ -L "$p" ]; then
     local rel="${p#$HOME/}"
@@ -24,68 +24,72 @@ backup() {  # backup <path>  (keeps symlinks as symlinks)
   fi
 }
 
-if [ ! -d "$CFG/hypr" ]; then
-  warn "~/.config/hypr not found. Install JaKooLit's Arch-Hyprland first, then run this."
+if [ ! -d "$HYPR/waybar/configs" ] || [ ! -d "$HYPR/rofi" ]; then
+  warn "KoolDots not found (expected ~/.config/hypr/waybar/configs and ~/.config/hypr/rofi)."
+  warn "Install JaKooLit's Arch-Hyprland first, then run this again."
   exit 1
 fi
 
 mkdir -p "$BACKUP"
 say "Backups go to $BACKUP"
 
-# ---------- Theme engine ----------
-mkdir -p "$RETRO_DIR"
-cp -r "$HERE/themes" "$HERE/templates" "$RETRO_DIR/"
+# ------------------------------------------------------------------
+# Clean up anything the first Retro Orbit version left behind
+# ------------------------------------------------------------------
+OLD_BACKUP="$(ls -d "$CFG"/retro-orbit-backup-* 2>/dev/null | grep -v "$BACKUP" | sort | head -n1 || true)"
+
+# 1) A hyprland.conf v1 created next to the Lua config
+if [ -f "$HYPR/hyprland.conf" ] && grep -q 'RetroOrbit.conf' "$HYPR/hyprland.conf"; then
+  backup "$HYPR/hyprland.conf"
+  sed -i '/Retro Orbit (keep last/d; /RetroOrbit\.conf/d' "$HYPR/hyprland.conf"
+  if [ -f "$HYPR/hyprland.lua" ] && ! grep -qv '^[[:space:]]*$' "$HYPR/hyprland.conf"; then
+    rm -f "$HYPR/hyprland.conf"
+    say "Removed the stray hyprland.conf the first version created"
+  fi
+fi
+rm -f "$HYPR/UserConfigs/RetroOrbit.conf"
+
+# 2) Files v1 put in the old (unused) ~/.config/waybar, rofi and kitty folders
+for f in "$CFG/waybar/config" "$CFG/waybar/style.css" "$CFG/rofi/config.rasi"; do
+  if [ -n "$OLD_BACKUP" ] && [ -e "$OLD_BACKUP/${f#$HOME/}" -o -L "$OLD_BACKUP/${f#$HOME/}" ]; then
+    rm -f "$f"; cp -aP "$OLD_BACKUP/${f#$HOME/}" "$f"
+  elif [ -L "$f" ] && readlink "$f" | grep -q 'Retro'; then
+    rm -f "$f"
+  fi
+done
+rm -f "$CFG/waybar/configs/[TOP] Retro Orbit" "$CFG/waybar/style/[Retro] Orbit.css" \
+      "$CFG/rofi/themes/RetroOrbit.rasi" "$CFG/kitty/retro-orbit.conf"
+for k in "$CFG/kitty/kitty.conf" "$HYPR/UserConfigs/kitty.conf"; do
+  [ -f "$k" ] && sed -i '/# Retro Orbit (keep last/d; /^include retro-orbit\.conf$/d' "$k"
+done
+
+# ------------------------------------------------------------------
+# Install the theme engine
+# ------------------------------------------------------------------
+rm -rf "$RETRO_DIR/templates" "$RETRO_DIR/themes"
 mkdir -p "$RETRO_DIR/wallpapers"
+cp -r "$HERE/themes" "$HERE/templates" "$RETRO_DIR/"
 cp "$HERE"/wallpapers/*.png "$RETRO_DIR/wallpapers/"
 cp "$HERE/retro-theme.sh" "$RETRO_DIR/"
 chmod +x "$RETRO_DIR/retro-theme.sh"
 mkdir -p "$HOME/.local/bin"
 ln -sf "$RETRO_DIR/retro-theme.sh" "$HOME/.local/bin/retro-theme"
-say "Theme switcher installed to $RETRO_DIR (command: retro-theme)"
 
-# Render once without reloading so the files exist before we hook them up
-RETRO_NO_RELOAD=1 "$RETRO_DIR/retro-theme.sh" "$THEME" >/dev/null
+# Back up what the switch is about to change
+backup "$HYPR/waybar/config"
+backup "$HYPR/waybar/style.css"
+backup "$HYPR/rofi/config.rasi"
+backup "$HYPR/UserConfigs/kitty.conf"
 
-# ---------- Waybar: select Retro Orbit layout + style ----------
-if [ -d "$CFG/waybar" ]; then
-  backup "$CFG/waybar/config"
-  backup "$CFG/waybar/style.css"
-  ln -sf "$CFG/waybar/configs/[TOP] Retro Orbit" "$CFG/waybar/config"
-  ln -sf "$CFG/waybar/style/[Retro] Orbit.css"   "$CFG/waybar/style.css"
-  say "Waybar: Retro Orbit selected"
-fi
+"$RETRO_DIR/retro-theme.sh" --render >/dev/null
+say "Added to the KoolDots pickers:"
+say "  Waybar layout (SUPER+ALT+B):  TOP-Retro-Orbit"
+say "  Waybar style  (SUPER+CTRL+B): Retro-Orbit, Retro-Expedition, Retro-Red-Planet"
+say "  Rofi theme    (SUPER+CTRL+R): same three"
+say "  Kitty theme   (SUPER+CTRL+K): same three"
+say "  Wallpapers    (SUPER+W):      same three"
 
-# ---------- Rofi ----------
-if [ -f "$CFG/rofi/config.rasi" ] && ! grep -q 'RetroOrbit.rasi' "$CFG/rofi/config.rasi"; then
-  backup "$CFG/rofi/config.rasi"
-  sed -i 's|^\(\s*@theme\)|// \1|' "$CFG/rofi/config.rasi"
-  printf '\n@theme "~/.config/rofi/themes/RetroOrbit.rasi"\n' >> "$CFG/rofi/config.rasi"
-  say "Rofi: Retro Orbit selected"
-fi
-
-# ---------- Kitty ----------
-if [ -f "$CFG/kitty/kitty.conf" ] && ! grep -q 'retro-orbit.conf' "$CFG/kitty/kitty.conf"; then
-  backup "$CFG/kitty/kitty.conf"
-  printf '\n# Retro Orbit (keep last so it wins over wallust)\ninclude retro-orbit.conf\n' >> "$CFG/kitty/kitty.conf"
-  say "Kitty: Retro Orbit colors included"
-fi
-
-# ---------- Hyprland ----------
-if ! grep -q 'RetroOrbit.conf' "$CFG/hypr/hyprland.conf"; then
-  backup "$CFG/hypr/hyprland.conf"
-  printf '\n# Retro Orbit (keep last so it wins over wallust)\nsource = $HOME/.config/hypr/UserConfigs/RetroOrbit.conf\n' >> "$CFG/hypr/hyprland.conf"
-  say "Hyprland: borders + SUPER+CTRL+ALT+T theme picker added"
-fi
-
-# ---------- Fastfetch ----------
-if [ -f "$HOME/.zshrc" ] && grep -q 'fastfetch -c' "$HOME/.zshrc" && ! grep -q 'retro-orbit.jsonc' "$HOME/.zshrc"; then
-  backup "$HOME/.zshrc"
-  sed -i 's|fastfetch -c [^ ]*|fastfetch -c $HOME/.config/fastfetch/retro-orbit.jsonc|' "$HOME/.zshrc"
-  say "Fastfetch: new terminals will show the Retro Orbit preset"
-fi
-
-# ---------- Apply live ----------
 "$RETRO_DIR/retro-theme.sh" "$THEME"
 
 say "Done. Liftoff."
-say "Switch themes: SUPER+CTRL+ALT+T, the ◐ button on the bar, or: retro-theme red-planet"
+say "Switch everything at once: the ◐ button at the right end of the bar, or: retro-theme red-planet"

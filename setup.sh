@@ -4,6 +4,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash
 #   curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash -s -- red-planet
 #
+# Made for KoolDots (LinuxBeginnings/Hyprland-Dots, Lua config).
+#
 # Running it again updates to the latest version and re-applies your current theme.
 
 set -euo pipefail

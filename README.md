@@ -1,57 +1,72 @@
-# Retro Orbit — a space-age theme for JaKooLit's Arch-Hyprland
+# Retro Orbit — a space-age theme for JaKooLit's Arch-Hyprland (KoolDots)
 
-There are three looks, and you can switch between them at any time:
+There are three looks, and they plug into the KoolDots theme pickers:
 
 | Theme | Look |
 |---|---|
-| `orbit` | Navy, cream, orange and mustard, with a striped sun and a ringed planet (the default) |
+| `orbit` | Navy, cream, orange and mustard, with a striped sun and a ringed planet |
 | `expedition` | Royal blue with red, orange and mustard sunset stripes and a mustard Saturn |
 | `red-planet` | Dark navy and Mars red, with a big banded planet and a rocket on its trajectory |
 
-Each theme recolors Waybar, Rofi, Kitty, the Hyprland window borders and Fastfetch, and switches the wallpaper.
+This is made for the current KoolDots (LinuxBeginnings/Hyprland-Dots, the Lua-config version that keeps everything under `~/.config/hypr/`).
 
 ## Install
 
-Install JaKooLit's Arch-Hyprland first. Then run this one command:
+Install JaKooLit's Arch-Hyprland first. Then run:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash
 ```
 
-To start on a specific theme, add its name:
+To start on a specific theme:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash -s -- red-planet
 ```
 
-Run the same command again later to update. It pulls the latest version and keeps your current theme.
+Run the same command again later to update. It keeps your current theme.
 
-Without the internet, unzip the folder and run `./install.sh` instead.
+The installer backs up every file it changes to `~/.config/retro-orbit-backup-<date>/`. It also cleans up anything an earlier Retro Orbit version left behind.
 
-The script backs up every file it changes to `~/.config/retro-orbit-backup-<date>/`.
+## Using it with the KoolDots pickers
 
-## Switching themes
+Each theme's parts show up in the normal KoolDots menus, so you can mix and match:
 
-Any of these work:
+| Picker | Keys | Retro Orbit entries |
+|---|---|---|
+| Waybar layout | SUPER + ALT + B | `TOP-Retro-Orbit` |
+| Waybar style | SUPER + CTRL + B | `Retro-Orbit`, `Retro-Expedition`, `Retro-Red-Planet` |
+| Rofi theme | SUPER + CTRL + R | same three |
+| Kitty theme | SUPER + CTRL + K | same three |
+| Wallpaper | SUPER + W | same three |
 
-- **SUPER + CTRL + ALT + T** opens a Rofi menu of the themes.
-- **The ◐ button** on the right side of the bar opens the same menu.
-- **From a terminal:** run `retro-theme expedition`, `retro-theme red-planet`, `retro-theme orbit` or `retro-theme --list`.
+The `TOP-Retro-Orbit` layout shows the same information as KoolDots' `TOP-Everforest` bar:
 
-The switch applies right away: the wallpaper changes, the bar restarts, borders recolor and open Kitty windows update.
+- **Left:** layout, Arch menu, workspaces with app icons, notifications and the tray.
+- **Center:** the full date and time (`Friday 27.11.2026 - 16:48`).
+- **Right:** cpu, ram, temp, disk, brightness, battery, audio and night light.
+
+It adds a ◐ button at the far right.
+
+## Switching everything at once
+
+To change the bar, Rofi, Kitty, wallpaper, window borders and notification colors in one go, use either of these:
+
+- **The ◐ button** at the right end of the bar opens a menu of the three themes.
+- **A terminal:** run `retro-theme orbit`, `retro-theme expedition`, `retro-theme red-planet` or `retro-theme --list`.
+
+When you switch everything at once, the palette also goes to wallust as a color scheme. So the window borders, notifications and anything else KoolDots colors through wallust follow the theme.
+
+**Note:** Picking a wallpaper with SUPER+W, or a global theme with SUPER+T, re-runs wallust and recolors the borders to match that choice instead. Run `retro-theme --reapply` to bring the retro colors back.
 
 ## Making your own theme
 
 1. Copy a palette: `cp ~/.config/retro-orbit/themes/orbit.palette ~/.config/retro-orbit/themes/mine.palette`
-2. Edit the hex colors (each one is commented by role).
+2. Edit the colors, and set `FILE="Retro-Mine"`.
 3. Add a 1920×1080 `mine.png` to `~/.config/retro-orbit/wallpapers/`.
-4. Run `retro-theme mine`.
+4. Run `retro-theme mine`. It also appears in all the KoolDots pickers.
 
-To change the layout or styling for every theme at once, edit the files in `~/.config/retro-orbit/templates/`. Don't edit the generated files in waybar/, rofi/, etc., because they get overwritten on every switch.
+## Undo
 
-## Notes
-
-- **Wallust:** If you pick a wallpaper with SUPER+W, wallust may recolor some apps. Run `retro-theme --reapply` to put the theme back.
-- **Undo:** Copy the files back from the backup folder. Then delete the "Retro Orbit" lines at the end of `hyprland.conf`, `kitty.conf` and `rofi/config.rasi`.
-- **Font:** JetBrainsMono Nerd Font, which JaKooLit installs.
-- **Other screen sizes:** The SVG source for each wallpaper is in `wallpapers/`. To export a different size, run `rsvg-convert -w 1366 -h 768 red-planet.svg -o red-planet.png`.
+- **Switch back:** Pick any other layout, style, Rofi or Kitty theme in the KoolDots menus. Everything from KoolDots is still there.
+- **Restore everything:** Copy the files back from `~/.config/retro-orbit-backup-<date>/`.
