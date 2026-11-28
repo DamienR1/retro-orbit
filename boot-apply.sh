@@ -17,6 +17,8 @@ PLY_DIR=/usr/share/plymouth/themes/retro-orbit
 MKCONF=/etc/mkinitcpio.conf
 CMDLINE=/etc/kernel/cmdline
 UKI=/boot/EFI/Linux/arch-linux.efi
+PRESETS=/etc/mkinitcpio.d
+SPLASH=/usr/local/share/retro-orbit-splash/splash.bmp   # shown by the kernel image before Plymouth
 # The safety copy must NOT live in /boot/EFI/Linux: GRUB's 15_uki lists every image there as
 # its own boot entry and can boot the old copy instead of the new one.
 UKI_SAFE=/boot/retro-orbit-backup/arch-linux-pre-retro.efi
@@ -116,6 +118,22 @@ apply_plymouth() {
   cp -f "$retro/boot/plymouth/$file/"*.png "$PLY_DIR/"
   plymouth-set-default-theme retro-orbit
 
+  # The Arch logo before the splash comes from the kernel image's --splash option
+  # (splash-arch.bmp in /etc/mkinitcpio.d/*.preset). Point it at the theme's badge instead.
+  if [ -f "$retro/boot/plymouth/$file/splash.bmp" ]; then
+    mkdir -p "$(dirname "$SPLASH")"
+    install -m 644 "$retro/boot/plymouth/$file/splash.bmp" "$SPLASH"
+    local pr
+    for pr in "$PRESETS"/*.preset; do
+      [ -f "$pr" ] || continue
+      if grep -Eq '^[^#]*--splash' "$pr" && ! grep -q "$SPLASH" "$pr"; then
+        save_once "$pr"
+        sed -i -E "/^[^#]*--splash/ s#--splash(=|[[:space:]]+)[^\"'[:space:]]+#--splash=$SPLASH#g" "$pr"
+        say "Boot logo: $(basename "$pr") now shows the Retro Orbit badge instead of the Arch logo"
+      fi
+    done
+  fi
+
   local changed=0
   if ! grep -Eq '^HOOKS=\(.*\bplymouth\b' "$MKCONF"; then
     sed -i -E 's/^(HOOKS=\(base (systemd|udev))/\1 plymouth/' "$MKCONF"
@@ -174,9 +192,11 @@ restore() {
   local retro="$1"
   [ -d "$BK" ] || die "No Retro Orbit boot backup found"
   remove_sync
-  for f in "$GRUB_DEF" "$MKCONF" "$CMDLINE"; do
+  for f in "$GRUB_DEF" "$MKCONF" "$CMDLINE" "$BK$PRESETS"/*.preset; do
+    f="${f#$BK}"
     [ -e "$BK$f" ] && cp -a "$BK$f" "$f" && say "Restored $f"
   done
+  rm -rf "$(dirname "$SPLASH")"
   rebuild_initramfs
   command -v grub-mkconfig >/dev/null && grub-mkconfig -o "$GRUB_CFG"
   rm -rf "$GRUB_THEME_DIR"

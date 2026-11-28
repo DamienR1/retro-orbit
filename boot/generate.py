@@ -89,6 +89,11 @@ def plymouth(key, p, t):
 <text x="150" y="176" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="56" letter-spacing="4" fill="{t['ink']}">MK3</text>
 </svg>"""
     svg_png(badge, os.path.join(out, "badge.png"), 300, 300)
+    # early-boot splash (replaces the Arch logo the kernel image shows before Plymouth):
+    # the same badge on black, as a 24-bit BMP for systemd-stub
+    b = Image.open(os.path.join(out, "badge.png")).convert("RGBA")
+    sp = Image.new("RGB", b.size, (0, 0, 0)); sp.paste(b, (0, 0), b)
+    sp.save(os.path.join(out, "splash.bmp"), "BMP")
 
     rocket = f"""<svg xmlns="http://www.w3.org/2000/svg" width="44" height="92" viewBox="-22 -40 44 92">
 <path d="M-11 22 L-11 -8 Q0 -40 11 -8 L11 22 Z" fill="{t['ink']}"/>
