@@ -283,7 +283,7 @@ render() {  # render <template> <output>   (uses the palette variables currently
   done
   for k in BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG STRIPE1 STRIPE2 STRIPE3 STRIPE4; do
     local v="${!k:-#000000}"
-    script+="s|{{${k}_HEX}}|${v#\#}|g;s|{{${k}_RGB}}|$(hex_rgb "$v")|g;"
+    script+="s|{{${k}_HEX}}|${v#\#}|g;s|{{${k}_RGB}}|$(hex_rgb "$v")|g;s|{{${k}_RGBC}}|$(hex_rgb "$v" | tr ';' ',')|g;"
   done
   sed "$script" "$tpl" > "$out"
 }

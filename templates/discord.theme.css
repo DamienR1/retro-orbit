@@ -5,7 +5,7 @@
  * @version 1.0.0
  */
 
-:root, .theme-dark, .theme-darker, .theme-midnight, .visual-refresh {
+:root, html, body, .theme-dark, .theme-darker, .theme-midnight, .theme-light, .visual-refresh, .custom-theme-background, [class*="theme-dark"], [class*="theme-light"] {
   --ro-bg: {{BG}};
   --ro-bg2: {{BG2}};
   --ro-fg: {{FG}};
@@ -24,50 +24,104 @@
   --ro-s4: {{STRIPE4}};
 
   /* classic Discord variables */
-  --background-primary: var(--ro-bg);
-  --background-secondary: var(--ro-bg2);
-  --background-secondary-alt: var(--ro-bg2);
-  --background-tertiary: var(--ro-bg);
-  --background-floating: var(--ro-bg2);
-  --background-accent: var(--ro-muted);
-  --background-modifier-hover: rgba({{MUTED_RGB}}, .45);
-  --background-modifier-active: rgba({{MUTED_RGB}}, .6);
-  --background-modifier-selected: rgba({{MUTED_RGB}}, .7);
-  --background-modifier-accent: rgba({{FG_RGB}}, .12);
-  --channeltextarea-background: var(--ro-sticker);
-  --text-normal: var(--ro-fg);
-  --text-muted: rgba({{FG_RGB}}, .62);
-  --text-link: var(--ro-cool);
-  --header-primary: var(--ro-fg);
-  --header-secondary: rgba({{FG_RGB}}, .7);
-  --interactive-normal: rgba({{FG_RGB}}, .8);
-  --interactive-hover: var(--ro-fg);
-  --interactive-active: var(--ro-fg);
-  --interactive-muted: rgba({{FG_RGB}}, .35);
-  --channels-default: rgba({{FG_RGB}}, .75);
-  --brand-experiment: var(--ro-accent);
-  --brand-500: var(--ro-accent);
-  --scrollbar-auto-thumb: var(--ro-muted);
-  --scrollbar-thin-thumb: var(--ro-muted);
+  --background-primary: var(--ro-bg) !important;
+  --background-secondary: var(--ro-bg2) !important;
+  --background-secondary-alt: var(--ro-bg2) !important;
+  --background-tertiary: var(--ro-bg) !important;
+  --background-floating: var(--ro-bg2) !important;
+  --background-accent: var(--ro-muted) !important;
+  --background-modifier-hover: rgba({{MUTED_RGBC}}, .45) !important;
+  --background-modifier-active: rgba({{MUTED_RGBC}}, .6) !important;
+  --background-modifier-selected: rgba({{MUTED_RGBC}}, .7) !important;
+  --background-modifier-accent: rgba({{FG_RGBC}}, .12) !important;
+  --channeltextarea-background: var(--ro-sticker) !important;
+  --text-normal: var(--ro-fg) !important;
+  --text-muted: rgba({{FG_RGBC}}, .62) !important;
+  --text-link: var(--ro-cool) !important;
+  --header-primary: var(--ro-fg) !important;
+  --header-secondary: rgba({{FG_RGBC}}, .7) !important;
+  --interactive-normal: rgba({{FG_RGBC}}, .8) !important;
+  --interactive-hover: var(--ro-fg) !important;
+  --interactive-active: var(--ro-fg) !important;
+  --interactive-muted: rgba({{FG_RGBC}}, .35) !important;
+  --channels-default: rgba({{FG_RGBC}}, .75) !important;
+  --brand-experiment: var(--ro-accent) !important;
+  --brand-500: var(--ro-accent) !important;
+  --scrollbar-auto-thumb: var(--ro-muted) !important;
+  --scrollbar-thin-thumb: var(--ro-muted) !important;
 
   /* 2025+ "visual refresh" variables */
-  --background-base-lowest: var(--ro-bg);
-  --background-base-lower: var(--ro-bg);
-  --background-base-low: var(--ro-bg2);
-  --background-surface-high: var(--ro-bg2);
-  --background-surface-higher: var(--ro-bg2);
-  --background-surface-highest: var(--ro-muted);
-  --bg-base-primary: var(--ro-bg);
-  --bg-base-secondary: var(--ro-bg2);
-  --bg-base-tertiary: var(--ro-bg);
-  --bg-surface-raised: var(--ro-bg2);
-  --bg-surface-overlay: var(--ro-bg2);
-  --text-default: var(--ro-fg);
-  --text-strong: var(--ro-fg);
-  --text-subtle: rgba({{FG_RGB}}, .7);
-  --chat-background-default: var(--ro-bg);
-  --border-subtle: rgba({{FG_RGB}}, .1);
+  --background-base-lowest: var(--ro-bg) !important;
+  --background-base-lower: var(--ro-bg) !important;
+  --background-base-low: var(--ro-bg2) !important;
+  --background-surface-high: var(--ro-bg2) !important;
+  --background-surface-higher: var(--ro-bg2) !important;
+  --background-surface-highest: var(--ro-muted) !important;
+  --bg-base-primary: var(--ro-bg) !important;
+  --bg-base-secondary: var(--ro-bg2) !important;
+  --bg-base-tertiary: var(--ro-bg) !important;
+  --bg-surface-raised: var(--ro-bg2) !important;
+  --bg-surface-overlay: var(--ro-bg2) !important;
+  --text-default: var(--ro-fg) !important;
+  --text-strong: var(--ro-fg) !important;
+  --text-subtle: rgba({{FG_RGBC}}, .7) !important;
+  --chat-background-default: var(--ro-bg) !important;
+  --border-subtle: rgba({{FG_RGBC}}, .1) !important;
+
+  /* more names used by current Discord builds */
+  --text-primary: var(--ro-fg) !important;
+  --text-secondary: rgba({{FG_RGBC}}, .75) !important;
+  --text-tertiary: rgba({{FG_RGBC}}, .6) !important;
+  --text-subtle: rgba({{FG_RGBC}}, .7) !important;
+  --text-brand: var(--ro-accent) !important;
+  --header-muted: rgba({{FG_RGBC}}, .6) !important;
+  --channel-icon: rgba({{FG_RGBC}}, .7) !important;
+  --channel-text-area-placeholder: rgba({{BAR_FG_RGBC}}, .6) !important;
+  --interactive-text-default: rgba({{FG_RGBC}}, .85) !important;
+  --interactive-text-hover: var(--ro-fg) !important;
+  --interactive-text-active: var(--ro-fg) !important;
+  --icon-default: rgba({{FG_RGBC}}, .8) !important;
+  --icon-muted: rgba({{FG_RGBC}}, .55) !important;
+  --icon-strong: var(--ro-fg) !important;
+  --icon-subtle: rgba({{FG_RGBC}}, .7) !important;
+  --brand-560: var(--ro-accent) !important;
+  --brand-600: var(--ro-accent) !important;
+  --brand-experiment-560: var(--ro-accent) !important;
+  --brand-experiment-600: var(--ro-accent) !important;
+  --background-brand: var(--ro-accent) !important;
+  --bg-brand: var(--ro-accent) !important;
+  --control-brand-foreground: var(--ro-accent) !important;
+  --control-brand-foreground-new: var(--ro-accent) !important;
+  --button-filled-brand-background: var(--ro-accent) !important;
+  --button-filled-brand-background-hover: var(--ro-accent2) !important;
+  --button-filled-brand-background-active: var(--ro-accent2) !important;
+  --button-filled-brand-text: var(--ro-outline) !important;
+  --button-filled-brand-text-hover: var(--ro-outline) !important;
+  --background-mod-subtle: rgba({{MUTED_RGBC}}, .4) !important;
+  --background-mod-normal: rgba({{MUTED_RGBC}}, .55) !important;
+  --background-mod-strong: rgba({{MUTED_RGBC}}, .7) !important;
+  --background-message-hover: rgba({{MUTED_RGBC}}, .3) !important;
+  --modal-background: var(--ro-bg2) !important;
+  --modal-footer-background: var(--ro-bg) !important;
+  --input-background: var(--ro-bg) !important;
+  --card-primary-bg: var(--ro-bg2) !important;
+  --custom-theme-background: none !important;
 }
+
+/* Discord's own gradient / Nitro color themes paint the window — flatten them to the Retro background */
+html.custom-theme-background, .custom-theme-background, [class*="bg_"][class*="app"], div[class*="app_"] > [class*="bg_"],
+div[class*="layers_"], div[class*="base_"] { background: var(--ro-bg) !important; background-image: none !important; }
+nav[aria-label*="Servers"], [class*="guilds_"] { background: var(--ro-bg) !important; }
+div[class*="sidebar_"], nav[class*="privateChannels_"], div[class*="privateChannels_"] { background: var(--ro-bg2) !important; }
+main[class*="chatContent_"], div[class*="chat_"], section[class*="container_"][aria-label="Friends"], div[class*="peopleColumn_"],
+div[class*="nowPlayingColumn_"] { background: var(--ro-bg) !important; }
+
+/* DM / channel names and friend rows: always readable */
+[class*="privateChannels_"] [class*="name_"], [class*="privateChannels_"] [class*="overflow_"],
+[class*="channel_"] [class*="name_"], [class*="peopleListItem_"] [class*="username_"],
+[class*="peopleListItem_"] [class*="discriminator_"] { color: rgba({{FG_RGBC}}, .85) !important; }
+[class*="activityText_"], [class*="subtext_"], [class*="activity_"] [class*="text_"],
+[class*="itemCard_"] [class*="subtitle"], [class*="itemCard_"] [class*="details"] { color: rgba({{FG_RGBC}}, .65) !important; }
 
 /* ---------- server rail ---------- */
 nav[aria-label*="Servers"] [class*="wrapper_"] svg foreignObject { border-radius: 50%; }
@@ -79,19 +133,23 @@ nav[aria-label*="Servers"] [class*="wrapper_"]:hover svg foreignObject {
 nav[aria-label*="Servers"] [class*="pill_"] [class*="item_"] { background-color: var(--ro-fg) !important; }
 
 /* ---------- server header: a little stripe corner ---------- */
-[class*="sidebar_"] header[class*="header_"] {
+[class*="sidebar_"] header[class*="header_"], [class*="privateChannels_"] [class*="searchBar_"] {
   background-image: linear-gradient(120deg, transparent 72%,
     var(--ro-s1) 72% 76%, var(--ro-s2) 76% 80%, var(--ro-s3) 80% 84%, var(--ro-s4) 84% 88%, transparent 88%) !important;
   border-bottom: 3px solid var(--ro-outline);
 }
 
 /* ---------- selected channel: cream sticker ---------- */
-[class*="modeSelected_"] [class*="link_"], li[class*="selected_"] [class*="link_"] {
+[class*="modeSelected_"] [class*="link_"], li[class*="selected_"] [class*="link_"],
+[class*="privateChannels_"] [class*="interactiveSelected_"], [class*="privateChannels_"] [class*="selected_"][class*="interactive_"],
+a[aria-current="page"][class*="link_"] {
   background-color: var(--ro-sticker) !important;
   box-shadow: 0 0 0 3px var(--ro-outline);
   border-radius: 10px;
 }
-[class*="modeSelected_"] [class*="link_"] *, li[class*="selected_"] [class*="link_"] * { color: var(--ro-ink) !important; font-weight: 700; }
+[class*="modeSelected_"] [class*="link_"] *, li[class*="selected_"] [class*="link_"] *,
+[class*="privateChannels_"] [class*="interactiveSelected_"] *, [class*="privateChannels_"] [class*="selected_"][class*="interactive_"] *,
+a[aria-current="page"][class*="link_"] * { color: var(--ro-ink) !important; font-weight: 700; }
 
 /* ---------- user panel: cream sticker ---------- */
 section[class*="panels_"] {
@@ -131,12 +189,22 @@ article[class*="embedFull_"], div[class*="embedFull_"] {
   border-radius: 999px !important;
 }
 [class*="reaction_"] [class*="reactionCount_"] { color: var(--ro-ink) !important; }
-[class*="mentioned_"] { background-color: rgba({{ACCENT2_RGB}}, .12) !important; }
+[class*="mentioned_"] { background-color: rgba({{ACCENT2_RGBC}}, .12) !important; }
 [class*="mentioned_"]::before { background-color: var(--ro-accent2) !important; }
 
 /* ---------- member list + popouts ---------- */
 aside[class*="membersWrap_"], div[class*="members_"] { background-color: var(--ro-bg2) !important; }
 [class*="userPopout"], [class*="userProfileOuter_"] { border: 3px solid var(--ro-outline); border-radius: 16px; }
+
+/* friends tabs: the active tab is a mustard pill, Add Friend an orange one */
+[class*="tabBar_"] [class*="item_"][class*="selected_"], [role="tab"][aria-selected="true"] {
+  background-color: var(--ro-pill) !important; color: var(--ro-ink) !important;
+  border: 2.5px solid var(--ro-outline); border-radius: 999px !important;
+}
+[class*="addFriend_"], [class*="tabBar_"] [class*="addFriend"] {
+  background-color: var(--ro-accent) !important; color: var(--ro-outline) !important;
+  border: 2.5px solid var(--ro-outline); border-radius: 999px !important;
+}
 
 /* buttons */
 button[class*="colorBrand_"], [class*="lookFilled_"][class*="colorBrand_"] {
