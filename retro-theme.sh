@@ -18,7 +18,7 @@
 #   retro-theme --fuel test|off|on → low-battery "fuel" alerts and the charger "docked" chime
 #   retro-theme --spotify      → theme the Spotify desktop app with Spicetify (follows theme switches)
 #   retro-theme --restore-spotify / --restore-discord → put those apps back to their own look
-#   (Discord: Vesktop / Vencord pick up the Retro Orbit theme automatically)
+#   retro-theme --discord      → (re)apply the Discord theme for Vencord / Vesktop (done automatically on switches)
 #   retro-theme --animations   → use the Retro Orbit docking window animations
 #   retro-theme --restore-animations → put your previous window animations back
 #
@@ -327,6 +327,7 @@ pick() {
 }
 
 case "${1:-}" in
+  --help|-h) sed -n '3,/^set -uo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
   --list)    for t in $(themes); do printf '%-12s %s\n' "$t" "$(label_of "$t")"; done; exit 0 ;;
   --render)  render_theme_files; echo "Theme files written"; exit 0 ;;
   --reapply) THEME="$(cat "$STATE" 2>/dev/null || echo orbit)" ;;

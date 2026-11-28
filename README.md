@@ -1,6 +1,11 @@
-# Retro Orbit — a space-age theme for JaKooLit's Arch-Hyprland (KoolDots)
+# Retro Orbit — a space-age Hyprland rice
 
-There are six looks, and they plug into the KoolDots theme pickers:
+A complete space-age desktop for Arch Linux: sticker-style top bar, starfield wallpapers with sweeping
+stripes and an MK3 mission badge, matching lock, login, logout and boot screens, notifications, apps,
+cursors, folder icons, sounds, window animations — and six color themes you switch with one click.
+
+It's built on top of **KoolDots** (the JaKooLit / LinuxBeginnings Hyprland desktop). You don't need to
+go anywhere else: the setup command below installs Hyprland and KoolDots for you, then Retro Orbit.
 
 | Theme | Look |
 |---|---|
@@ -11,29 +16,86 @@ There are six looks, and they plug into the KoolDots theme pickers:
 | `aurora` | Pale green sticker bar with a forest outline. Deep green starfield with mint, gold, emerald and forest stripes |
 | `earthrise` | Off-white sticker bar with an ocean-blue outline. Ocean navy starfield with sky, ocean blue, land green and forest stripes |
 
-Each wallpaper has faint topographic contour lines, stripes sweeping in from the left, and an MK3 mission badge. The SVG sources and `generate.py` are in `wallpapers/`.
+---
 
-This is made for the current KoolDots (LinuxBeginnings/Hyprland-Dots, the Lua-config version that keeps everything under `~/.config/hypr/`).
+## Full install guide
 
-## Install
+### Part 1 — Install Arch Linux
 
-Install JaKooLit's Arch-Hyprland first. Then run:
+Install Arch with the guided installer (`archinstall` on the Arch ISO). Pick:
+
+| Setting | Choose |
+|---|---|
+| Bootloader | **GRUB** (needed for the themed boot menu + boot splash; anything else works, just without those) |
+| Profile | **Minimal** (no desktop — Hyprland comes in Part 2) |
+| Audio | **Pipewire** |
+| Network | **NetworkManager** |
+| User | Your own user, with **sudo / superuser** rights |
+| Additional packages | `git curl` |
+
+Reboot into the new system and log in on the text console as your user.
+(Connect to Wi-Fi with `nmtui` if you need to.)
+
+> Already have Arch with KoolDots? Skip straight to Part 2 — the same command installs or updates Retro Orbit.
+
+### Part 2 — Run one command
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash
 ```
 
-To start on a specific theme:
+It runs in three steps and asks before anything optional:
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash -s -- red-planet
-```
+1. **Hyprland + KoolDots** (only if they're missing). It runs the official KoolDots Arch-Hyprland installer
+   and shows you which answers to pick. The important ones:
+   - AUR helper: **yay**
+   - SDDM login screen: **yes** (and its theme — Retro Orbit restyles it)
+   - GTK themes, Bluetooth, Thunar, zsh: **yes**
+   - Nvidia: **only** if the computer has an Nvidia card
+   - **Pre-configured dots: YES** — that *is* KoolDots, Retro Orbit needs it
 
-Run the same command again later to update. It keeps your current theme.
+   This part takes 15–40 minutes.
+2. **Retro Orbit** — asks which theme to start with, installs everything, and applies it.
+3. **Extras** — each one is a yes/no question:
 
-The installer backs up every file it changes to `~/.config/retro-orbit-backup-<date>/`. It also cleans up anything an earlier Retro Orbit version left behind.
+| Extra | What it does | Needs |
+|---|---|---|
+| Login screen | Themes the SDDM login screen; follows every theme switch | your password |
+| Apps | Thunar, settings and other GTK/Qt apps use the theme colors | your password |
+| Boot screens | Themed GRUB menu + animated Plymouth boot splash; follows theme switches | GRUB, your password |
+| Drifting stars | Slowly moving stars behind the stripes, only while charging | installs `mpvpaper` (AUR) |
+| Spotify | Installs Spotify + Spicetify with the Retro Orbit look | open Spotify once, then `retro-theme --spotify` |
 
-## Using it with the KoolDots pickers
+Start on a particular theme: `… | bash -s -- nebula`. Accept every extra without questions: `… | bash -s -- --yes`.
+
+### Part 3 — Reboot
+
+Reboot, log in on the themed login screen, and you're in. Click **◐** at the right end of the top bar to
+switch themes — the bar, wallpaper, terminal, menus, lock/login/boot screens, apps, Spotify and Discord all change together.
+
+### Updating
+
+Run the Part 2 command again. It updates Retro Orbit, keeps your theme, and only asks about extras you
+haven't set up yet. KoolDots updates itself separately (`cd ~/Arch-Hyprland && ./install.sh`, or its own updater).
+
+### Everyday commands
+
+| Command | Does |
+|---|---|
+| `retro-theme` / the ◐ button | Pick a theme from a menu |
+| `retro-theme aurora` | Switch straight to a theme |
+| `retro-theme --list` | List themes |
+| `retro-theme --live on` / `off` | Drifting stars on/off (only plays on the charger) |
+| `retro-theme --fuel test` | Hear the low-battery and docking alerts |
+| `retro-theme --discord` | (Re)apply the Discord theme (Vencord / Vesktop) |
+| `retro-theme --spotify` | Theme Spotify (after installing Spicetify) |
+| `retro-theme --help` | Every option, including all the `--restore-…` undo commands |
+
+---
+
+## Reference
+
+### Using it with the KoolDots pickers
 
 Each theme's parts show up in the normal KoolDots menus, so you can mix and match:
 
@@ -54,17 +116,17 @@ The `TOP-Retro-Orbit` layout is one solid pill-shaped "sticker" bar with a thick
 
 It adds a ◐ button at the far right.
 
-## Logout screen (wlogout)
+### Logout screen (wlogout)
 
 Each Retro wlogout theme shows the matching wallpaper, dimmed, with six round sticker buttons: Lock, Reboot, Shutdown, Logout, Suspend and Hibernate. The hovered or selected button fills with the theme's accent color. The keyboard shortcuts (L, R, S, E, U, H) work as usual. To rebuild the button images after editing colors, run `python3 wlogout/generate.py` in the repo.
 
-## Lock screen (hyprlock)
+### Lock screen (hyprlock)
 
 The lock screen follows the active Retro theme. It shows the current wallpaper, lightly blurred, with a large cream clock and the date and username below it. The password field is a sticker pill: it turns the theme's mustard while checking and red on a wrong password, and caps lock gets its own color. Battery and uptime sit in a pill in the bottom-right corner.
 
 Your original KoolDots lock screen is saved the first time. Run `retro-theme --restore-lock` to put it back. It stays until your next Retro theme switch.
 
-## Login screen (SDDM)
+### Login screen (SDDM)
 
 The login screen is optional, because SDDM's theme lives in a system folder and changing it needs your password. To turn it on once:
 
@@ -76,7 +138,7 @@ It updates JaKooLit's `simple_sddm_2` theme settings to match: the current Retro
 
 `--login` asks for your password once. It moves the login screen's settings and background into `/var/lib/retro-orbit/sddm` (owned by you, readable by the login screen) and links them from the theme folder. After that, every theme switch updates the login screen automatically, with no password. Run `retro-theme --restore-login` to put the original back.
 
-## Boot screens (GRUB + Plymouth)
+### Boot screens (GRUB + Plymouth)
 
 This is optional and needs your password, because it changes boot settings:
 
@@ -96,7 +158,7 @@ What `--boot` changes (made for GRUB + mkinitcpio unified kernel images):
 
 `--boot` also sets up a small system service (`retro-orbit-boot.path`). When you switch themes, `retro-theme` writes just the theme's name to `/var/lib/retro-orbit/boot-request`. The service checks that name against its own root-owned copy of the themes in `/usr/local/share/retro-orbit`, then updates the GRUB menu and rebuilds the boot splash in the background, which takes about a minute. No password is stored and no sudo rule is added; the service only ever accepts a known theme name. After updating Retro Orbit, run `retro-theme --boot` once so the service gets the new artwork. `retro-theme --restore-boot` puts everything back.
 
-## Notifications and apps
+### Notifications and apps
 
 - **Notifications (swaync):** Notifications are sticker cards with a thick outline, a pill close button and pill action buttons. The notification center panel is framed like the bar, with pill quick-buttons, a pill "Clear" button and sticker media and slider cards. This follows every theme switch automatically.
 - **GTK and Qt apps:** Run this once (it asks for your password):
@@ -111,7 +173,7 @@ What `--boot` changes (made for GRUB + mkinitcpio unified kernel images):
 - **Sounds:** Retro "mission control" beeps for volume changes, screenshots, errors and notifications, plus a short launch chime at login. KoolDots' sound script picks them up from `~/.config/hypr/sounds/`. Notifications beep through a swaync hook, which stays quiet for Do Not Disturb and for KoolDots' own volume and brightness pop-ups.
 - **Undo:** `retro-theme --restore-apps` puts back the original notification style, GTK files, Qt settings, GTK theme, cursor, icons and sounds.
 
-## Switching everything at once
+### Switching everything at once
 
 To change the bar, Rofi, Kitty, wallpaper, logout screen, window borders and notification colors in one go, use either of these:
 
@@ -122,25 +184,25 @@ When you switch everything at once, the palette also goes to wallust as a color 
 
 **Note:** Picking a wallpaper with SUPER+W, or a global theme with SUPER+T, re-runs wallust and recolors the borders to match that choice instead. Run `retro-theme --reapply` to bring the retro colors back.
 
-## Making your own theme
+### Making your own theme
 
 1. Copy a palette: `cp ~/.config/retro-orbit/themes/orbit.palette ~/.config/retro-orbit/themes/mine.palette`
 2. Edit the colors, and set `FILE="Retro-Mine"`.
 3. Add a 1920×1080 `mine.png` to `~/.config/retro-orbit/wallpapers/`.
 4. Run `retro-theme mine`. It also appears in all the KoolDots pickers.
 
-## Fixes the installer applies to KoolDots
+### Fixes the installer applies to KoolDots
 
 - **Border colors at login and after sleep:** KoolDots recolors the window borders from the wallpaper at every login and every wake from sleep (hypridle re-runs its wallpaper restore). The installer adds `retro-theme.sh --startup` right after both. That's one line in `UserConfigs/user_startup.lua`, and it's chained after `WallpaperDaemon.sh` in `hypridle.conf`. The theme also writes the Retro palette into `wallust/wallust-hyprland.conf`, so Hyprland config reloads keep the right border colors.
 - **Wallpaper effects menu (SUPER+SHIFT+W):** Its search bar shows a wallpaper preview, which clashes with the Retro pill search bar. While a Retro Rofi theme is active, that preview is turned off (original saved in `~/.config/retro-orbit/`).
 - **Waking from sleep:** Opening the lid turns the built-in screen back on with scale "auto", which can zoom everything and make things overlap. The installer pins `eDP-1` to scale 1 in `UserConfigs/monitors.lua`. It skips this if you already set a scale for the built-in screen there.
 
-## Undo
+### Undo
 
 - **Switch back:** Pick any other layout, style, Rofi or Kitty theme in the KoolDots menus. Everything from KoolDots is still there.
 - **Restore everything:** Copy the files back from `~/.config/retro-orbit-backup-<date>/`.
 
-## Drifting stars and docking animations
+### Drifting stars and docking animations
 
 - **Drifting stars** (optional, off by default): the stars slowly drift behind the stripes.
   Turn it on from the ◐ menu (*Drifting stars*) or with `retro-theme --live on`.
@@ -151,16 +213,38 @@ When you switch everything at once, the palette also goes to wallust as a color 
   It's also listed in the KoolDots Animations menu as *Retro Orbit - Docking*.
   Undo with `retro-theme --restore-animations`.
 
-## Fuel alerts
+### Fuel alerts
 
 Low-battery warnings with mission-control sounds: **Fuel low** at 20%, **Fuel critical** at 10%
 (stays on screen until dismissed), and a **Docked** chime when you plug in the charger.
 Hear them all with `retro-theme --fuel test`. Turn them off/on with `retro-theme --fuel off` / `--fuel on`.
 
-## Spotify and Discord
+### Spotify and Discord
 
 - **Discord** (Vesktop or Vencord): the *Retro Orbit* theme is installed and switched on automatically, and follows
   every theme switch. If Discord was open during setup, turn it on once in Settings → Themes.
   Undo: `retro-theme --restore-discord` (bring it back: `retro-theme --discord`).
 - **Spotify** (desktop app, via Spicetify): `curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh`, open Spotify once, then run `retro-theme --spotify`.
   Theme switches recolor Spotify without restarting it. Undo: `retro-theme --restore-spotify`.
+
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `retro-theme: command not found` | Open a new terminal (the installer adds `~/.local/bin` to your PATH). |
+| Window borders change color after sleep or login | Run `retro-theme --reapply`; updating with the Part 2 command installs the hooks that keep them. |
+| Screen is zoomed / things overlap after opening the lid | Fixed by the installer (it pins the built-in screen to scale 1); re-run the Part 2 command. |
+| Boot splash doesn't show | Run `retro-theme --boot` again. Make sure only one `arch-linux*.efi` is in `/boot/EFI/Linux`. |
+| Drifting stars don't move | They only play on the charger. Check with `retro-theme --live status`; the first loop takes a minute or two to build. Needs `mpvpaper` (`yay -S mpvpaper`). |
+| `spicetify-cli` fails to build from the AUR | Use Spicetify's own installer: `curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh \| sh`, then `retro-theme --spotify`. |
+| Discord isn't themed | Needs Vencord or Vesktop. Quit Discord fully, run `retro-theme --discord`, reopen, and check Settings → Themes → **Retro Orbit** is on. |
+| Discord text is hard to read / colors look wrong | Set Discord Settings → Appearance to plain **Dark** (not a Nitro color theme), then `retro-theme --discord` and Ctrl+R in Discord. |
+| Something else looks off | Run `retro-theme --reapply`. Every file the installer changed is backed up in `~/.config/retro-orbit-backup-<date>/`. |
+
+## Credits
+
+- Desktop base: [KoolDots / Hyprland-Dots](https://github.com/LinuxBeginnings/Hyprland-Dots) and the
+  [Arch-Hyprland installer](https://github.com/LinuxBeginnings/Arch-Hyprland) by JaKooLit and LinuxBeginnings (GPL-3.0).
+  The setup command downloads and runs their installer; Retro Orbit only adds files on top and backs up anything it changes.
+- Tested with KoolDots (Lua config, November 2026) on Hyprland 0.57.

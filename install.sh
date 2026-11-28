@@ -26,7 +26,8 @@ backup() {
 
 if [ ! -d "$HYPR/waybar/configs" ] || [ ! -d "$HYPR/rofi" ]; then
   warn "KoolDots not found (expected ~/.config/hypr/waybar/configs and ~/.config/hypr/rofi)."
-  warn "Install JaKooLit's Arch-Hyprland first, then run this again."
+  warn "Run the full setup instead — it installs Hyprland + KoolDots first:"
+  warn "  curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash"
   exit 1
 fi
 
@@ -190,6 +191,7 @@ say "  Lock screen: follows the active Retro theme (original saved; retro-theme 
 "$RETRO_DIR/retro-theme.sh" "$THEME"
 
 say "Done. Liftoff."
+if [ -z "${RETRO_FROM_SETUP:-}" ]; then
 if [ ! -f "$RETRO_DIR/.login-enabled" ]; then
   say "Optional: theme the login screen too (asks for your password):"
   say "  ~/.config/retro-orbit/retro-theme.sh --login"
@@ -210,5 +212,6 @@ fi
 say "Discord: Vesktop / Vencord get the Retro Orbit theme automatically (Settings → Themes)"
 say "Optional: slowly drifting stars behind the stripes (plays only on the charger):"
 say "  ◐ menu → Drifting stars, or: retro-theme --live on"
+fi
 say "Switch everything at once: the ◐ button at the right end of the bar, or: retro-theme red-planet"
 say "(open a new terminal first so the retro-theme command is found)"
