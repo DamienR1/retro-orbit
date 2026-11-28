@@ -94,7 +94,7 @@ What `--boot` changes (made for GRUB + mkinitcpio unified kernel images):
 - Before anything changes, it backs up every file it touches to `/var/backups/retro-orbit-boot/`. It also keeps a copy of your current kernel image in `/boot/retro-orbit-backup/`, outside the folder GRUB scans for boot entries.
 - If the kernel image rebuild fails, it puts your original settings back and rebuilds again.
 
-After that, theme switches update the GRUB menu automatically if sudo remembers your password. The Plymouth splash lives inside the kernel image, so run `retro-theme --boot` again to switch it. `retro-theme --restore-boot` puts everything back.
+`--boot` also sets up a small system service (`retro-orbit-boot.path`). When you switch themes, `retro-theme` writes just the theme's name to `/var/lib/retro-orbit/boot-request`. The service checks that name against its own root-owned copy of the themes in `/usr/local/share/retro-orbit`, then updates the GRUB menu and rebuilds the boot splash in the background, which takes about a minute. No password is stored and no sudo rule is added; the service only ever accepts a known theme name. After updating Retro Orbit, run `retro-theme --boot` once so the service gets the new artwork. `retro-theme --restore-boot` puts everything back.
 
 ## Switching everything at once
 

@@ -167,7 +167,8 @@ case "${1:-}" in
     render_theme_files
     render grub-theme.txt "$RETRO_DIR/grub-theme.txt"
     echo "Theming the boot screens (GRUB + Plymouth) — this needs your password and takes a minute."
-    if sudo bash "$RETRO_DIR/boot-apply.sh" apply "$RETRO_DIR" "$FILE" "$RETRO_DIR/grub-theme.txt"; then
+    if sudo bash "$RETRO_DIR/boot-apply.sh" apply "$RETRO_DIR" "$FILE" "$RETRO_DIR/grub-theme.txt" \
+       && sudo bash "$RETRO_DIR/boot-apply.sh" install-sync "$RETRO_DIR" "$(id -un)" "$THEME"; then
       touch "$RETRO_DIR/.boot-enabled"
     else
       exit 1
@@ -296,14 +297,15 @@ fi
 # Open Kitty windows pick up the new colors
 for pid in $(pidof kitty 2>/dev/null); do kill -SIGUSR1 "$pid" 2>/dev/null || true; done
 
-# Boot menu (GRUB): follow the theme once you've opted in with --boot (artwork only, no rebuild).
-# The Plymouth splash is built into the kernel image, so it only changes with --boot.
+# Boot screens (GRUB + Plymouth): once --boot has set up the watcher service, writing the
+# theme name here is all it takes — the root service validates it and rebuilds in the background.
+BOOT_NOTE=""
 if [ -f "$RETRO_DIR/.boot-enabled" ]; then
-  render grub-theme.txt "$RETRO_DIR/grub-theme.txt"
-  if sudo -n bash "$RETRO_DIR/boot-apply.sh" apply "$RETRO_DIR" "$FILE" "$RETRO_DIR/grub-theme.txt" grub-only >/dev/null 2>&1; then
-    BOOT_NOTE=" Run 'retro-theme --boot' to update the boot splash too."
+  if [ -w /var/lib/retro-orbit/boot-request ] && [ -f /etc/systemd/system/retro-orbit-boot.path ]; then
+    printf '%s\n' "$THEME" > /var/lib/retro-orbit/boot-request
+    BOOT_NOTE=" Boot screens are updating in the background (about a minute)."
   else
-    BOOT_NOTE=" Run 'retro-theme --boot' to update the boot screens too."
+    BOOT_NOTE=" Run 'retro-theme --boot' once more to make the boot screens switch automatically."
   fi
 fi
 

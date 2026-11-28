@@ -1,0 +1,9 @@
+[Unit]
+Description=Retro Orbit: watch for theme switches (boot screens)
+
+[Path]
+PathChanged=/var/lib/retro-orbit/boot-request
+Unit=retro-orbit-boot.service
+
+[Install]
+WantedBy=multi-user.target

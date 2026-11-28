@@ -3,6 +3,7 @@
 #
 #   boot-apply.sh apply   <retro_dir> <File> <grub-theme.txt> [grub-only]
 #   boot-apply.sh restore <retro_dir>
+#   boot-apply.sh install-sync <retro_dir> <user> <theme>   (auto-update on theme switches)
 #
 # Made for: GRUB + mkinitcpio unified kernel images (systemd-stub), kernel options in
 # /etc/kernel/cmdline. Every file it changes is backed up once to /var/backups/retro-orbit-boot/.
@@ -136,9 +137,42 @@ apply_plymouth() {
   fi
 }
 
+SHARE=/usr/local/share/retro-orbit
+LIBDIR=/usr/local/lib/retro-orbit
+UNITS=/etc/systemd/system
+
+install_sync() {  # root-owned copies + a path watcher, so theme switches update the boot screens
+  local retro="$1" user="$2" theme="$3"
+  id "$user" >/dev/null 2>&1 || die "Unknown user: $user"
+  rm -rf "$SHARE"; mkdir -p "$SHARE/templates" "$LIBDIR"
+  cp -r "$retro/themes" "$retro/boot" "$SHARE/"
+  cp -f "$retro/templates/grub-theme.txt" "$SHARE/templates/"
+  cp -f "$retro/boot-apply.sh" "$SHARE/boot-apply.sh"
+  install -m 755 "$retro/boot-sync.sh" "$LIBDIR/boot-sync.sh"
+  chown -R root:root "$SHARE" "$LIBDIR"; chmod -R go-w "$SHARE" "$LIBDIR"
+  install -m 644 "$retro/systemd/retro-orbit-boot.path" "$UNITS/retro-orbit-boot.path"
+  install -m 644 "$retro/systemd/retro-orbit-boot.service" "$UNITS/retro-orbit-boot.service"
+  # the one file you write: just the theme name
+  mkdir -p /var/lib/retro-orbit /var/lib/retro-orbit-boot
+  chown "$user": /var/lib/retro-orbit; chmod 755 /var/lib/retro-orbit
+  echo "$theme" > /var/lib/retro-orbit-boot/current
+  echo "$theme" > /var/lib/retro-orbit/boot-request; chown "$user": /var/lib/retro-orbit/boot-request
+  systemctl daemon-reload
+  systemctl enable --now retro-orbit-boot.path
+  say "Boot screens will now follow your theme switches automatically"
+}
+
+remove_sync() {
+  systemctl disable --now retro-orbit-boot.path >/dev/null 2>&1 || true
+  rm -f "$UNITS/retro-orbit-boot.path" "$UNITS/retro-orbit-boot.service"
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  rm -rf "$SHARE" "$LIBDIR" /var/lib/retro-orbit-boot /var/lib/retro-orbit/boot-request
+}
+
 restore() {
   local retro="$1"
   [ -d "$BK" ] || die "No Retro Orbit boot backup found"
+  remove_sync
   for f in "$GRUB_DEF" "$MKCONF" "$CMDLINE"; do
     [ -e "$BK$f" ] && cp -a "$BK$f" "$f" && say "Restored $f"
   done
@@ -161,5 +195,6 @@ case "${1:-}" in
     say "Boot screens set to $file. You'll see them at the next reboot."
     ;;
   restore) restore "$2" ;;
+  install-sync) install_sync "$2" "$3" "$4" ;;
   *) die "usage: boot-apply.sh apply|restore ..." ;;
 esac

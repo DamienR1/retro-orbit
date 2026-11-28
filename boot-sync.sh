@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Retro Orbit — boot screen sync (runs as root from retro-orbit-boot.service).
+#
+# Triggered when you switch themes: reads the theme *name* you picked from
+# /var/lib/retro-orbit/boot-request, checks it against the root-owned copy of the themes in
+# /usr/local/share/retro-orbit, and applies that theme to the GRUB menu and Plymouth splash.
+# Nothing you can write is ever run — only a theme name is read, and only a known one is used.
+set -uo pipefail
+
+SHARE=/usr/local/share/retro-orbit
+REQ=/var/lib/retro-orbit/boot-request
+STATE=/var/lib/retro-orbit-boot
+mkdir -p "$STATE"; chmod 755 "$STATE"
+
+render() {  # render <template> <out>, using the palette variables already loaded
+  local tpl="$1" out="$2" script="" k
+  for k in $(grep -o '{{[A-Z_0-9]*}}' "$tpl" | tr -d '{}' | sort -u); do
+    script+="s|{{${k}}}|${!k:-}|g;"
+  done
+  sed "$script" "$tpl" > "$out"
+}
+
+# loop so a theme picked while a rebuild is running still gets applied
+for _ in 1 2 3 4 5; do
+  want="$(head -n1 "$REQ" 2>/dev/null | tr -cd 'a-z-')"
+  [ -n "$want" ] && [ -f "$SHARE/themes/$want.palette" ] || exit 0
+  [ "$want" = "$(cat "$STATE/current" 2>/dev/null)" ] && exit 0
+
+  echo "Applying boot screens for: $want"
+  if (
+       set -a
+       # shellcheck source=/dev/null
+       . "$SHARE/themes/$want.palette"
+       set +a
+       render "$SHARE/templates/grub-theme.txt" "$STATE/grub-theme.txt"
+       bash "$SHARE/boot-apply.sh" apply "$SHARE" "$FILE" "$STATE/grub-theme.txt"
+     ); then
+    echo "$want" > "$STATE/current"
+  else
+    echo "Boot screen update failed for $want (see: journalctl -u retro-orbit-boot)" >&2
+    exit 1
+  fi
+done
+exit 0
