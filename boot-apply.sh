@@ -159,6 +159,7 @@ install_sync() {  # root-owned copies + a path watcher, so theme switches update
   echo "$theme" > /var/lib/retro-orbit/boot-request; chown "$user": /var/lib/retro-orbit/boot-request
   systemctl daemon-reload
   systemctl enable --now retro-orbit-boot.path
+  systemctl enable retro-orbit-boot.service   # also catches up at startup
   say "Boot screens will now follow your theme switches automatically"
 }
 
@@ -183,6 +184,14 @@ restore() {
 }
 
 [ "$(id -u)" -eq 0 ] || die "Run through: retro-theme --boot"
+
+# Only one boot-screen change at a time (a second one waits instead of interrupting a rebuild).
+mkdir -p /run/lock
+exec 9>/run/lock/retro-orbit-boot.lock
+if ! flock -n 9; then
+  say "Another boot-screen update is running — waiting for it to finish"
+  flock 9
+fi
 case "${1:-}" in
   apply)
     retro="$2"; file="$3"; theme_txt="$4"; mode="${5:-}"

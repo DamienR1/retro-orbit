@@ -26,7 +26,7 @@ for _ in 1 2 3 4 5; do
   [ -n "$want" ] && [ -f "$SHARE/themes/$want.palette" ] || exit 0
   [ "$want" = "$(cat "$STATE/current" 2>/dev/null)" ] && exit 0
 
-  echo "Applying boot screens for: $want"
+  echo "Applying boot screens for: $want (was: $(cat "$STATE/current" 2>/dev/null || echo none))"
   if (
        set -a
        # shellcheck source=/dev/null

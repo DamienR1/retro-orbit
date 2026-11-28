@@ -1,8 +1,13 @@
 [Unit]
 Description=Retro Orbit: update the GRUB menu and boot splash to the selected theme
+After=local-fs.target
 
 [Service]
 Type=oneshot
 ExecStart=/usr/local/lib/retro-orbit/boot-sync.sh
 Nice=10
 IOSchedulingClass=idle
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=multi-user.target

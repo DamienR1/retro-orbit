@@ -169,6 +169,7 @@ case "${1:-}" in
     echo "Theming the boot screens (GRUB + Plymouth) — this needs your password and takes a minute."
     if sudo bash "$RETRO_DIR/boot-apply.sh" apply "$RETRO_DIR" "$FILE" "$RETRO_DIR/grub-theme.txt" \
        && sudo bash "$RETRO_DIR/boot-apply.sh" install-sync "$RETRO_DIR" "$(id -un)" "$THEME"; then
+      sudo systemctl start --no-block retro-orbit-boot.service 2>/dev/null || true
       touch "$RETRO_DIR/.boot-enabled"
     else
       exit 1
