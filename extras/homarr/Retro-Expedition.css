@@ -42,18 +42,12 @@
   --mantine-color-default-border: var(--ro-outline);
 }
 
-/* ---------- background: navy with the wallpaper stripes sweeping up from the bottom-left ---------- */
+/* ---------- background ----------
+   Set the image in Homarr (Board → Settings → Background) to the matching homarr-<theme>.png.
+   Only the color is set here, so the image always shows through.                                */
 body {
   overflow-x: hidden;
   background-color: var(--ro-bg) !important;
-  background-image:
-    radial-gradient(circle at 80% 20%, rgba(238,125,43, 0.10), transparent 40%),
-    linear-gradient(345deg,
-      transparent 0 30%,
-      var(--ro-s4) 30% 33.5%, var(--ro-s3) 33.5% 37%,
-      var(--ro-s2) 37% 40.5%, var(--ro-s1) 40.5% 44%,
-      transparent 44%) !important;
-  background-attachment: fixed !important;
   color: var(--ro-fg);
 }
 
