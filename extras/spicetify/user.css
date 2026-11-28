@@ -129,91 +129,134 @@ li[aria-selected="true"] > div[role="group"] [data-encore-id="text"]:first-child
   background-color: color-mix(in srgb, var(--spice-misc) 60%, transparent) !important; border-radius: 10px;
 }
 
-/* ---------------- right panel: lyrics card sticker ---------------- */
-.Root__right-sidebar [style*="background-color"]:not(img), .main-nowPlayingView-section {
-  background-color: transparent !important; background-image: none !important;
+/* ---------------- section titles: a little stripe underline ---------------- */
+.main-shelf-title, .main-shelf-header h2 { position: relative; padding-bottom: 8px; }
+.main-shelf-title::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 120px; height: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--spice-stripe1) 0 25%, var(--spice-stripe2) 25% 50%,
+                                     var(--spice-stripe3) 50% 75%, var(--spice-stripe4) 75% 100%);
 }
-.Root__right-sidebar [style*="--lyrics-color"], .main-nowPlayingView-lyricsCard {
+
+/* cards: outlined, flat */
+.main-card-card {
+  background-color: color-mix(in srgb, var(--spice-misc) 55%, transparent) !important;
+  outline: 2.5px solid var(--spice-outline);
+  border-radius: 14px !important;
+}
+.main-card-card:hover { background-color: var(--spice-misc) !important; }
+.main-cardImage-image, .main-card-imageContainer img { border-radius: 10px !important; }
+
+/* selected filter chip: Spotify paints an inner layer too, so color both */
+[data-encore-id="chip"][aria-checked="true"] > *, [data-encore-id="chip"][aria-selected="true"] > *,
+[data-encore-id="chip"][aria-pressed="true"] > * {
+  background-color: var(--spice-pill) !important;
+  color: var(--spice-pill-text) !important;
+}
+
+/* ---------------- right panel (Now Playing): every section is an outlined sticker card ---------------- */
+.main-nowPlayingView-coverArtVisualEnhancement, .main-nowPlayingView-canvasVisualEnhancement,
+.main-nowPlayingView-lyricsGradient { background: none !important; background-image: none !important; }
+.main-nowPlayingView-section, .main-nowPlayingView-lyricsContent, .main-nowPlayingView-aboutArtist,
+.main-nowPlayingView-credits, .main-nowPlayingView-queue {
   background-color: var(--spice-misc) !important;
+  background-image: none !important;
   border: var(--ro-line) !important;
   border-radius: 14px !important;
+}
+.Root__right-sidebar *, .main-nowPlayingView-container * {
+  --lyrics-color-background: var(--spice-misc) !important;
   --lyrics-color-text: var(--spice-text) !important;
   --lyrics-color-active: var(--spice-text) !important;
   --lyrics-color-inactive: color-mix(in srgb, var(--spice-text) 50%, transparent) !important;
-  --lyrics-color-background: var(--spice-misc) !important;
+}
+.main-nowPlayingView-coverArt, .main-nowPlayingView-coverArtSquare img {
+  border: 4px solid var(--spice-outline) !important; border-radius: 14px !important;
 }
 
 /* ================= bottom player bar: the cream sticker, like the top bar ================= */
-.Root__now-playing-bar, [data-testid="now-playing-bar"] {
+.Root__now-playing-bar, .main-nowPlayingBar-nowPlayingBar {
   background-color: var(--spice-sticker) !important;
   border: 4px solid var(--spice-outline) !important;
   border-radius: 24px !important;
-  margin: 8px !important;
 }
-.Root__now-playing-bar footer, .Root__now-playing-bar > div { background: transparent !important; }
+.Root__now-playing-bar { margin: 8px !important; }
+.Root__now-playing-bar .main-nowPlayingBar-nowPlayingBar { border: 0 !important; margin: 0 !important; }
+.main-nowPlayingBar-container, .main-nowPlayingBar-left, .main-nowPlayingBar-center, .main-nowPlayingBar-right,
+.Root__now-playing-bar footer { background: transparent !important; }
+
 /* Spotify colors this area through its own variables — point them all at the sticker ink */
-.Root__now-playing-bar, .Root__now-playing-bar *, [data-testid="now-playing-bar"], [data-testid="now-playing-bar"] * {
+.Root__now-playing-bar, .Root__now-playing-bar * {
   --text-base: var(--spice-sticker-text) !important;
   --text-subdued: var(--ro-ink-72) !important;
   --text-bright-accent: var(--spice-sticker-text) !important;
-  --text-positive: var(--spice-sticker-text) !important;
-  --text-announcement: var(--spice-sticker-text) !important;
   --essential-base: var(--spice-sticker-text) !important;
   --essential-subdued: var(--ro-ink-55) !important;
-  --essential-bright-accent: var(--spice-accent) !important;
   --spice-text: var(--spice-sticker-text) !important;
   --spice-subtext: var(--ro-ink-72) !important;
-  --background-base: transparent !important;
 }
-.Root__now-playing-bar [data-testid="context-item-info-title"], .Root__now-playing-bar [data-testid="context-item-info-title"] *,
-.Root__now-playing-bar [data-testid="context-item-link"], .Root__now-playing-bar .main-trackInfo-name * {
-  color: var(--spice-sticker-text) !important; font-weight: 800 !important;
-}
-.Root__now-playing-bar [data-testid="context-item-info-subtitles"] *, .Root__now-playing-bar [data-testid="context-item-info-artist"],
-.Root__now-playing-bar .main-trackInfo-artists * { color: var(--ro-ink-72) !important; }
-.Root__now-playing-bar [data-testid="playback-position"], .Root__now-playing-bar [data-testid="playback-duration"] {
-  color: var(--spice-sticker-text) !important; font-weight: 700 !important;
-}
-.Root__now-playing-bar img, .main-nowPlayingWidget-coverArt img {
+.main-trackInfo-name, .main-trackInfo-name * { color: var(--spice-sticker-text) !important; font-weight: 800 !important; }
+.main-trackInfo-artists, .main-trackInfo-artists * { color: var(--ro-ink-72) !important; }
+.playback-bar__progress-time-elapsed, .main-playbackBarRemainingTime-container,
+.main-playbackBarRemainingTime-container * { color: var(--spice-sticker-text) !important; font-weight: 700 !important; }
+.main-nowPlayingWidget-coverArt img, .main-nowPlayingWidget-coverArtContainer img {
   border: 2.5px solid var(--spice-outline) !important; border-radius: 10px !important;
 }
-.Root__now-playing-bar button, .Root__now-playing-bar button svg { color: var(--spice-sticker-text) !important; }
-.Root__now-playing-bar button[aria-checked="true"] svg { color: var(--spice-accent) !important; }
-/* "liked" check mark: accent circle with an on-accent tick */
-.Root__now-playing-bar button[aria-checked="true"][data-testid="add-button"] svg,
-.Root__now-playing-bar [data-testid="add-button"][aria-checked="true"] svg { color: var(--spice-accent) !important; }
+.player-controls__buttons button svg, .main-nowPlayingBar-right button svg,
+.volume-bar__icon-button svg { color: var(--spice-sticker-text) !important; fill: var(--spice-sticker-text) !important; }
+.player-controls__buttons button[aria-checked="true"] svg { color: var(--spice-accent) !important; fill: var(--spice-accent) !important; }
 
-/* play / pause: one accent pill, icon in the on-accent color, no inner circle */
-[data-testid="control-button-playpause"] {
+/* play / pause: one accent pill, icon in the on-accent color */
+.main-playPauseButton-button, [data-testid="control-button-playpause"] {
   background-color: var(--spice-accent) !important;
   border: 3.5px solid var(--spice-outline) !important;
   border-radius: 999px !important;
   width: 60px !important; min-width: 60px !important; height: 38px !important;
 }
-[data-testid="control-button-playpause"] > span, [data-testid="control-button-playpause"] > div,
-[data-testid="control-button-playpause"] [class*="ButtonInner"] {
+.main-playPauseButton-button > *, [data-testid="control-button-playpause"] > * {
   background: transparent !important; border: 0 !important; box-shadow: none !important;
 }
-[data-testid="control-button-playpause"] svg { color: var(--spice-on-accent) !important; fill: var(--spice-on-accent) !important; }
+.main-playPauseButton-button svg, [data-testid="control-button-playpause"] svg {
+  color: var(--spice-on-accent) !important; fill: var(--spice-on-accent) !important;
+}
 
-/* progress (accent) and volume (second accent) bars: outlined tracks */
-.Root__now-playing-bar [data-testid="playback-progressbar"], .Root__now-playing-bar .playback-progressbar,
-.Root__now-playing-bar [data-testid="progress-bar"] {
+/* ---------------- progress + volume: always visible, thick, outlined ----------------
+   Spotify only shows a thin bar (and the knob) on hover — make the track, fill and knob always show. */
+.playback-bar .x-progressBar-progressBar, .volume-bar .x-progressBar-progressBar,
+.playback-progressbar, .volume-bar__slider-container { min-height: 18px !important; }
+.playback-bar .x-progressBar-progressBarBg, .volume-bar .x-progressBar-progressBarBg,
+.playback-bar .x-progressBar-background, .volume-bar .x-progressBar-background {
+  height: 10px !important;
+  border-radius: 999px !important;
+  background-color: var(--ro-ink-22) !important;
+  outline: 2.5px solid var(--spice-outline) !important;
+  overflow: hidden !important;
+}
+.playback-bar .x-progressBar-sliderArea, .playback-bar .x-progressBar-fillColor,
+.playback-bar .x-progressBar-foreground, .playback-bar .x-progressBar-progressFillColor {
+  background-color: var(--spice-accent) !important;
+  border-radius: 999px !important;
+  height: 10px !important;
+}
+.volume-bar .x-progressBar-sliderArea, .volume-bar .x-progressBar-fillColor,
+.volume-bar .x-progressBar-foreground, .volume-bar .x-progressBar-progressFillColor {
+  background-color: var(--spice-accent2) !important;
+  border-radius: 999px !important;
+  height: 10px !important;
+}
+.playback-bar *, .volume-bar * {
   --fg-color: var(--spice-accent) !important;
   --is-active-fg-color: var(--spice-accent) !important;
   --bg-color: var(--ro-ink-22) !important;
 }
-.Root__now-playing-bar [data-testid="volume-bar"], .Root__now-playing-bar .volume-bar {
-  --fg-color: var(--spice-accent2) !important;
-  --is-active-fg-color: var(--spice-accent2) !important;
-  --bg-color: var(--ro-ink-22) !important;
-}
-.Root__now-playing-bar [data-testid="progress-bar-background"], .Root__now-playing-bar .x-progressBar-progressBarBg {
-  outline: 2.5px solid var(--spice-outline) !important;
-  border-radius: 999px !important;
-  height: 8px !important;
-}
-.Root__now-playing-bar [data-testid="progress-bar-slider"], .Root__now-playing-bar .x-progressBar-sliderArea div {
+.volume-bar * { --fg-color: var(--spice-accent2) !important; --is-active-fg-color: var(--spice-accent2) !important; }
+/* the knob: always shown, cream with an outline */
+.playback-bar .x-progressBar-handle, .volume-bar .x-progressBar-handle {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  width: 16px !important; height: 16px !important;
   background-color: var(--spice-sticker) !important;
   border: 3px solid var(--spice-outline) !important;
+  border-radius: 50% !important;
+  box-shadow: none !important;
 }
