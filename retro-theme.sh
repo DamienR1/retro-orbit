@@ -237,6 +237,23 @@ write_spicetify_theme() {  # all six color schemes in one color.ini + the shared
     cat "$RETRO_DIR/.spice-$t.ini" >> "$SPICE_THEME_DIR/color.ini"; rm -f "$RETRO_DIR/.spice-$t.ini"
   done
   cp -f "$RETRO_DIR/extras/spicetify/user.css" "$SPICE_THEME_DIR/user.css"
+  cp -f "$RETRO_DIR/extras/spicetify/theme.js" "$SPICE_THEME_DIR/theme.js"
+}
+
+spotify_xpui() {  # where Spotify (patched by Spicetify) loads its interface from
+  local p c
+  p="$(spicetify path spotify 2>/dev/null | tail -n1)"
+  for c in "${p:+$p/Apps/xpui}" "$HOME/.local/share/spotify-launcher/install/usr/share/spotify/Apps/xpui" \
+           "/opt/spotify/Apps/xpui" "/usr/share/spotify/Apps/xpui"; do
+    [ -n "$c" ] && [ -d "$c" ] && { echo "$c"; return 0; }
+  done
+  return 1
+}
+
+write_spotify_live() {  # palette loaded → the colors file theme.js reloads every 2 s
+  local x; x="$(spotify_xpui)" || return 1
+  [ -f "$x/index.html" ] && [ -w "$x" ] || return 1
+  render spotify-live.css "$x/retro-orbit-live.css"
 }
 
 apply_media() {  # NAME + palette loaded; quiet, never asks for anything
@@ -266,11 +283,12 @@ PY
   # Spotify: only after 'retro-theme --spotify' set Spicetify up
   if [ -f "$RETRO_DIR/.spotify-enabled" ] && command -v spicetify >/dev/null 2>&1; then
     write_spicetify_theme
-    spicetify -q config current_theme RetroOrbit color_scheme "$NAME" >/dev/null 2>&1
-    spicetify -q update >/dev/null 2>&1 || spicetify -q --no-restart apply >/dev/null 2>&1 || true
-    # Spotify reloads its look on Ctrl+Shift+R — press it for you if Spotify is open
-    if pgrep -x spotify >/dev/null 2>&1 && command -v hyprctl >/dev/null 2>&1; then
-      hyprctl dispatch sendshortcut "CTRL SHIFT, R, class:^([Ss]potify)$" >/dev/null 2>&1 || true
+    spicetify -q config current_theme RetroOrbit color_scheme "$NAME" inject_theme_js 1 >/dev/null 2>&1
+    # Open Spotify picks the new colors up within ~2 s (theme.js reloads retro-orbit-live.css)
+    if ! write_spotify_live; then
+      # A Spotify update replaced the patched files — re-apply Spicetify quietly in the background
+      ( spicetify -q backup >/dev/null 2>&1; spicetify -q --no-restart apply >/dev/null 2>&1 && write_spotify_live ) \
+        >/dev/null 2>&1 &
     fi
   fi
 }
@@ -485,10 +503,11 @@ case "${1:-}" in
     old="$(spicetify -q config current_theme 2>/dev/null | tail -n1)"
     [ -n "$old" ] && [ "$old" != "RetroOrbit" ] && [ ! -f "$RETRO_DIR/spicetify-theme.before" ] && echo "$old" > "$RETRO_DIR/spicetify-theme.before"
     write_spicetify_theme
-    spicetify -q config current_theme RetroOrbit color_scheme "$NAME" inject_css 1 replace_colors 1
+    spicetify -q config current_theme RetroOrbit color_scheme "$NAME" inject_css 1 replace_colors 1 inject_theme_js 1
     spicetify -q backup >/dev/null 2>&1 || true            # fails harmlessly if a backup exists
     if spicetify -q apply; then
       touch "$RETRO_DIR/.spotify-enabled"
+      write_spotify_live || echo "(Couldn't write the live colors file — theme switches will apply the next time Spotify starts.)"
       echo "Spotify themed ($LABEL). From now on it follows your theme switches."
     else
       echo "Spicetify couldn't patch Spotify — open Spotify once, close it, and run: retro-theme --spotify"; exit 1

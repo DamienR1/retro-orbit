@@ -1,165 +1,212 @@
-/* Retro Orbit for Spotify (Spicetify) — sticker panels, thick outlines, wallpaper stripes.
-   Colors come from color.ini (one section per Retro theme; retro-theme switches the section). */
+/* Retro Orbit for Spotify (Spicetify)
+   Stripes sweep across the window behind see-through panels; cream "sticker" pieces with thick
+   outlines for the player bar, search, home button, chips, the open playlist and the lyrics card.
+   Colors: --spice-* from color.ini, replaced live by retro-orbit-live.css on every theme switch.
+     sticker / sticker-text  = the top bar's background / ink
+     outline                 = the top bar's outline
+     accent / on-accent      = buttons and the icon color that sits on them
+     pill / pill-text        = selected chips                                                  */
 
 :root {
-  --ro-outline: 3px solid var(--spice-outline);
-  --ro-radius: 16px;
+  --ro-line: 3px solid var(--spice-outline);
+  --ro-ink-72: color-mix(in srgb, var(--spice-sticker-text) 72%, transparent);
+  --ro-ink-55: color-mix(in srgb, var(--spice-sticker-text) 55%, transparent);
+  --ro-ink-22: color-mix(in srgb, var(--spice-sticker-text) 22%, transparent);
+  --ro-panel: color-mix(in srgb, var(--spice-main) 86%, transparent);
 }
 
-/* window and panels */
-body, .Root, .Root__top-container { background-color: var(--spice-window) !important; }
-.Root__nav-bar, .Root__main-view, .Root__right-sidebar > * {
-  border-radius: var(--ro-radius) !important;
-  background-color: var(--spice-main) !important;
+/* ---------------- window: stripes sweeping up from the bottom-left, like the wallpaper ---------------- */
+body, .Root, .Root__top-container {
+  background-color: var(--spice-window) !important;
+  background-image: linear-gradient(345deg,
+      transparent 0 30%,
+      var(--spice-stripe4) 30% 33.5%, var(--spice-stripe3) 33.5% 37%,
+      var(--spice-stripe2) 37% 40.5%, var(--spice-stripe1) 40.5% 44%,
+      transparent 44%) !important;
+  background-attachment: fixed !important;
 }
 
-/* search box: cream sticker pill */
-[data-testid="search-input"], .x-searchInput-searchInputInput, form[role="search"] input {
+/* panels: slightly see-through so the stripes show behind them */
+.Root__nav-bar, .Root__main-view, .Root__right-sidebar, .Root__right-sidebar > div,
+.main-yourLibraryX-libraryContainer, .main-yourLibraryX-library {
+  background-color: var(--ro-panel) !important;
+  border-radius: 16px !important;
+}
+.Root__nav-bar *, .Root__main-view *, .Root__right-sidebar * {
+  --background-base: transparent;
+}
+.Root__main-view .main-view-container, .main-view-container__scroll-node, .main-view-container__scroll-node-child,
+.main-yourLibraryX-library > div, .Root__nav-bar > div, .Root__right-sidebar > div > div {
+  background-color: transparent !important;
+}
+
+/* no album-colored gradients anywhere */
+.main-home-homeHeader, .main-home-filterChipsSection, .main-entityHeader-backgroundColor,
+.main-entityHeader-overlay, .main-actionBarBackground-background, .main-entityHeader-background,
+.main-topBar-background, .main-topBar-overlay {
+  background: transparent !important; background-image: none !important;
+}
+
+/* ---------------- top: home button + search pill ---------------- */
+[data-testid="home-button"], .main-globalNav-navLink[href="/"], .main-globalNav-searchSection > button:first-child {
+  background-color: var(--spice-sticker) !important;
+  border: var(--ro-line) !important;
+  border-radius: 50% !important;
+  color: var(--spice-sticker-text) !important;
+}
+[data-testid="home-button"] svg { color: var(--spice-sticker-text) !important; fill: var(--spice-sticker-text) !important; }
+[data-testid="search-input"], form[role="search"] input, .x-searchInput-searchInputInput, .main-globalNav-searchInputContainer input {
   background-color: var(--spice-sticker) !important;
   color: var(--spice-sticker-text) !important;
-  border: var(--ro-outline) !important;
+  border: 3.5px solid var(--spice-outline) !important;
   border-radius: 999px !important;
 }
-form[role="search"] svg, .x-searchInput-searchInputSearchIcon { color: var(--spice-sticker-text) !important; }
+form[role="search"] input::placeholder, [data-testid="search-input"]::placeholder { color: var(--ro-ink-55) !important; }
+form[role="search"] svg, .main-globalNav-searchSection svg, .x-searchInput-searchInputSearchIcon { color: var(--spice-sticker-text) !important; fill: var(--spice-sticker-text) !important; }
 
-/* library filter chips: the selected one is a mustard pill */
-[data-encore-id="chip"] { border-radius: 999px !important; }
-[data-encore-id="chip"][aria-checked="true"], [data-encore-id="chip"][aria-selected="true"] {
-  background-color: var(--spice-pill) !important;
-  color: var(--spice-sticker-text) !important;
-  box-shadow: 0 0 0 2.5px var(--spice-outline) !important;
+/* ---------------- chips (Playlists / All / Music …) ---------------- */
+[data-encore-id="chip"] {
+  border-radius: 999px !important;
+  border: 1.5px solid color-mix(in srgb, var(--spice-text) 40%, transparent) !important;
+  background-color: transparent !important;
+  color: var(--spice-text) !important;
 }
+[data-encore-id="chip"][aria-checked="true"], [data-encore-id="chip"][aria-selected="true"],
+[data-encore-id="chip"][aria-pressed="true"] {
+  background-color: var(--spice-pill) !important;
+  color: var(--spice-pill-text) !important;
+  border: 2.5px solid var(--spice-outline) !important;
+}
+[data-encore-id="chip"][aria-checked="true"] *, [data-encore-id="chip"][aria-selected="true"] *,
+[data-encore-id="chip"][aria-pressed="true"] * { color: var(--spice-pill-text) !important; }
 
-/* the open playlist in the library: cream sticker */
-.main-yourLibraryX-listItem [aria-current="page"],
-.main-yourLibraryX-listItem [aria-selected="true"],
-.main-rootlist-rootlistItemLinkActive {
+/* ---------------- library: the open playlist is a cream sticker ---------------- */
+.main-yourLibraryX-listItem [aria-current="page"], .main-yourLibraryX-listItem [aria-current="true"],
+.main-yourLibraryX-listItem [aria-selected="true"], .main-yourLibraryX-listItem [role="row"][aria-selected="true"],
+li[aria-selected="true"] > div[role="group"], .main-rootlist-rootlistItemLinkActive {
   background-color: var(--spice-sticker) !important;
-  border: var(--ro-outline) !important;
+  outline: 3px solid var(--spice-outline) !important;
   border-radius: 12px !important;
 }
-.main-yourLibraryX-listItem [aria-current="page"] *,
-.main-yourLibraryX-listItem [aria-selected="true"] * { color: var(--spice-sticker-text) !important; }
-.main-yourLibraryX-listItem [aria-current="page"] [data-encore-id="text"]:first-child { color: var(--spice-accent) !important; }
+.main-yourLibraryX-listItem [aria-current="page"] *, .main-yourLibraryX-listItem [aria-current="true"] *,
+.main-yourLibraryX-listItem [aria-selected="true"] *, li[aria-selected="true"] > div[role="group"] * {
+  color: var(--ro-ink-72) !important;
+}
+.main-yourLibraryX-listItem [aria-current="page"] [data-encore-id="text"]:first-child,
+.main-yourLibraryX-listItem [aria-selected="true"] [data-encore-id="text"]:first-child,
+li[aria-selected="true"] > div[role="group"] [data-encore-id="text"]:first-child {
+  color: var(--spice-accent) !important; font-weight: 700;
+}
 
-/* playlist / album header: drop Spotify's tint, add the stripe band along the bottom */
-.main-entityHeader-backgroundColor, .main-entityHeader-overlay, .main-actionBarBackground-background,
-.main-entityHeader-background { background: transparent !important; background-image: none !important; }
-.main-entityHeader-container {
-  box-shadow: inset 0 -8px 0 var(--spice-stripe4), inset 0 -16px 0 var(--spice-stripe3),
-              inset 0 -24px 0 var(--spice-stripe2), inset 0 -32px 0 var(--spice-stripe1) !important;
-  padding-bottom: 48px !important;
+/* ---------------- main page: outlined banner + shortcut cards ---------------- */
+.main-shelf-shelf section > div[data-encore-id="card"], [data-testid="home-shortcuts"] a, .view-homeShortcutsGrid-shortcut,
+[data-testid="shortcut-card"] {
+  background-color: var(--spice-misc) !important;
+  outline: 2.5px solid var(--spice-outline) !important;
+  border-radius: 10px !important;
+}
+[data-testid="home-banner"], .main-home-promoBanner, [data-testid="promo-card"] {
+  outline: 3px solid var(--spice-outline) !important;
+  border-radius: 14px !important;
 }
 .main-entityHeader-image, .main-entityHeader-imagePlaceholder {
-  border: 4px solid var(--spice-outline) !important;
-  border-radius: 12px !important;
+  border: 4px solid var(--spice-outline) !important; border-radius: 12px !important;
 }
 
-/* big round play buttons: orange with a thick outline */
-[data-testid="play-button"] > span, .main-playButton-PlayButton > span,
-button[data-encore-id="buttonPrimary"] > span {
+/* round play buttons on cards and pages: accent, outlined, icon in the on-accent color */
+[data-testid="play-button"] > span, .main-playButton-PlayButton > span, button[data-encore-id="buttonPrimary"] > span,
+[data-testid="play-button"] [class*="ButtonInner"] {
   background-color: var(--spice-accent) !important;
-  color: var(--spice-outline) !important;
+  color: var(--spice-on-accent) !important;
   border: 3px solid var(--spice-outline) !important;
 }
+[data-testid="play-button"] svg, button[data-encore-id="buttonPrimary"] svg { color: var(--spice-on-accent) !important; fill: var(--spice-on-accent) !important; }
 
-/* track list: the song that's playing in the accent color */
+/* track lists: the playing song in the accent color */
 .main-trackList-playingIcon, .main-trackList-rowTitle[data-is-playing="true"],
 .main-trackList-trackListRow[aria-selected="true"] .main-trackList-rowTitle { color: var(--spice-accent) !important; }
 .main-trackList-trackListRow:hover, .main-trackList-trackListRow[aria-selected="true"] {
-  background-color: rgba(var(--spice-rgb-misc), .6) !important;
-  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--spice-misc) 60%, transparent) !important; border-radius: 10px;
 }
 
-/* ---------- now-playing bar: the cream sticker, like the top bar ---------- */
+/* ---------------- right panel: lyrics card sticker ---------------- */
+.Root__right-sidebar [style*="background-color"]:not(img), .main-nowPlayingView-section {
+  background-color: transparent !important; background-image: none !important;
+}
+.Root__right-sidebar [style*="--lyrics-color"], .main-nowPlayingView-lyricsCard {
+  background-color: var(--spice-misc) !important;
+  border: var(--ro-line) !important;
+  border-radius: 14px !important;
+  --lyrics-color-text: var(--spice-text) !important;
+  --lyrics-color-active: var(--spice-text) !important;
+  --lyrics-color-inactive: color-mix(in srgb, var(--spice-text) 50%, transparent) !important;
+  --lyrics-color-background: var(--spice-misc) !important;
+}
+
+/* ================= bottom player bar: the cream sticker, like the top bar ================= */
 .Root__now-playing-bar, [data-testid="now-playing-bar"] {
   background-color: var(--spice-sticker) !important;
   border: 4px solid var(--spice-outline) !important;
-  border-radius: 22px !important;
+  border-radius: 24px !important;
   margin: 8px !important;
 }
 .Root__now-playing-bar footer, .Root__now-playing-bar > div { background: transparent !important; }
-.Root__now-playing-bar a, .Root__now-playing-bar span, .Root__now-playing-bar div,
-.Root__now-playing-bar button { color: var(--spice-sticker-text) !important; }
-.Root__now-playing-bar .cover-art, .main-nowPlayingWidget-coverArt img {
-  border: 2.5px solid var(--spice-outline) !important;
-  border-radius: 10px !important;
-}
-/* play/pause: an orange pill */
-[data-testid="control-button-playpause"] {
-  background-color: var(--spice-accent) !important;
-  color: var(--spice-outline) !important;
-  border: 3px solid var(--spice-outline) !important;
-  border-radius: 999px !important;
-  width: 56px !important;
-}
-[data-testid="control-button-playpause"] svg { fill: var(--spice-outline) !important; }
-/* progress + volume bars: outlined pills (orange progress, mustard volume) */
-.Root__now-playing-bar .progress-bar {
-  --fg-color: var(--spice-accent) !important;
-  --is-active-fg-color: var(--spice-accent) !important;
-  --bg-color: transparent !important;
-}
-.Root__now-playing-bar .progress-bar__bg, .Root__now-playing-bar [data-testid="progress-bar-background"] {
-  background-color: var(--spice-sticker) !important;
-  border: 2.5px solid var(--spice-outline) !important;
-  border-radius: 999px !important;
-  height: 10px !important;
-}
-.Root__now-playing-bar .volume-bar .progress-bar { --fg-color: var(--spice-accent2) !important; --is-active-fg-color: var(--spice-accent2) !important; }
-.Root__now-playing-bar .progress-bar__slider {
-  background-color: var(--spice-sticker) !important;
-  border: 3px solid var(--spice-outline) !important;
-  width: 16px !important; height: 16px !important;
-}
-
-/* ==================== fixes from real-Spotify testing ==================== */
-/* Inside the cream bar, Spotify colors text and icons through its own variables (cream by default),
-   so switch those variables to the dark sticker ink instead of individual elements. */
+/* Spotify colors this area through its own variables — point them all at the sticker ink */
 .Root__now-playing-bar, .Root__now-playing-bar *, [data-testid="now-playing-bar"], [data-testid="now-playing-bar"] * {
   --text-base: var(--spice-sticker-text) !important;
-  --text-subdued: color-mix(in srgb, var(--spice-sticker-text) 72%, transparent) !important;
+  --text-subdued: var(--ro-ink-72) !important;
   --text-bright-accent: var(--spice-sticker-text) !important;
   --text-positive: var(--spice-sticker-text) !important;
   --text-announcement: var(--spice-sticker-text) !important;
   --essential-base: var(--spice-sticker-text) !important;
-  --essential-subdued: color-mix(in srgb, var(--spice-sticker-text) 55%, transparent) !important;
+  --essential-subdued: var(--ro-ink-55) !important;
   --essential-bright-accent: var(--spice-accent) !important;
   --spice-text: var(--spice-sticker-text) !important;
-  --spice-subtext: color-mix(in srgb, var(--spice-sticker-text) 72%, transparent) !important;
-  --spice-button-active: var(--spice-accent) !important;
+  --spice-subtext: var(--ro-ink-72) !important;
+  --background-base: transparent !important;
 }
 .Root__now-playing-bar [data-testid="context-item-info-title"], .Root__now-playing-bar [data-testid="context-item-info-title"] *,
-.Root__now-playing-bar [data-testid="context-item-link"], .Root__now-playing-bar [data-testid="context-item-info-subtitles"] *,
-.Root__now-playing-bar [data-testid="context-item-info-artist"], .Root__now-playing-bar [data-testid="playback-position"],
-.Root__now-playing-bar [data-testid="playback-duration"], .Root__now-playing-bar .main-trackInfo-name *,
-.Root__now-playing-bar .main-trackInfo-artists * { color: var(--spice-sticker-text) !important; font-weight: 700; }
-.Root__now-playing-bar button svg, .Root__now-playing-bar button { color: var(--spice-sticker-text) !important; fill: currentColor; }
-/* active (shuffle / repeat on) icons: accent dot, ink icon */
+.Root__now-playing-bar [data-testid="context-item-link"], .Root__now-playing-bar .main-trackInfo-name * {
+  color: var(--spice-sticker-text) !important; font-weight: 800 !important;
+}
+.Root__now-playing-bar [data-testid="context-item-info-subtitles"] *, .Root__now-playing-bar [data-testid="context-item-info-artist"],
+.Root__now-playing-bar .main-trackInfo-artists * { color: var(--ro-ink-72) !important; }
+.Root__now-playing-bar [data-testid="playback-position"], .Root__now-playing-bar [data-testid="playback-duration"] {
+  color: var(--spice-sticker-text) !important; font-weight: 700 !important;
+}
+.Root__now-playing-bar img, .main-nowPlayingWidget-coverArt img {
+  border: 2.5px solid var(--spice-outline) !important; border-radius: 10px !important;
+}
+.Root__now-playing-bar button, .Root__now-playing-bar button svg { color: var(--spice-sticker-text) !important; }
 .Root__now-playing-bar button[aria-checked="true"] svg { color: var(--spice-accent) !important; }
+/* "liked" check mark: accent circle with an on-accent tick */
+.Root__now-playing-bar button[aria-checked="true"][data-testid="add-button"] svg,
+.Root__now-playing-bar [data-testid="add-button"][aria-checked="true"] svg { color: var(--spice-accent) !important; }
 
-/* play / pause: one orange pill — no inner circle */
+/* play / pause: one accent pill, icon in the on-accent color, no inner circle */
 [data-testid="control-button-playpause"] {
   background-color: var(--spice-accent) !important;
-  border: 3px solid var(--spice-outline) !important;
+  border: 3.5px solid var(--spice-outline) !important;
   border-radius: 999px !important;
-  width: 58px !important; min-width: 58px !important; height: 36px !important;
+  width: 60px !important; min-width: 60px !important; height: 38px !important;
 }
 [data-testid="control-button-playpause"] > span, [data-testid="control-button-playpause"] > div,
-[data-testid="control-button-playpause"] [class*="ButtonInner"] { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-[data-testid="control-button-playpause"] svg { color: var(--spice-outline) !important; fill: var(--spice-outline) !important; }
+[data-testid="control-button-playpause"] [class*="ButtonInner"] {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+[data-testid="control-button-playpause"] svg { color: var(--spice-on-accent) !important; fill: var(--spice-on-accent) !important; }
 
-/* progress + volume bars: visible track with an outline, orange / mustard fill */
+/* progress (accent) and volume (second accent) bars: outlined tracks */
 .Root__now-playing-bar [data-testid="playback-progressbar"], .Root__now-playing-bar .playback-progressbar,
 .Root__now-playing-bar [data-testid="progress-bar"] {
   --fg-color: var(--spice-accent) !important;
   --is-active-fg-color: var(--spice-accent) !important;
-  --bg-color: color-mix(in srgb, var(--spice-sticker-text) 22%, transparent) !important;
+  --bg-color: var(--ro-ink-22) !important;
 }
 .Root__now-playing-bar [data-testid="volume-bar"], .Root__now-playing-bar .volume-bar {
   --fg-color: var(--spice-accent2) !important;
   --is-active-fg-color: var(--spice-accent2) !important;
-  --bg-color: color-mix(in srgb, var(--spice-sticker-text) 22%, transparent) !important;
+  --bg-color: var(--ro-ink-22) !important;
 }
 .Root__now-playing-bar [data-testid="progress-bar-background"], .Root__now-playing-bar .x-progressBar-progressBarBg {
   outline: 2.5px solid var(--spice-outline) !important;
@@ -169,36 +216,4 @@ button[data-encore-id="buttonPrimary"] > span {
 .Root__now-playing-bar [data-testid="progress-bar-slider"], .Root__now-playing-bar .x-progressBar-sliderArea div {
   background-color: var(--spice-sticker) !important;
   border: 3px solid var(--spice-outline) !important;
-}
-
-/* no album-colored gradients: home header, entity headers, right panel, lyrics card */
-.main-home-homeHeader, .main-home-filterChipsSection, [data-testid="home-page"] > div:first-child,
-.main-entityHeader-backgroundColor, .main-actionBarBackground-background {
-  background: transparent !important; background-image: none !important;
-}
-.Root__right-sidebar, .Root__right-sidebar > div, .main-nowPlayingView-section,
-.Root__right-sidebar [style*="background-color"], .Root__right-sidebar [style*="--lyrics-color"] {
-  background-color: var(--spice-main) !important; background-image: none !important;
-}
-.Root__right-sidebar [style*="--lyrics-color"], .main-nowPlayingView-lyricsCard {
-  background-color: var(--spice-misc) !important;
-  border: 3px solid var(--spice-outline) !important;
-  border-radius: 14px !important;
-  --lyrics-color-text: var(--spice-text) !important;
-  --lyrics-color-inactive: color-mix(in srgb, var(--spice-text) 55%, transparent) !important;
-}
-
-/* the open playlist in the library (newer Spotify builds) */
-.main-yourLibraryX-listItem [role="row"][aria-selected="true"], li[aria-selected="true"] > div[role="group"],
-.main-yourLibraryX-listItem [aria-current="true"] {
-  background-color: var(--spice-sticker) !important;
-  outline: 3px solid var(--spice-outline);
-  border-radius: 12px !important;
-}
-.main-yourLibraryX-listItem [role="row"][aria-selected="true"] *, li[aria-selected="true"] > div[role="group"] *,
-.main-yourLibraryX-listItem [aria-current="true"] * { color: var(--spice-sticker-text) !important; }
-
-/* search box placeholder readable on the cream pill */
-form[role="search"] input::placeholder, [data-testid="search-input"]::placeholder {
-  color: color-mix(in srgb, var(--spice-sticker-text) 60%, transparent) !important;
 }

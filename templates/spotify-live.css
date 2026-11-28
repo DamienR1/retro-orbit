@@ -1,0 +1,34 @@
+/* Retro Orbit · {{LABEL}} — written by retro-theme on every theme switch, loaded live by theme.js */
+:root {
+  --spice-text: {{FG}};              --spice-rgb-text: {{FG_RGBC}};
+  --spice-subtext: {{COOL}};         --spice-rgb-subtext: {{COOL_RGBC}};
+  --spice-main: {{BG2}};             --spice-rgb-main: {{BG2_RGBC}};
+  --spice-main-elevated: {{MUTED}};  --spice-rgb-main-elevated: {{MUTED_RGBC}};
+  --spice-highlight: {{MUTED}};      --spice-rgb-highlight: {{MUTED_RGBC}};
+  --spice-highlight-elevated: {{MUTED}}; --spice-rgb-highlight-elevated: {{MUTED_RGBC}};
+  --spice-sidebar: {{BG2}};          --spice-rgb-sidebar: {{BG2_RGBC}};
+  --spice-player: {{BAR_BG}};        --spice-rgb-player: {{BAR_BG_RGBC}};
+  --spice-card: {{BG2}};             --spice-rgb-card: {{BG2_RGBC}};
+  --spice-shadow: {{BG}};            --spice-rgb-shadow: {{BG_RGBC}};
+  --spice-selected-row: {{FG}};      --spice-rgb-selected-row: {{FG_RGBC}};
+  --spice-button: {{ACCENT}};        --spice-rgb-button: {{ACCENT_RGBC}};
+  --spice-button-active: {{ACCENT}}; --spice-rgb-button-active: {{ACCENT_RGBC}};
+  --spice-button-disabled: {{MUTED}}; --spice-rgb-button-disabled: {{MUTED_RGBC}};
+  --spice-tab-active: {{MUTED}};     --spice-rgb-tab-active: {{MUTED_RGBC}};
+  --spice-notification: {{COOL}};    --spice-rgb-notification: {{COOL_RGBC}};
+  --spice-notification-error: {{WARN}}; --spice-rgb-notification-error: {{WARN_RGBC}};
+  --spice-misc: {{MUTED}};           --spice-rgb-misc: {{MUTED_RGBC}};
+  --spice-window: {{BG}};
+  --spice-sticker: {{BAR_BG}};
+  --spice-sticker-text: {{BAR_FG}};
+  --spice-outline: {{BAR_OUTLINE}};
+  --spice-accent: {{ACCENT}};
+  --spice-on-accent: {{ON_ACCENT}};
+  --spice-accent2: {{ACCENT2}};
+  --spice-pill: {{BAR_PILL}};
+  --spice-pill-text: {{BAR_PILL_FG}};
+  --spice-stripe1: {{STRIPE1}};
+  --spice-stripe2: {{STRIPE2}};
+  --spice-stripe3: {{STRIPE3}};
+  --spice-stripe4: {{STRIPE4}};
+}
