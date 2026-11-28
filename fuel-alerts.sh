@@ -11,6 +11,7 @@
 # 10% (on battery) → "Fuel critical" master alarm (stays on screen until dismissed)
 # charger plugged in → "Docked" chime
 # Each warning fires once per discharge; plugging in resets them.
+# Fuel alerts always pop up and always play their sound, even in Do Not Disturb.
 
 set -uo pipefail
 
@@ -99,38 +100,54 @@ SVG
 }
 
 # ---------- output ----------
-play() {  # play <name> [force]
+LOG="$RUN/retro-orbit-fuel.log"
+
+play() {  # play <name> — fuel sounds always play (Do Not Disturb doesn't silence them)
   local f="$SND/$1.ogg"
-  [ -f "$f" ] || return 0
-  if [ "${2:-}" != "force" ] && [ "$(swaync-client -D 2>/dev/null)" = "true" ]; then return 0; fi
-  if command -v pw-play >/dev/null 2>&1; then setsid -f pw-play "$f" >/dev/null 2>&1
-  elif command -v paplay >/dev/null 2>&1; then setsid -f paplay "$f" >/dev/null 2>&1; fi
+  [ -f "$f" ] || { echo "$(date +%T) missing sound $f" >> "$LOG"; return 0; }
+  if command -v pw-play >/dev/null 2>&1; then setsid -f pw-play "$f" >/dev/null 2>>"$LOG"
+  elif command -v paplay >/dev/null 2>&1; then setsid -f paplay "$f" >/dev/null 2>>"$LOG"
+  elif command -v mpv >/dev/null 2>&1; then setsid -f mpv --no-video --really-quiet "$f" >/dev/null 2>>"$LOG"
+  else echo "$(date +%T) no audio player (pw-play / paplay / mpv) found" >> "$LOG"; fi
 }
 
-notify() {  # notify <urgency> <timeout ms> <icon> <summary> <body>
-  command -v notify-send >/dev/null 2>&1 || return 0
-  notify-send -a "Retro Orbit" -u "$1" -t "$2" -i "$3" \
-    -h string:x-canonical-private-synchronous:retro-orbit-fuel "$4" "$5" >/dev/null 2>&1 || true
+notify() {  # notify <timeout ms, 0 = stay> <icon> <summary> <body>
+  # Sent as "critical" so it pops up on screen even in Do Not Disturb; the ones that should
+  # go away on their own are closed after their timeout (critical ones otherwise stay).
+  command -v notify-send >/dev/null 2>&1 || { echo "$(date +%T) notify-send not found" >> "$LOG"; return 0; }
+  local ms="$1"
+  NOTE_ID="$(notify-send -p -a "Retro Orbit" -u critical -t "$ms" -i "$2" "$3" "$4" 2>>"$LOG")" || true
+  if [ "$ms" -gt 0 ] && [[ "${NOTE_ID:-}" =~ ^[0-9]+$ ]]; then
+    ( sleep "$(( (ms + 999) / 1000 ))"; close_note "$NOTE_ID" ) &
+  fi
+}
+
+close_note() {  # close_note <id>
+  [[ "${1:-}" =~ ^[0-9]+$ ]] && command -v gdbus >/dev/null 2>&1 || return 0
+  gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+    --method org.freedesktop.Notifications.CloseNotification "$1" >/dev/null 2>&1 || true
 }
 
 alert_half() {
   palette; local ic="$RUN/retro-orbit-fuel-half.svg"; gauge_icon "$PCT" "$ic"
-  notify normal 6000 "$ic" "Fuel at half — ${PCT}%" "$(left_text)"
+  notify 6000 "$ic" "Fuel at half — ${PCT}%" "$(left_text)"
   play fuel-half
 }
 alert_low() {
   palette; local ic="$RUN/retro-orbit-fuel-low.svg"; gauge_icon "$PCT" "$ic"
-  notify normal 8000 "$ic" "Fuel low — ${PCT}%" "$(left_text)Plug in to refuel."
+  notify 8000 "$ic" "Fuel low — ${PCT}%" "$(left_text)Plug in to refuel."
   play fuel-low
 }
 alert_crit() {
   palette; local ic="$RUN/retro-orbit-fuel-crit.svg"; gauge_icon "$PCT" "$ic"
-  notify critical 0 "$ic" "Fuel critical — ${PCT}%" "$(left_text)Dock with a charger now."
-  play fuel-critical force
+  notify 0 "$ic" "Fuel critical — ${PCT}%" "$(left_text)Dock with a charger now."
+  echo "${NOTE_ID:-}" > "$RUN/retro-orbit-fuel-critical.id"
+  play fuel-critical
 }
 alert_dock() {
   palette; local ic="$RUN/retro-orbit-dock.svg"; dock_icon "$ic"
-  notify normal 3500 "$ic" "Docked" "Refueling — ${PCT}%"
+  close_note "$(cat "$RUN/retro-orbit-fuel-critical.id" 2>/dev/null)"; rm -f "$RUN/retro-orbit-fuel-critical.id"
+  notify 3500 "$ic" "Docked" "Refueling — ${PCT}%"
   play dock
 }
 
@@ -168,6 +185,9 @@ case "${1:-status}" in
   on)  rm -f "$OFF"; echo "Fuel alerts on" ;;
   status)
     if read_power; then echo "battery: ${PCT}%  charger: $([ "$CHARGER" = 1 ] && echo yes || echo no)  alerts: $([ -f "$OFF" ] && echo off || echo on)"
-    else echo "No battery found"; fi ;;
+    else echo "No battery found"; fi
+    pgrep -f 'fuel-alerts.sh daemon' >/dev/null && echo "watcher: running" || echo "watcher: NOT running (start: setsid -f ~/.config/retro-orbit/fuel-alerts.sh daemon)"
+    if [ -s "$LOG" ]; then echo "recent problems:"; tail -n 5 "$LOG"; fi
+    exit 0 ;;
   *) sed -n '3,12p' "$0"; exit 1 ;;
 esac
