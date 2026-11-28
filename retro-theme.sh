@@ -60,6 +60,22 @@ apply_colors() {  # palette must be loaded
     wallust "${wallust_args[@]}" cs "$RETRO_DIR/wallust/$THEME.json" \
       > "$RETRO_DIR/wallust.log" 2>&1 || echo "wallust couldn't apply the palette (see $RETRO_DIR/wallust.log)"
   fi
+  # Hyprland reads border colors from this file on every config reload (e.g. when the lid
+  # opens). Make sure it holds the Retro palette even if wallust didn't apply it.
+  local hfile="$HYPR/wallust/wallust-hyprland.conf"
+  if ! grep -qi "^\$color12 = rgb(${ACCENT#\#})" "$hfile" 2>/dev/null; then
+    mkdir -p "$(dirname "$hfile")"
+    python3 - "$RETRO_DIR/wallust/$THEME.json" "$hfile" <<'PY' 2>/dev/null || true
+import json, sys
+d = json.load(open(sys.argv[1]))
+sp, c = d["special"], d["colors"]
+lines = ["# Retro Orbit palette (written by retro-theme)",
+         f"$background = rgb({sp['background'].lstrip('#')})",
+         f"$foreground = rgb({sp['foreground'].lstrip('#')})"]
+lines += [f"$color{i} = rgb({c['color' + str(i)].lstrip('#')})" for i in range(16)]
+open(sys.argv[2], "w").write("\n".join(lines) + "\n")
+PY
+  fi
   # Window borders straight from the palette, so they don't depend on wallust
   if command -v hyprctl >/dev/null 2>&1; then
     hyprctl eval "hl.config({ general = { col = { active_border = 'rgb(${ACCENT#\#})', inactive_border = 'rgb(${BG2#\#})' } }, decoration = { shadow = { color = 'rgb(${ACCENT#\#})', color_inactive = 'rgb(${BG2#\#})' } } })" >/dev/null 2>&1 || true

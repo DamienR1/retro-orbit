@@ -111,6 +111,20 @@ if [ -f "$USTART" ] && ! grep -q 'retro-theme.sh --startup' "$USTART"; then
   fi
 fi
 
+# Wake from sleep: hypridle re-runs KoolDots' wallpaper restore (which recolors the borders
+# from the wallpaper), so put the Retro palette + borders back right after it.
+HIDLE="$HYPR/hypridle.conf"
+if [ -f "$HIDLE" ] && grep -q 'scripts/WallpaperDaemon.sh' "$HIDLE" && ! grep -q 'retro-theme.sh --startup' "$HIDLE"; then
+  backup "$HIDLE"
+  sed -i 's|\(\$HOME/\.config/hypr/scripts/WallpaperDaemon\.sh\)|\1; $HOME/.config/retro-orbit/retro-theme.sh --startup \&|g' "$HIDLE"
+  if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet hypridle.service 2>/dev/null; then
+    systemctl --user restart hypridle.service >/dev/null 2>&1 || true
+  elif pgrep -x hypridle >/dev/null 2>&1; then
+    pkill -x hypridle; sleep 0.3; setsid -f hypridle >/dev/null 2>&1 || true
+  fi
+  say "Wake from sleep: Retro border colors now come back after the laptop wakes"
+fi
+
 # Sleep/resume: keep the built-in screen at scale 1 so opening the lid doesn't zoom things
 UMON="$HYPR/UserConfigs/monitors.lua"
 if [ -f "$UMON" ] && ! grep -q 'Retro Orbit: built-in screen scale' "$UMON" \
