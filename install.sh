@@ -181,9 +181,9 @@ fi
 "$RETRO_DIR/retro-theme.sh" --render >/dev/null
 say "Added to the KoolDots pickers:"
 say "  Waybar layout (SUPER+ALT+B):  TOP-Retro-Orbit"
-say "  Waybar style  (SUPER+CTRL+B): Retro-Orbit, -Expedition, -Red-Planet, -Nebula, -Aurora, -Earthrise"
-say "  Rofi theme    (SUPER+CTRL+R): all six"
-say "  Kitty theme   (SUPER+CTRL+K): all six"
+say "  Waybar style  (SUPER+CTRL+B): Retro-Orbit, -Expedition, -Red-Planet, -Nebula, -Aurora, -Earthrise, -Solar, -Stardust, -Eclipse"
+say "  Rofi theme    (SUPER+CTRL+R): all nine"
+say "  Kitty theme   (SUPER+CTRL+K): all nine"
 say "  Wallpapers    (SUPER+W):      all six"
 say "  Wlogout theme picker:         all six"
 say "  Lock screen: follows the active Retro theme (original saved; retro-theme --restore-lock)"

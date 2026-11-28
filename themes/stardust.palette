@@ -1,0 +1,33 @@
+# Stardust — bubblegum pink sticker bar on a dark plum sky, blush-to-raspberry stripes
+LABEL="Stardust · bubblegum pink"
+FILE="Retro-Stardust"
+MISSION="stardust"
+BG="#1F1426"
+BG2="#2E1D38"
+FG="#FCE6EF"
+ACCENT="#FF6FA8"
+ON_ACCENT="#1F1426"
+ACCENT2="#D94F8F"
+WARN="#E0445A"
+COOL="#8EC9E8"
+MUTED="#4A2E58"
+BAR_BORDER="#FF6FA8"
+LAUNCHER_BG="#FFD1E3"
+LAUNCHER_FG="#2A1530"
+INPUT_BG="#1F1426"
+
+# Sticker bar
+BAR_BG="#FFD1E3"
+BAR_FG="#2A1530"
+BAR_OUTLINE="#2A1530"
+BAR_ACTIVE="#FF6FA8"
+BAR_ACTIVE_FG="#2A1530"
+BAR_DOT="#4A2E58"
+BAR_PILL="#FF9EC4"
+BAR_PILL_FG="#2A1530"
+
+# Wallpaper stripes (top to bottom)
+STRIPE1="#FFD1E3"
+STRIPE2="#FF9EC4"
+STRIPE3="#FF6FA8"
+STRIPE4="#C2407A"

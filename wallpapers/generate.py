@@ -34,6 +34,18 @@ THEMES = {
         bg="#0A1A33", neb=["#1E4A7A", "#163A5E", "#1F5A4A"],
         stripes=["#8FD3E8", "#4FB0DE", "#6CBF6A", "#3F8F4F"],
         badge="#17335A", ring="#EEF3E6", ink="#EEF3E6", name="MK3", seed=41),
+    "solar": dict(
+        bg="#16120A", neb=["#4A3A12", "#3A2E10", "#5A3E14"],
+        stripes=["#FFF1C4", "#F2C230", "#E8892B", "#B8561E"],
+        badge="#2B2416", ring="#F5CE45", ink="#F7EED3", name="MK3", seed=43),
+    "stardust": dict(
+        bg="#170F1E", neb=["#5A2350", "#3A1F4A", "#6E2A55"],
+        stripes=["#FFD1E3", "#FF9EC4", "#FF6FA8", "#C2407A"],
+        badge="#2E1D38", ring="#FFD1E3", ink="#FCE6EF", name="MK3", seed=47),
+    "eclipse": dict(
+        bg="#0E0E0E", neb=["#2E2E2E", "#242424", "#3A3A3A"],
+        stripes=["#FFFFFF", "#BFBFBF", "#7F7F7F", "#4A4A4A"],
+        badge="#1F1F1F", ring="#E6E6E6", ink="#EDEDED", name="MK3", seed=53),
 }
 
 

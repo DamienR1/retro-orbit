@@ -113,7 +113,7 @@ sudo pacman -S --needed --noconfirm python ffmpeg libnotify jq >/dev/null 2>&1 |
 
 [ -z "$THEME" ] && [ -f "$RETRO_DIR/current" ] && THEME="$(cat "$RETRO_DIR/current")"
 if [ -z "$THEME" ]; then
-  say "Themes: orbit (navy+orange) · expedition (blue+sunset) · red-planet · nebula (purple) · aurora (green) · earthrise (ocean+land)"
+  say "Themes: orbit (navy+orange) · expedition (blue+sunset) · red-planet · nebula (purple) · aurora (green) · earthrise (ocean+land) · solar (yellow) · stardust (pink) · eclipse (black+white)"
   if [ -n "$TTY" ] && [ "$YES" = 0 ]; then
     printf '%s Which theme to start with? [orbit] ' "$(c '??')"; read -r THEME <"$TTY" || THEME=""
   fi

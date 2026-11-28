@@ -1,0 +1,253 @@
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap");
+/* ══════════════════════════════════════════════════
+   Retro Orbit for Homarr · Stardust · bubblegum pink
+   Sticker cards with thick outlines, a cream top bar like the Waybar,
+   and the wallpaper stripes sweeping across the background.
+   Paste into Homarr: Board → Settings → Custom CSS.
+   ══════════════════════════════════════════════════ */
+
+:root {
+  --ro-bg: #1F1426;
+  --ro-bg2: #2E1D38;
+  --ro-fg: #FCE6EF;
+  --ro-accent: #FF6FA8;
+  --ro-on-accent: #1F1426;
+  --ro-accent2: #D94F8F;
+  --ro-cool: #8EC9E8;
+  --ro-muted: #4A2E58;
+  --ro-warn: #E0445A;
+  --ro-sticker: #FFD1E3;
+  --ro-ink: #2A1530;
+  --ro-outline: #2A1530;
+  --ro-pill: #FF9EC4;
+  --ro-pill-text: #2A1530;
+  --ro-s1: #FFD1E3;
+  --ro-s2: #FF9EC4;
+  --ro-s3: #FF6FA8;
+  --ro-s4: #C2407A;
+
+  --ro-line: 3px solid var(--ro-outline);
+  --ro-shadow: 5px 5px 0 rgba(0, 0, 0, 0.35);        /* flat sticker drop shadow */
+  --ro-shadow-hover: 7px 7px 0 rgba(0, 0, 0, 0.4);
+  --ro-ease: cubic-bezier(0.25, 1, 0.5, 1);
+  --ro-font: "JetBrains Mono", "JetBrainsMono Nerd Font", ui-monospace, monospace;
+
+  /* Mantine colors Homarr uses for text, links and inputs */
+  --mantine-color-body: var(--ro-bg);
+  --mantine-color-text: var(--ro-fg);
+  --mantine-color-dimmed: rgba(252,230,239, 0.7);
+  --mantine-color-anchor: var(--ro-cool);
+  --mantine-primary-color-filled: var(--ro-accent);
+  --mantine-primary-color-filled-hover: var(--ro-accent2);
+  --mantine-color-default-border: var(--ro-outline);
+}
+
+/* ---------- background ----------
+   Upload the matching homarr-<theme>.jpg in Homarr (Board → Settings → Background).
+   Only the color is set here, so the image always shows through.                               */
+body {
+  overflow-x: hidden;
+  background-color: var(--ro-bg) !important;
+  color: var(--ro-fg);
+}
+
+/* ---------- top bar: the cream sticker, like the Waybar ---------- */
+header {
+  background: var(--ro-sticker) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 4px solid var(--ro-outline) !important;
+  border-radius: 22px !important;
+  margin: 10px 12px 0 !important;
+  width: auto !important;
+  box-shadow: var(--ro-shadow);
+  color: var(--ro-ink) !important;
+}
+header * { --mantine-color-text: var(--ro-ink); --mantine-color-dimmed: rgba(42,21,48, 0.7); }
+header svg, header button, header a { color: var(--ro-ink) !important; }
+
+/* board title: bold mono with a stripe underline */
+header a h2 {
+  position: relative;
+  font-family: var(--ro-font) !important;
+  font-style: normal;
+  font-weight: 800 !important;
+  font-size: 1.6rem !important;
+  letter-spacing: 0.04em;
+  color: var(--ro-ink) !important;
+  -webkit-text-fill-color: var(--ro-ink) !important;
+  background: none !important;
+  animation: none !important;
+  text-shadow: none;
+  padding-bottom: 6px;
+}
+header a h2::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg,
+    var(--ro-s1) 0 25%, var(--ro-s2) 25% 50%, var(--ro-s3) 50% 75%, var(--ro-s4) 75% 100%);
+  transform: scaleX(0.4);
+  transform-origin: left;
+  transition: transform 0.5s var(--ro-ease);
+}
+header a:hover h2::after { transform: scaleX(1); }
+
+/* ---------- side menu ---------- */
+aside {
+  background: var(--ro-bg2) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: var(--ro-line) !important;
+  border-radius: 18px !important;
+  margin: 10px !important;
+  box-shadow: var(--ro-shadow);
+}
+
+/* ---------- widgets: sticker cards ---------- */
+.board-grid-item-content {
+  position: relative;
+  --mantine-color-dimmed: rgba(252,230,239, 0.72);
+  background: var(--ro-bg2) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: var(--ro-line) !important;
+  border-radius: 20px !important;
+  overflow: hidden;
+  box-shadow: var(--ro-shadow) !important;
+  color: var(--ro-fg);
+  transition: box-shadow 0.25s var(--ro-ease), transform 0.25s var(--ro-ease), border-color 0.25s var(--ro-ease);
+}
+.board-grid-item-content:hover {
+  box-shadow: var(--ro-shadow-hover) !important;
+  transform: translate(-1px, -1px);
+  border-color: var(--ro-accent) !important;
+}
+.board-grid-item-content:active { transform: translateY(0); }
+
+/* a thin stripe band along the top edge of every card */
+.board-grid-item-content::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 5px;
+  background: linear-gradient(90deg,
+    var(--ro-s1) 0 25%, var(--ro-s2) 25% 50%, var(--ro-s3) 50% 75%, var(--ro-s4) 75% 100%);
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.clock-wrapper, .weather-wrapper, .calendar-wrapper {
+  border-radius: calc(16px * var(--board-canvas-ui-scale, 1)) !important;
+}
+.app-wrapper { border-radius: calc(20px * var(--board-canvas-ui-scale, 1)) !important; }
+
+.board-grid-item-content th,
+.board-grid-item-content .homarr-data-table.docker-table th { background-image: none !important; }
+
+/* collapsed containers: just an outline */
+.board-grid-item-content:has(> [data-board-container-collapsed]) {
+  background: transparent !important;
+  border: 2px dashed rgba(252,230,239, 0.35) !important;
+  box-shadow: none !important;
+}
+.board-grid-item-content:has(> [data-board-container-collapsed])::after { display: none; }
+.board-grid-item-content > [data-board-container-collapsed] { background: transparent !important; }
+
+/* widget internals stay transparent so the card color shows */
+.board-grid-item-content *:not([style*="background-color"]):where(:not([class*="_indicator"])) {
+  background-color: transparent !important;
+  color: inherit;
+}
+.board-grid-item-content .homarr-data-table th { background-color: transparent !important; }
+
+.board-grid-item-content a:hover { color: var(--ro-accent) !important; transition: color 0.2s var(--ro-ease); }
+
+/* progress bars: outlined track, accent fill (keeps Homarr's own colors where it sets them) */
+.board-grid-item-content .mantine-Progress-root {
+  background-color: rgba(252,230,239, 0.12) !important;
+  border: 2px solid var(--ro-outline);
+  border-radius: 999px !important;
+}
+.board-grid-item-content .mantine-Progress-section {
+  background-color: var(--progress-section-color, var(--ro-accent)) !important;
+}
+.board-grid-item-content .mantine-Badge-root {
+  background-color: var(--badge-bg, var(--ro-pill)) !important;
+  border: 2px solid var(--ro-outline);
+  font-family: var(--ro-font);
+  font-weight: 700;
+}
+
+/* active / selected items: the mustard pill */
+[data-active="true"] {
+  background: var(--ro-pill) !important;
+  color: var(--ro-pill-text) !important;
+  border: 2.5px solid var(--ro-outline) !important;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+/* search box: cream pill */
+button.mantine-Input-input.mantine-TextInput-input, .mantine-Input-input {
+  background: var(--ro-sticker) !important;
+  color: var(--ro-ink) !important;
+  border: 3px solid var(--ro-outline) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  border-radius: 999px !important;
+  font-family: var(--ro-font);
+  font-weight: 700;
+  transition: border-color 0.2s var(--ro-ease);
+}
+button.mantine-Input-input.mantine-TextInput-input:focus-within, .mantine-Input-input:focus {
+  border-color: var(--ro-accent) !important;
+}
+.mantine-Input-input::placeholder { color: rgba(42,21,48, 0.6) !important; }
+
+/* filled buttons: accent pill with readable text */
+.mantine-Button-root[data-variant="filled"], .mantine-ActionIcon-root[data-variant="filled"] {
+  background: var(--ro-accent) !important;
+  color: var(--ro-on-accent) !important;
+  border: 2.5px solid var(--ro-outline) !important;
+  border-radius: 999px !important;
+  font-weight: 700;
+}
+
+/* carousel dots: little stripe pills */
+.board-grid-item-content [class*="indicators"] { gap: calc(4px * var(--board-canvas-ui-scale, 1)) !important; }
+.board-grid-item-content [class*="indicators"] > div {
+  width: calc(10px * var(--board-canvas-ui-scale, 1)) !important;
+  height: calc(4px * var(--board-canvas-ui-scale, 1)) !important;
+  border-radius: calc(3px * var(--board-canvas-ui-scale, 1)) !important;
+}
+
+main {
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  /* make room for the floating header / side menu margins */
+  padding-top: calc(var(--app-shell-header-offset, 0rem) + 18px) !important;
+}
+* { scrollbar-width: none; }
+::-webkit-scrollbar { width: 0; height: 0; }
+
+/* menus and pop-ups: solid sticker panels */
+.mantine-Popover-dropdown, .mantine-Menu-dropdown, .mantine-HoverCard-dropdown, .mantine-Modal-content {
+  background: var(--ro-bg2) !important;
+  color: var(--ro-fg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: var(--ro-line) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--ro-shadow) !important;
+}
+.mantine-Menu-item:hover, .mantine-Menu-item[data-hovered] { background: var(--ro-muted) !important; }
+
+[data-type="item"] > .board-grid-content-mount {
+  inset: calc(5px * var(--board-canvas-inverse-scale, 1)) !important;
+}
+[data-board-container-body] [data-type="item"] > .board-grid-content-mount {
+  inset: calc(4px * var(--board-canvas-inverse-scale, 1)) !important;
+}

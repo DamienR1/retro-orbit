@@ -20,7 +20,8 @@ sys.path.insert(0, os.path.join(ROOT, "wallpapers"))
 import generate as wall  # noqa: E402  (wallpapers/generate.py)
 
 FILES = {"orbit": "Retro-Orbit", "expedition": "Retro-Expedition", "red-planet": "Retro-Red-Planet",
-         "nebula": "Retro-Nebula", "aurora": "Retro-Aurora", "earthrise": "Retro-Earthrise"}
+         "nebula": "Retro-Nebula", "aurora": "Retro-Aurora", "earthrise": "Retro-Earthrise",
+         "solar": "Retro-Solar", "stardust": "Retro-Stardust", "eclipse": "Retro-Eclipse"}
 
 
 def palette(key):

@@ -22,7 +22,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "wallpapers"))
 import generate as wall  # noqa: E402
 
-KEYS = ["orbit", "expedition", "red-planet", "nebula", "aurora", "earthrise"]
+KEYS = ["orbit", "expedition", "red-planet", "nebula", "aurora", "earthrise", "solar", "stardust", "eclipse"]
 
 
 def palette(key):

@@ -228,7 +228,7 @@ discord_dirs() {  # every Vencord-based client config folder that exists
 }
 discord_running() { pgrep -xi 'vesktop|equibop|discord|discordcanary|discordptb|electron.*vesktop' >/dev/null 2>&1; }
 
-write_spicetify_theme() {  # all six color schemes in one color.ini + the shared user.css
+write_spicetify_theme() {  # all color schemes in one color.ini + the shared user.css
   local t
   mkdir -p "$SPICE_THEME_DIR"
   : > "$SPICE_THEME_DIR/color.ini"

@@ -1,0 +1,33 @@
+# Solar — golden yellow sticker bar on a warm near-black sky, amber and burnt-orange stripes
+LABEL="Solar · golden yellow"
+FILE="Retro-Solar"
+MISSION="solar"
+BG="#1C1810"
+BG2="#2B2416"
+FG="#F7EED3"
+ACCENT="#F2C230"
+ON_ACCENT="#1C1810"
+ACCENT2="#E8892B"
+WARN="#D9482B"
+COOL="#9CC3D1"
+MUTED="#4A3F22"
+BAR_BORDER="#F2C230"
+LAUNCHER_BG="#F5CE45"
+LAUNCHER_FG="#1C1810"
+INPUT_BG="#1C1810"
+
+# Sticker bar
+BAR_BG="#F5CE45"
+BAR_FG="#1C1810"
+BAR_OUTLINE="#1C1810"
+BAR_ACTIVE="#1C1810"
+BAR_ACTIVE_FG="#F5CE45"
+BAR_DOT="#4A3F22"
+BAR_PILL="#FFF1C4"
+BAR_PILL_FG="#1C1810"
+
+# Wallpaper stripes (top to bottom)
+STRIPE1="#FFF1C4"
+STRIPE2="#F2C230"
+STRIPE3="#E8892B"
+STRIPE4="#B8561E"

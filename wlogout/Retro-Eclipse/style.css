@@ -1,0 +1,53 @@
+/* ---- Retro Orbit · Retro-Eclipse wlogout theme ---- */
+/* Sticker-badge buttons over the matching Retro wallpaper (dimmed).
+   Pick it in the KoolDots wlogout theme picker, or let retro-theme switch it for you. */
+
+window {
+    font-family: "JetBrainsMono Nerd Font", sans-serif;
+    color: transparent;
+    background-image: image(url("./bg.png"));
+    background-size: cover;
+    background-position: center;
+}
+
+button {
+    background-repeat: no-repeat;
+    background-position: center 70%;
+    background-size: 200px;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    color: transparent;
+    outline-style: none;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+button:focus,
+button:hover {
+    background-size: 216px;
+    background-color: transparent;
+    border: none;
+    outline-style: none;
+}
+
+button:active {
+    background-size: 194px;
+}
+
+#lock { background-image: image(url("./icons/lock.png")); }
+#lock:hover, #lock:focus { background-image: image(url("./icons/lock-hover.png")); }
+
+#reboot { background-image: image(url("./icons/reboot.png")); }
+#reboot:hover, #reboot:focus { background-image: image(url("./icons/reboot-hover.png")); }
+
+#shutdown { background-image: image(url("./icons/shutdown.png")); }
+#shutdown:hover, #shutdown:focus { background-image: image(url("./icons/shutdown-hover.png")); }
+
+#logout { background-image: image(url("./icons/logout.png")); }
+#logout:hover, #logout:focus { background-image: image(url("./icons/logout-hover.png")); }
+
+#suspend { background-image: image(url("./icons/suspend.png")); }
+#suspend:hover, #suspend:focus { background-image: image(url("./icons/suspend-hover.png")); }
+
+#hibernate { background-image: image(url("./icons/hibernate.png")); }
+#hibernate:hover, #hibernate:focus { background-image: image(url("./icons/hibernate-hover.png")); }
