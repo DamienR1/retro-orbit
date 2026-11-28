@@ -31,3 +31,9 @@ STRIPE1="#F2E3C6"
 STRIPE2="#E0562F"
 STRIPE3="#D9412B"
 STRIPE4="#9E2A22"
+
+# Selected item: in menus (rofi, on the light menu panel) and in GTK / Qt apps (on the dark window)
+MENU_SEL="#D9412B"
+MENU_SEL_FG="#F2E3C6"
+APP_SEL="#D9412B"
+APP_SEL_FG="#F2E3C6"

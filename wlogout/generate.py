@@ -25,11 +25,11 @@ THEMES = {
     "earthrise":  dict(file="Retro-Earthrise", btn="#EEF3E6", ol="#17335A", icon="#0E2A4A",
                        hov="#1F6FA3", hovicon="#EEF3E6", label="#EEF3E6"),
     "solar":      dict(file="Retro-Solar", btn="#F5CE45", ol="#1C1810", icon="#1C1810",
-                       hov="#1C1810", hovicon="#F5CE45", label="#F7EED3"),
+                       hov="#E8892B", hovicon="#1C1810", label="#F7EED3"),
     "stardust":   dict(file="Retro-Stardust", btn="#FFD1E3", ol="#2A1530", icon="#2A1530",
                        hov="#FF6FA8", hovicon="#2A1530", label="#FCE6EF"),
     "eclipse":    dict(file="Retro-Eclipse", btn="#E6E6E6", ol="#131313", icon="#131313",
-                       hov="#131313", hovicon="#E6E6E6", label="#EDEDED"),
+                       hov="#6E6E6E", hovicon="#FFFFFF", label="#EDEDED"),
 }
 
 # Icons drawn around (0,0) at "mockup" scale; scaled up 3.3x into a 300x360 tile.

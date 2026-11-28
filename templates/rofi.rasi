@@ -20,6 +20,8 @@ configuration {
     ink:      {{LAUNCHER_FG}};
     input:    {{INPUT_BG}};
     outline:  {{BAR_BORDER}};
+    sel:      {{MENU_SEL}};
+    onsel:    {{MENU_SEL_FG}};
 
     font: "JetBrainsMono Nerd Font 12";
     background-color: transparent;
@@ -83,20 +85,20 @@ element alternate.normal {
 
 element selected.normal,
 element selected.active {
-    background-color: @orange;
-    text-color: @onorange;
+    background-color: @sel;
+    text-color: @onsel;
 }
 
 /* Outline + label highlight, so the selection still shows in pickers that
    clear the row background (e.g. the KoolDots wallpaper picker, SUPER+W). */
 element selected {
     border: 3px;
-    border-color: @orange;
+    border-color: @sel;
 }
 
 element-text selected {
-    background-color: @orange;
-    text-color: @onorange;
+    background-color: @sel;
+    text-color: @onsel;
     border-radius: 8px;
 }
 
