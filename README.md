@@ -146,7 +146,7 @@ When you switch everything at once, the palette also goes to wallust as a color 
   Turn it on from the ◐ menu (*Drifting stars*) or with `retro-theme --live on`.
   It only plays while the charger is plugged in and stops by itself on battery.
   Each theme's loop is built once on your computer (a minute or two) and needs `mpvpaper`
-  (`sudo pacman -S mpvpaper`). Turn it off with `retro-theme --live off`.
+  (from the AUR: `yay -S mpvpaper`). Turn it off with `retro-theme --live off`.
 - **Docking window animations**: windows glide up and settle into place, and drop away when closed.
   It's also listed in the KoolDots Animations menu as *Retro Orbit - Docking*.
   Undo with `retro-theme --restore-animations`.

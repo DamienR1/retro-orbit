@@ -60,7 +60,10 @@ render() {  # render <theme>
 
 start() {  # start <theme>
   local t="$1"
-  command -v mpvpaper >/dev/null 2>&1 || { note "Drifting stars need mpvpaper: sudo pacman -S mpvpaper"; return 1; }
+  if ! command -v mpvpaper >/dev/null 2>&1; then
+    local h=yay; command -v yay >/dev/null 2>&1 || { command -v paru >/dev/null 2>&1 && h=paru; }
+    note "Drifting stars need mpvpaper (from the AUR). Install it with:  $h -S mpvpaper"; return 1
+  fi
   if [ ! -f "$CACHE/$t.mp4" ]; then
     note "Building the drifting-star loop for this theme (a minute or two, only the first time)…"
     render "$t" || { note "Couldn't build the star loop for $t"; return 1; }
