@@ -221,7 +221,8 @@ SPICE_THEME_DIR="$CFG_HOME/spicetify/Themes/RetroOrbit"
 discord_dirs() {  # every Vencord-based client config folder that exists
   local d
   for d in "$CFG_HOME/vesktop" "$CFG_HOME/Vencord" "$CFG_HOME/equibop" \
-           "$HOME/.var/app/dev.vencord.Vesktop/config/vesktop"; do
+           "$HOME/.var/app/dev.vencord.Vesktop/config/vesktop" \
+           "$HOME/.var/app/com.discordapp.Discord/config/Vencord"; do
     [ -d "$d" ] && echo "$d"
   done
 }
@@ -506,7 +507,7 @@ case "${1:-}" in
   --discord)
     rm -f "$RETRO_DIR/.discord-skip"
     for d in $(discord_dirs); do rm -f "$d/themes/.retro-orbit-enabled"; done
-    [ -n "$(discord_dirs)" ] || { echo "No Vesktop / Vencord found. Install Vesktop:  yay -S vesktop-bin  (then open it once)"; exit 1; }
+    [ -n "$(discord_dirs)" ] || { echo "No Vencord or Vesktop settings found. Open Discord (with Vencord installed) once, quit it, and run this again."; exit 1; }
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)" ;;
   --restore-discord)
     for d in $(discord_dirs); do
