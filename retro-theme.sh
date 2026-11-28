@@ -123,6 +123,88 @@ apply_apps() {  # notifications, GTK and Qt colors (palette must be loaded); no 
       sed -i -E "s|^color_scheme_path=.*|color_scheme_path=$CFG_HOME/$q/colors/RetroOrbit.conf|; s|^custom_palette=.*|custom_palette=true|" "$CFG_HOME/$q/$q.conf"
     fi
   done
+  apply_extras
+}
+
+gs_get() { gsettings get org.gnome.desktop.interface "$1" 2>/dev/null | tr -d "'"; }
+
+install_extras() {  # every theme's cursor + folder icons into ~/.local/share/icons
+  local icons="${XDG_DATA_HOME:-$HOME/.local/share}/icons" d name orig
+  mkdir -p "$icons" "$RETRO_DIR/originals"
+  [ -d "$RETRO_DIR/extras" ] || return 0
+  orig="$(cat "$RETRO_DIR/originals/icon-theme" 2>/dev/null)"
+  if [ -z "$orig" ]; then
+    orig="$(gs_get icon-theme)"; case "$orig" in Retro-*|"") orig="Papirus-Dark" ;; esac
+    echo "$orig" > "$RETRO_DIR/originals/icon-theme"
+  fi
+  for d in "$RETRO_DIR"/extras/cursors/*-Cursor; do
+    name="$(basename "$d")"
+    rm -rf "${icons:?}/$name"; cp -r "$d" "$icons/$name"
+    while read -r alias target; do
+      [ -n "$alias" ] && ln -sfn "$target" "$icons/$name/cursors/$alias"
+    done < "$d/aliases"
+  done
+  for d in "$RETRO_DIR"/extras/icons/*-Icons; do
+    name="$(basename "$d")"
+    rm -rf "${icons:?}/$name"; cp -r "$d" "$icons/$name"
+    cat > "$icons/$name/index.theme" <<IDX
+[Icon Theme]
+Name=$name
+Comment=Retro Orbit folders on top of $orig
+Inherits=$orig,Papirus-Dark,Adwaita,hicolor
+Directories=places/scalable
+
+[places/scalable]
+Size=64
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Places
+IDX
+  done
+}
+
+apply_extras() {  # cursor, folder icons, sounds (palette must be loaded)
+  install_extras
+  local cur="$FILE-Cursor" ico="$FILE-Icons" v q s
+  # cursor
+  if command -v gsettings >/dev/null; then
+    [ -s "$RETRO_DIR/originals/cursor-theme" ] || { c="$(gs_get cursor-theme)"; case "$c" in Retro-*|"") c="Bibata-Modern-Ice" ;; esac; echo "$c" > "$RETRO_DIR/originals/cursor-theme"; }
+    gsettings set org.gnome.desktop.interface cursor-theme "$cur" 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface icon-theme "$ico" 2>/dev/null || true
+  fi
+  command -v hyprctl >/dev/null && hyprctl setcursor "$cur" 24 >/dev/null 2>&1 || true
+  mkdir -p "$HOME/.icons/default"
+  save_original "$HOME/.icons/default/index.theme" icons-default-index.theme
+  printf '[Icon Theme]\nName=Default\nInherits=%s\n' "$cur" > "$HOME/.icons/default/index.theme"
+  for v in gtk-3.0 gtk-4.0; do
+    if [ -f "$CFG_HOME/$v/settings.ini" ]; then
+      save_original "$CFG_HOME/$v/settings.ini" "$v-settings.ini"
+      sed -i -E "s|^gtk-icon-theme-name=.*|gtk-icon-theme-name=$ico|; s|^gtk-cursor-theme-name=.*|gtk-cursor-theme-name=$cur|" "$CFG_HOME/$v/settings.ini"
+    fi
+  done
+  for q in qt5ct qt6ct; do
+    [ -f "$CFG_HOME/$q/$q.conf" ] && sed -i -E "s|^icon_theme=.*|icon_theme=$ico|" "$CFG_HOME/$q/$q.conf"
+  done
+  # sounds (KoolDots' Sounds.sh plays ~/.config/hypr/sounds/*.ogg when present)
+  mkdir -p "$HYPR/sounds"
+  for s in volume screenshot error notification login; do
+    save_original "$HYPR/sounds/$s.ogg" "sound-$s.ogg"
+    cp -f "$RETRO_DIR/extras/sounds/$s.ogg" "$HYPR/sounds/$s.ogg" 2>/dev/null || true
+  done
+  # notification beep: a swaync script hook
+  local sw="$CFG_HOME/swaync/config.json"
+  if [ -f "$sw" ] && command -v python3 >/dev/null && ! grep -q 'retro-orbit-beep' "$sw"; then
+    save_original "$sw" swaync-config.json
+    python3 - "$sw" "$RETRO_DIR/extras/notify-sound.sh" <<'PY' && { command -v swaync-client >/dev/null && swaync-client -R >/dev/null 2>&1; true; }
+import json, sys
+path, hook = sys.argv[1], sys.argv[2]
+d = json.load(open(path))
+d.setdefault("scripts", {})["retro-orbit-beep"] = {"exec": hook, "app-name": ".*"}
+d["script-fail-notify"] = False
+json.dump(d, open(path, "w"), indent=2)
+PY
+  fi
 }
 
 render() {  # render <template> <output>   (uses the palette variables currently loaded)
@@ -191,6 +273,14 @@ case "${1:-}" in
     [ -f "$RETRO_DIR/themes/$THEME.palette" ] || exit 0
     source "$RETRO_DIR/themes/$THEME.palette"
     apply_colors
+    if [ ! -f "$RETRO_DIR/.apps-skip" ]; then
+      command -v hyprctl >/dev/null && hyprctl setcursor "$FILE-Cursor" 24 >/dev/null 2>&1
+      mark="${XDG_RUNTIME_DIR:-/tmp}/retro-orbit-login-chime"
+      if [ ! -e "$mark" ] && [ -f "$HYPR/sounds/login.ogg" ]; then
+        touch "$mark"
+        { command -v pw-play >/dev/null && pw-play "$HYPR/sounds/login.ogg"; } || { command -v paplay >/dev/null && paplay "$HYPR/sounds/login.ogg"; } || true
+      fi
+    fi
     exit 0 ;;
   --login)
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
@@ -260,14 +350,22 @@ case "${1:-}" in
     put_back "$CFG_HOME/qt5ct/qt5ct.conf" qt5ct.conf
     put_back "$CFG_HOME/qt6ct/qt6ct.conf" qt6ct.conf
     [ -f "$O/user_env.lua" ] && cp -f "$O/user_env.lua" "$HYPR/UserConfigs/user_env.lua"
+    put_back "$CFG_HOME/swaync/config.json" swaync-config.json
+    put_back "$HOME/.icons/default/index.theme" icons-default-index.theme
+    for snd in volume screenshot error notification login; do put_back "$HYPR/sounds/$snd.ogg" "sound-$snd.ogg"; done
+    if command -v gsettings >/dev/null; then
+      [ -s "$O/icon-theme" ] && gsettings set org.gnome.desktop.interface icon-theme "$(cat "$O/icon-theme")"
+      [ -s "$O/cursor-theme" ] && gsettings set org.gnome.desktop.interface cursor-theme "$(cat "$O/cursor-theme")"
+    fi
+    [ -s "$O/cursor-theme" ] && command -v hyprctl >/dev/null && hyprctl setcursor "$(cat "$O/cursor-theme")" 24 >/dev/null 2>&1
     if command -v gsettings >/dev/null; then
       [ -s "$O/gtk-theme" ] && gsettings set org.gnome.desktop.interface gtk-theme "$(tr -d "'" < "$O/gtk-theme")"
       [ -s "$O/color-scheme" ] && gsettings set org.gnome.desktop.interface color-scheme "$(tr -d "'" < "$O/color-scheme")"
     fi
     rm -f "$RETRO_DIR/.apps-enabled"
     touch "$RETRO_DIR/.apps-skip"
-    command -v swaync-client >/dev/null && swaync-client --reload-css >/dev/null 2>&1
-    echo "Original notification, GTK and Qt styling restored"
+    command -v swaync-client >/dev/null && { swaync-client -R; swaync-client --reload-css; } >/dev/null 2>&1
+    echo "Original notification, GTK, Qt, cursor, icon and sound settings restored"
     exit 0 ;;
   --restore-login)
     dir="$(sddm_dir)" || { echo "SDDM theme simple_sddm_2 not found"; exit 1; }

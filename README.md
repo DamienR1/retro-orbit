@@ -106,7 +106,10 @@ What `--boot` changes (made for GRUB + mkinitcpio unified kernel images):
   ```
 
   It installs `adw-gtk3` and writes the theme's colors for GTK 3 and GTK 4 apps (`~/.config/gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`), so Thunar, pavucontrol, nwg-look and similar apps match. It also sets a qt5ct/qt6ct color scheme and turns on KoolDots' commented-out `QT_QPA_PLATFORMTHEME=qt6ct` line for Qt apps; log out and back in once for that. After that, theme switches update the colors; reopen an app to see them.
-- **Undo:** `retro-theme --restore-apps` puts back the original notification style, GTK files, Qt settings and GTK theme.
+- **Cursor:** Each theme has its own cursor set: a cream (theme-light) arrow with a dark outline, a hand, a text beam, resize arrows, a "not allowed" sign, a help cursor and an animated busy cursor where a planet orbits a ring. It follows every theme switch, and Hyprland, GTK, Qt and XWayland apps all use it.
+- **Folder icons:** Retro folders in the theme's colors, with the stripe band and an emblem for Documents, Downloads, Music, Pictures, Videos, Home and Desktop. They sit on top of your existing icon theme, so all other icons stay the same.
+- **Sounds:** Retro "mission control" beeps for volume changes, screenshots, errors and notifications, plus a short launch chime at login. KoolDots' sound script picks them up from `~/.config/hypr/sounds/`. Notifications beep through a swaync hook, which stays quiet for Do Not Disturb and for KoolDots' own volume and brightness pop-ups.
+- **Undo:** `retro-theme --restore-apps` puts back the original notification style, GTK files, Qt settings, GTK theme, cursor, icons and sounds.
 
 ## Switching everything at once
 
