@@ -81,12 +81,12 @@ backup "$HYPR/waybar/style.css"
 backup "$HYPR/rofi/config.rasi"
 backup "$HYPR/UserConfigs/kitty.conf"
 
-# Readable username in the agnosterzak zsh prompt (loads after oh-my-zsh)
+# White username in the agnosterzak zsh prompt (loads after oh-my-zsh)
 ZSHRC="$HOME/.zshrc"
 if [ -f "$ZSHRC" ] && ! grep -q 'retro-orbit/zsh/prompt.zsh' "$ZSHRC"; then
   backup "$ZSHRC"
-  printf '\n# Retro Orbit: readable username in the prompt\n[ -f "$HOME/.config/retro-orbit/zsh/prompt.zsh" ] && source "$HOME/.config/retro-orbit/zsh/prompt.zsh"\n' >> "$ZSHRC"
-  say "Prompt: username now uses dark text on its yellow block (new terminals)"
+  printf '\n# Retro Orbit: white username in the prompt\n[ -f "$HOME/.config/retro-orbit/zsh/prompt.zsh" ] && source "$HOME/.config/retro-orbit/zsh/prompt.zsh"\n' >> "$ZSHRC"
+  say "Prompt: username is white on its yellow block (new terminals)"
 fi
 
 "$RETRO_DIR/retro-theme.sh" --render >/dev/null

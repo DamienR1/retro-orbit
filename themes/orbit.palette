@@ -26,5 +26,3 @@ BAR_DOT="#1B2E4B"
 BAR_PILL="#E9B44C"
 BAR_PILL_FG="#13233A"
 
-# Terminal yellow (username block in the prompt)
-TERM_YELLOW="#E9B44C"
