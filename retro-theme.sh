@@ -45,9 +45,13 @@ sddm_dir() {
 apply_login() {  # apply_login [noninteractive]  (palette must be loaded)
   local dir; dir="$(sddm_dir)" || { echo "SDDM theme simple_sddm_2 not found — skipped the login screen"; return 1; }
   render sddm.values "$RETRO_DIR/sddm.values"
-  local sudo_cmd=(sudo)
-  [ "${1:-}" = "noninteractive" ] && sudo_cmd=(sudo -n)
-  if "${sudo_cmd[@]}" bash "$RETRO_DIR/sddm-apply.sh" "$dir" "$RETRO_DIR/sddm.values" "$WALLDIR/$FILE.png"; then
+  # Once --login has linked the login screen's files to a folder you own, no password is needed.
+  local target; target="$(readlink -f "$dir/theme.conf")"
+  if [ -L "$dir/theme.conf" ] && [ -w "$target" ] && [ "${1:-}" != "setup" ]; then
+    bash "$RETRO_DIR/sddm-apply.sh" "$dir" "$RETRO_DIR/sddm.values" "$WALLDIR/$FILE.png" && return 0
+  fi
+  [ "${1:-}" = "noninteractive" ] && return 1
+  if sudo bash "$RETRO_DIR/sddm-apply.sh" "$dir" "$RETRO_DIR/sddm.values" "$WALLDIR/$FILE.png" "$(id -un)"; then
     touch "$RETRO_DIR/.login-enabled"
     return 0
   fi
@@ -156,7 +160,7 @@ case "${1:-}" in
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
     render_theme_files
     echo "Updating the login screen (SDDM) — this needs your password."
-    apply_login && echo "Login screen set to $LABEL. You'll see it at your next logout or reboot."
+    apply_login setup && echo "Login screen set to $LABEL. From now on it follows your theme switches (no password needed)."
     exit $? ;;
   --boot)
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
@@ -175,7 +179,15 @@ case "${1:-}" in
   --restore-login)
     dir="$(sddm_dir)" || { echo "SDDM theme simple_sddm_2 not found"; exit 1; }
     if [ -f "$dir/theme.conf.kooldots" ]; then
-      sudo bash -c 'cp -f "$1/theme.conf.kooldots" "$1/theme.conf"; [ -f "$1/Backgrounds/default.kooldots" ] && cp -f "$1/Backgrounds/default.kooldots" "$1/Backgrounds/default"; exit 0' _ "$dir" \
+      sudo bash -c '
+        d="$1"
+        rm -f "$d/theme.conf"; cp -f "$d/theme.conf.kooldots" "$d/theme.conf"
+        if [ -f "$d/Backgrounds/default.kooldots" ]; then rm -f "$d/Backgrounds/default"; cp -f "$d/Backgrounds/default.kooldots" "$d/Backgrounds/default"; fi
+        for ext in jpg png; do
+          if [ -f "$d/Backgrounds/default.$ext.kooldots" ]; then rm -f "$d/Backgrounds/default.$ext"; cp -f "$d/Backgrounds/default.$ext.kooldots" "$d/Backgrounds/default.$ext"; fi
+        done
+        rm -rf /var/lib/retro-orbit/sddm
+        exit 0' _ "$dir" \
         && rm -f "$RETRO_DIR/.login-enabled" && echo "Original login screen restored"
     else
       echo "No saved original login screen found"
@@ -252,6 +264,23 @@ fi
 mkdir -p "$HYPR/wallpaper_effects"
 cp -f "$WALL" "$HYPR/wallpaper_effects/.wallpaper_current" 2>/dev/null || true
 cp -f "$WALL" "$HYPR/wallpaper_effects/.wallpaper_base" 2>/dev/null || true
+# KoolDots restores the wallpaper at login from these links (per-screen ones first),
+# so point all of them at the theme's wallpaper too.
+mkdir -p "$HYPR/rofi"
+ln -sfn "$WALL" "$HYPR/rofi/.current_wallpaper"
+for f in "$HYPR"/rofi/.current_wallpaper_* "$HYPR"/wallpaper_effects/.wallpaper_current_* "$HYPR"/wallpaper_effects/.wallpaper_base_*; do
+  [ -e "$f" ] || [ -L "$f" ] || continue
+  case "$f" in
+    */rofi/.current_wallpaper_*) ln -sfn "$WALL" "$f" ;;
+    *) rm -f "$f"; cp -f "$WALL" "$f" ;;
+  esac
+done
+if command -v hyprctl >/dev/null 2>&1; then
+  for mon in $(hyprctl monitors 2>/dev/null | awk '/^Monitor /{print $2}'); do
+    ln -sfn "$WALL" "$HYPR/rofi/.current_wallpaper_$mon"
+    cp -f "$WALL" "$HYPR/wallpaper_effects/.wallpaper_current_$mon" 2>/dev/null || true
+  done
+fi
 
 # Palette → wallust (swaync, cava, …) and window borders
 apply_colors

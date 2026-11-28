@@ -74,7 +74,7 @@ retro-theme --login
 
 It updates JaKooLit's `simple_sddm_2` theme settings to match: the current Retro wallpaper (dimmed, no blur), a cream clock and date, pill-shaped fields, an accent-colored Login button, and the form centered. The power-button labels are smaller and spaced so they don't touch. Only the theme's settings file and background change, never its code, so JaKooLit updates won't break it.
 
-After that, switching themes updates the login screen too if sudo still remembers your password; otherwise you'll get a reminder to run `retro-theme --login`. Run `retro-theme --restore-login` to put the original back.
+`--login` asks for your password once. It moves the login screen's settings and background into `/var/lib/retro-orbit/sddm` (owned by you, readable by the login screen) and links them from the theme folder. After that, every theme switch updates the login screen automatically, with no password. Run `retro-theme --restore-login` to put the original back.
 
 ## Boot screens (GRUB + Plymouth)
 
