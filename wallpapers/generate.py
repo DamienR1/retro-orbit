@@ -8,44 +8,45 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 W, H = 1920, 1080
+BADGE = __import__("os").environ.get("RETRO_BADGE", "MK3")   # text on the mission badge
 
 THEMES = {
     "orbit": dict(
         bg="#101D33", neb=["#2B4F7E", "#1F3D66", "#35577F"],
         stripes=["#6FA8C7", "#E9B44C", "#E8742C", "#C8452C"],
-        badge="#1B2E4B", ring="#F3E6C8", ink="#F3E6C8", name="MK3", seed=7),
+        badge="#1B2E4B", ring="#F3E6C8", ink="#F3E6C8", name=BADGE, seed=7),
     "expedition": dict(
         bg="#17306A", neb=["#3A63B8", "#2B4F9E", "#4A72C4"],
         stripes=["#F1EADB", "#F2B33D", "#EE7D2B", "#D9452E"],
-        badge="#2B4F9E", ring="#F1EADB", ink="#F1EADB", name="MK3", seed=11),
+        badge="#2B4F9E", ring="#F1EADB", ink="#F1EADB", name=BADGE, seed=11),
     "red-planet": dict(
         bg="#121731", neb=["#4A2236", "#2A2F5A", "#5A2A2E"],
         stripes=["#F2E3C6", "#E0562F", "#D9412B", "#9E2A22"],
-        badge="#1A2140", ring="#F2E3C6", ink="#F2E3C6", name="MK3", seed=23),
+        badge="#1A2140", ring="#F2E3C6", ink="#F2E3C6", name=BADGE, seed=23),
     "nebula": dict(
         bg="#150E2A", neb=["#4B2A7A", "#2E2160", "#6A2E6E"],
         stripes=["#8FA8F0", "#F2A65A", "#E0567A", "#B57BE0"],
-        badge="#2A1F4D", ring="#F1E6F7", ink="#F1E6F7", name="MK3", seed=31),
+        badge="#2A1F4D", ring="#F1E6F7", ink="#F1E6F7", name=BADGE, seed=31),
     "aurora": dict(
         bg="#0B1D1A", neb=["#1F4F45", "#163D36", "#2B5E3E"],
         stripes=["#7FCFC0", "#D9C85A", "#5CC08A", "#2E7D5B"],
-        badge="#183A33", ring="#EAF2DC", ink="#EAF2DC", name="MK3", seed=37),
+        badge="#183A33", ring="#EAF2DC", ink="#EAF2DC", name=BADGE, seed=37),
     "earthrise": dict(
         bg="#0A1A33", neb=["#1E4A7A", "#163A5E", "#1F5A4A"],
         stripes=["#8FD3E8", "#4FB0DE", "#6CBF6A", "#3F8F4F"],
-        badge="#17335A", ring="#EEF3E6", ink="#EEF3E6", name="MK3", seed=41),
+        badge="#17335A", ring="#EEF3E6", ink="#EEF3E6", name=BADGE, seed=41),
     "solar": dict(
         bg="#16120A", neb=["#4A3A12", "#3A2E10", "#5A3E14"],
         stripes=["#FFF1C4", "#F2C230", "#E8892B", "#B8561E"],
-        badge="#2B2416", ring="#F5CE45", ink="#F7EED3", name="MK3", seed=43),
+        badge="#2B2416", ring="#F5CE45", ink="#F7EED3", name=BADGE, seed=43),
     "stardust": dict(
         bg="#170F1E", neb=["#5A2350", "#3A1F4A", "#6E2A55"],
         stripes=["#FFD1E3", "#FF9EC4", "#FF6FA8", "#C2407A"],
-        badge="#2E1D38", ring="#FFD1E3", ink="#FCE6EF", name="MK3", seed=47),
+        badge="#2E1D38", ring="#FFD1E3", ink="#FCE6EF", name=BADGE, seed=47),
     "eclipse": dict(
         bg="#0E0E0E", neb=["#2E2E2E", "#242424", "#3A3A3A"],
         stripes=["#FFFFFF", "#BFBFBF", "#7F7F7F", "#4A4A4A"],
-        badge="#1F1F1F", ring="#E6E6E6", ink="#EDEDED", name="MK3", seed=53),
+        badge="#1F1F1F", ring="#E6E6E6", ink="#EDEDED", name=BADGE, seed=53),
 }
 
 

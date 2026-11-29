@@ -79,6 +79,12 @@ rm -rf "$RETRO_DIR/wallpapers/live"; cp -r "$HERE/wallpapers/live" "$RETRO_DIR/w
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/retro-orbit/live"   # rebuild star loops from the new layers
 rm -rf "$RETRO_DIR/systemd"; cp -r "$HERE/systemd" "$RETRO_DIR/"
 rm -rf "$RETRO_DIR/boot" "$RETRO_DIR/extras"; cp -r "$HERE/boot" "$HERE/extras" "$RETRO_DIR/"
+# Mission badge: MK3 by default; `retro-theme --badge mk2` (or setup's --badge) picks another set
+BADGE="$(tr -cd 'a-z0-9' < "$RETRO_DIR/badge" 2>/dev/null || true)"
+if [ -n "$BADGE" ] && [ "$BADGE" != "mk3" ] && [ -d "$HERE/variants/$BADGE" ]; then
+  cp -r "$HERE/variants/$BADGE/." "$RETRO_DIR/"
+  say "Mission badge: ${BADGE^^}"
+fi
 chmod +x "$RETRO_DIR/retro-theme.sh"
 mkdir -p "$HOME/.local/bin"
 ln -sf "$RETRO_DIR/retro-theme.sh" "$HOME/.local/bin/retro-theme"

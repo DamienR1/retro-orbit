@@ -19,6 +19,7 @@
 #   retro-theme --spotify      → theme the Spotify desktop app with Spicetify (follows theme switches)
 #   retro-theme --restore-spotify / --restore-discord → put those apps back to their own look
 #   retro-theme --discord      → (re)apply the Discord theme for Vencord / Vesktop (done automatically on switches)
+#   retro-theme --badge mk2|mk3 → which mission badge the wallpapers, lock/login/logout and boot screens show
 #   retro-theme --animations   → use the Retro Orbit docking window animations
 #   retro-theme --restore-animations → put your previous window animations back
 #
@@ -564,6 +565,20 @@ PY
     done
     touch "$RETRO_DIR/.discord-skip"
     echo "Retro Orbit Discord theme removed (restart Discord if it's open)."; exit 0 ;;
+  --badge)
+    want="$(printf '%s' "${2:-}" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')"
+    SRC="${RETRO_SRC:-$HOME/.local/share/retro-orbit}"
+    if [ -z "$want" ]; then echo "Current badge: $(cat "$RETRO_DIR/badge" 2>/dev/null || echo mk3)"; exit 0; fi
+    if [ "$want" != "mk3" ] && [ ! -d "$SRC/variants/$want" ]; then
+      echo "No '$want' badge set. Available: mk3 $(for d in "$SRC"/variants/*/; do [ -d "$d" ] && basename "$d"; done | tr '\n' ' ')"; exit 1
+    fi
+    [ -f "$SRC/install.sh" ] || { echo "Retro Orbit's files aren't in $SRC — run the setup command once first."; exit 1; }
+    echo "$want" > "$RETRO_DIR/badge"
+    echo "Switching the mission badge to ${want^^}…"
+    RETRO_FROM_SETUP=1 bash "$SRC/install.sh" "$(cat "$STATE" 2>/dev/null || echo orbit)" >/dev/null || exit 1
+    echo "Done — wallpapers, lock, login and logout screens now show ${want^^}."
+    [ -f "$RETRO_DIR/.boot-enabled" ] && echo "Run  retro-theme --boot  once so the boot screens switch too."
+    exit 0 ;;
   --clock-sync)   # run by KoolDots' 12H/24H toggle (hooked in by the installer)
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
     CLOCK_TIME="$(clock_time)"

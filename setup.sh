@@ -14,6 +14,7 @@
 # you haven't set up yet.
 #
 # Options (after "bash -s --"):  <theme>   --yes (accept every extra)   --no-extras   --skip-hyprland
+#                                --badge=mk2 (mission badge text; default mk3)
 
 set -euo pipefail
 
@@ -22,9 +23,10 @@ HYPR_INSTALLER="${RETRO_HYPR_INSTALLER:-https://github.com/LinuxBeginnings/Arch-
 SRC="$HOME/.local/share/retro-orbit"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 RETRO_DIR="$CFG/retro-orbit"
-THEME=""; YES=0; EXTRAS=1; SKIP_HYPR=0
+THEME=""; YES=0; EXTRAS=1; SKIP_HYPR=0; BADGE=""
 for a in "$@"; do
   case "$a" in
+    --badge=*) BADGE="${a#--badge=}" ;;
     --yes|-y) YES=1 ;;
     --no-extras) EXTRAS=0 ;;
     --skip-hyprland) SKIP_HYPR=1 ;;
@@ -119,6 +121,7 @@ if [ -z "$THEME" ]; then
   fi
   THEME="${THEME:-orbit}"
 fi
+if [ -n "$BADGE" ]; then mkdir -p "$RETRO_DIR"; printf '%s\n' "$BADGE" | tr 'A-Z' 'a-z' > "$RETRO_DIR/badge"; fi
 ( cd "$SRC" && RETRO_FROM_SETUP=1 bash ./install.sh "$THEME" )
 RT="$RETRO_DIR/retro-theme.sh"
 

@@ -98,6 +98,13 @@ haven't set up yet. KoolDots updates itself separately (`cd ~/Arch-Hyprland && .
 
 ## Reference
 
+### Mission badge (MK3 / MK2)
+
+The wallpapers, lock, login and logout screens, boot menu, boot splash and early-boot logo all carry a mission badge.
+It says **MK3** by default. Switch a computer to **MK2** with `retro-theme --badge mk2` (back with `--badge mk3`),
+or install with it: `… setup.sh | bash -s -- --badge=mk2`. If the boot screens are themed, run `retro-theme --boot`
+once afterwards. To make another set, run `python3 variants/make.py MK4` in the repo.
+
 ### Bar layouts
 
 Pick one with **SUPER + ALT + B** (it stays put when you switch themes). Every layout works with all nine themes.
