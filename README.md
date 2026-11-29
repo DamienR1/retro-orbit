@@ -98,6 +98,19 @@ haven't set up yet. KoolDots updates itself separately (`cd ~/Arch-Hyprland && .
 
 ## Reference
 
+### Bar layouts
+
+Pick one with **SUPER + ALT + B** (it stays put when you switch themes). Every layout works with all nine themes.
+
+| Layout | Look |
+|---|---|
+| `TOP-Retro-Orbit` | The classic: one sticker bar across the top |
+| `TOP-Retro-Islands` | Three floating stickers — workspaces, the clock (with a stripe tab), and stats + controls |
+| `TOP-Retro-Patches` | Every module is its own little sticker; round workspace patches; big clock patch |
+| `DUAL-Retro-Split` | A slim strip on top (clock + stats) and a floating dock at the bottom (workspaces, tray, battery, volume) |
+
+RAM shows as a percentage; click it to see GB used.
+
 ### Using it with the KoolDots pickers
 
 Each theme's parts show up in the normal KoolDots menus, so you can mix and match:

@@ -10,6 +10,7 @@
   "$HOME/.config/hypr/waybar/ModulesCustom",
   "$HOME/.config/hypr/waybar/ModulesGroups",
   "$HOME/.config/hypr/waybar/UserModules",
+  "$HOME/.config/hypr/waybar/ModulesRetro",
   ],
 "layer": "top",
 "exclusive": true,
@@ -53,103 +54,4 @@
 	"custom/retro_theme",
 	"custom/separator#blank",
 	],
-
-"custom/arch": {
-	"format": " ",
-	"tooltip": false,
-	"on-click": "rofi -show drun"
-},
-
-"custom/retro_theme": {
-	"format": "◐",
-	"tooltip-format": "Retro Orbit themes",
-	"on-click": "$HOME/.config/retro-orbit/retro-theme.sh"
-},
-
-"network#retro": {
-	"interval": 1,
-	"format": "{ifname}",
-	"format-wifi": "󰇚 {bandwidthDownBytes}  󰕒 {bandwidthUpBytes}",
-	"format-ethernet": "󰇚 {bandwidthDownBytes}  󰕒 {bandwidthUpBytes}",
-	"format-disconnected": "󰌙 offline",
-	"format-linked": "󰈁 {ifname} (No IP)",
-	"tooltip-format-wifi": "{essid} {icon} {signalStrength}%\n{ipaddr}",
-	"tooltip-format-ethernet": "{ifname} 󰌘 {ipaddr}",
-	"tooltip-format-disconnected": "󰌙 Disconnected",
-	"format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
-	"min-length": 22,
-	"on-click-right": "$HOME/.config/hypr/scripts/WaybarScripts.sh --nmtui"
-},
-
-"clock#retro": {
-	"format": "{:L%A %d.%m.%Y - %H:%M}",
-	"tooltip-format": "<span size='larger'>{:%Y %B}</span>\n<tt>{calendar}</tt>",
-	"calendar-weeks-pos": "right",
-	"today-format": "<span color='#E8742C' weight='ultrabold'>{}</span>",
-	"format-calendar": "<span weight='normal'>{}</span>",
-	"format-calendar-weeks": "<span color='#6FA8C7'><b>W{:%V}</b></span>",
-	"format-calendar-weekdays": "<span color='#E9B44C'><b>{}</b></span>",
-	"on-scroll": { "calendar": 1 }
-},
-
-"battery#retro": {
-	"align": 0,
-	"rotate": 0,
-	"full-at": 100,
-	"design-capacity": false,
-	"states": { "good": 95, "warning": 30, "critical": 15 },
-	"format": "Battery {icon}  {capacity}%",
-	"format-charging": "Battery  {capacity}%",
-	"format-plugged": "Battery 󱘖 {capacity}%",
-	"format-alt-click": "click",
-	"format-full": "Battery {icon} Full",
-	"format-alt": "Battery {icon} {time}",
-	"format-icons": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
-	"format-time": "{H}h {M}min",
-	"tooltip": true,
-	"tooltip-format": "{timeTo} {power}w",
-	"on-click-middle": "$HOME/.config/hypr/scripts/ChangeBlur.sh",
-	"on-click-right": "$HOME/.config/hypr/scripts/Wlogout.sh"
-},
-
-"cpu#retro": {
-	"format": "Cpu  󰍛  {usage}%",
-	"interval": 1,
-	"min-length": 5,
-	"format-alt-click": "click",
-	"format-alt": "{icon0}{icon1}{icon2}{icon3} {usage:>2}% 󰍛",
-	"format-icons": ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
-	"on-click-right": "gnome-system-monitor"
-},
-
-"disk#retro": {
-	"interval": 30,
-	"path": "/",
-	"format": "Disk 󰋊  {used}",
-	"on-click-right": "baobab"
-},
-
-"memory#retro": {
-	"interval": 10,
-	"format": "Ram  󰾆  {used:0.1f}G",
-	"format-alt": "Ram    {percentage}%    󰾆",
-	"format-alt-click": "click",
-	"tooltip": true,
-	"tooltip-format": "Ram    {used:0.1f}GB/{total:0.1f}G",
-	"on-click-right": "kitty --title btop sh -c 'btop'"
-},
-
-"temperature#retro": {
-	"interval": 10,
-	"tooltip": true,
-	"hwmon-path": [
-		"/sys/class/hwmon/hwmon1/temp1_input",
-		"/sys/class/thermal/thermal_zone0/temp"
-	],
-	"critical-threshold": 82,
-	"format-critical": "Temp {icon}  {temperatureC}°C",
-	"format": "Temp {icon}  {temperatureC}°C",
-	"format-icons": [" 󰈸"],
-	"on-click-right": "kitty --title nvtop sh -c 'nvtop'"
-},
 }

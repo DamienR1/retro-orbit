@@ -329,7 +329,10 @@ render_theme_files() {  # every theme → its own entry in each KoolDots picker
     )
   done
   ( NAME=orbit; source "$RETRO_DIR/themes/orbit.palette"
-    render waybar-layout.jsonc "$HYPR/waybar/configs/TOP-Retro-Orbit" )
+    render waybar-layout.jsonc  "$HYPR/waybar/configs/TOP-Retro-Orbit"
+    render waybar-islands.jsonc "$HYPR/waybar/configs/TOP-Retro-Islands"
+    render waybar-patches.jsonc "$HYPR/waybar/configs/TOP-Retro-Patches"
+    render waybar-split.jsonc   "$HYPR/waybar/configs/DUAL-Retro-Split" )
 }
 
 pick() {
@@ -581,7 +584,13 @@ render_theme_files
 NAME="$THEME"; source "$PALETTE"
 
 # ---- Waybar: same symlinks WaybarLayout.sh / WaybarStyles.sh manage ----
-ln -sf "$HYPR/waybar/configs/TOP-Retro-Orbit" "$HYPR/waybar/config"
+# Modules shared by every Retro layout, in this theme's colors (calendar highlights)
+render waybar-modules.jsonc "$HYPR/waybar/ModulesRetro"
+# Keep whichever Retro layout you picked (SUPER+ALT+B); anything else switches to the classic one
+case "$(readlink "$HYPR/waybar/config" 2>/dev/null)" in
+  */configs/*Retro-*) ;;
+  *) ln -sf "$HYPR/waybar/configs/TOP-Retro-Orbit" "$HYPR/waybar/config" ;;
+esac
 ln -sf "$HYPR/waybar/style/$FILE.css"         "$HYPR/waybar/style.css"
 
 # ---- Rofi: same edit RofiThemeSelector.sh makes ----

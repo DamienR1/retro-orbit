@@ -180,7 +180,7 @@ fi
 
 "$RETRO_DIR/retro-theme.sh" --render >/dev/null
 say "Added to the KoolDots pickers:"
-say "  Waybar layout (SUPER+ALT+B):  TOP-Retro-Orbit"
+say "  Waybar layout (SUPER+ALT+B):  TOP-Retro-Orbit, TOP-Retro-Islands, TOP-Retro-Patches, DUAL-Retro-Split"
 say "  Waybar style  (SUPER+CTRL+B): Retro-Orbit, -Expedition, -Red-Planet, -Nebula, -Aurora, -Earthrise, -Solar, -Stardust, -Eclipse"
 say "  Rofi theme    (SUPER+CTRL+R): all nine"
 say "  Kitty theme   (SUPER+CTRL+K): all nine"
