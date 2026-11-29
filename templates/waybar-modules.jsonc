@@ -29,7 +29,7 @@
 },
 
 "clock#retro": {
-	"format": "{:L%A %d.%m.%Y - %H:%M}",
+	"format": "{:L%A %d.%m.%Y - {{CLOCK_TIME}}}",
 	"tooltip-format": "<span size='larger'>{:%Y %B}</span>\n<tt>{calendar}</tt>",
 	"calendar-weeks-pos": "right",
 	"today-format": "<span color='{{ACCENT}}' weight='ultrabold'>{}</span>",
@@ -101,7 +101,7 @@
 },
 
 "clock#retro-short": {
-	"format": "{:L%a %d %b · %H:%M}",
+	"format": "{:L%a %d %b · {{CLOCK_TIME}}}",
 	"tooltip-format": "<span size='larger'>{:%Y %B}</span>\n<tt>{calendar}</tt>",
 	"calendar-weeks-pos": "right",
 	"today-format": "<span color='{{ACCENT}}' weight='ultrabold'>{}</span>",

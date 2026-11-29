@@ -149,6 +149,13 @@ pkill -f 'retro-orbit/fuel-alerts.sh daemon' 2>/dev/null || true
 if [ -n "${WAYLAND_DISPLAY:-}" ]; then setsid -f "$RETRO_DIR/fuel-alerts.sh" daemon >/dev/null 2>&1 || true; fi
 say "Fuel alerts: warnings at 20% and 10%, chime when you plug in (hear them: retro-theme --fuel test)"
 
+# 12H/24H clock: KoolDots' toggle (Quick Settings) also updates the Retro bar clocks
+TWT="$HYPR/scripts/ToggleWaybarTime.sh"
+if [ -f "$TWT" ] && ! grep -q 'retro-theme.sh --clock-sync' "$TWT" && grep -q '^restart_waybar$' "$TWT"; then
+  backup "$TWT"
+  sed -i 's|^restart_waybar$|"$HOME/.config/retro-orbit/retro-theme.sh" --clock-sync >/dev/null 2>\&1 \|\| true  # Retro Orbit clocks\nrestart_waybar|' "$TWT"
+fi
+
 # Window animations: add the docking preset to the KoolDots Animations menu and use it once
 mkdir -p "$HYPR/animations"
 cp -f "$HERE/animations/Retro Orbit - Docking.lua" "$HYPR/animations/"

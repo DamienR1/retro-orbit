@@ -303,10 +303,18 @@ PY
   fi
 }
 
+clock_time() {  # follow KoolDots' 12H/24H clock setting (ToggleWaybarTime.sh edits its Modules file)
+  if grep -qE '^[[:space:]]*"format":.*%I' "$HYPR/waybar/Modules" 2>/dev/null; then
+    echo "%I:%M %p"
+  else
+    echo "%H:%M"
+  fi
+}
+
 render() {  # render <template> <output>   (uses the palette variables currently loaded)
   local tpl="$RETRO_DIR/templates/$1" out="$2" script=""
   mkdir -p "$(dirname "$out")"
-  for k in NAME LABEL FILE MISSION BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BORDER LAUNCHER_BG LAUNCHER_FG INPUT_BG BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG STRIPE1 STRIPE2 STRIPE3 STRIPE4 MENU_SEL MENU_SEL_FG APP_SEL APP_SEL_FG; do
+  for k in NAME LABEL FILE MISSION BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BORDER LAUNCHER_BG LAUNCHER_FG INPUT_BG BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG STRIPE1 STRIPE2 STRIPE3 STRIPE4 MENU_SEL MENU_SEL_FG APP_SEL APP_SEL_FG CLOCK_TIME; do
     script+="s|{{${k}}}|${!k:-}|g;"
   done
   for k in BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG STRIPE1 STRIPE2 STRIPE3 STRIPE4 MENU_SEL MENU_SEL_FG APP_SEL APP_SEL_FG; do
@@ -556,6 +564,11 @@ PY
     done
     touch "$RETRO_DIR/.discord-skip"
     echo "Retro Orbit Discord theme removed (restart Discord if it's open)."; exit 0 ;;
+  --clock-sync)   # run by KoolDots' 12H/24H toggle (hooked in by the installer)
+    THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
+    CLOCK_TIME="$(clock_time)"
+    render waybar-modules.jsonc "$HYPR/waybar/ModulesRetro"
+    exit 0 ;;
   --animations)
     ANIM_DIR="$HYPR/animations"; UANIM="$HYPR/UserConfigs/user_animations.lua"
     PRESET="$ANIM_DIR/Retro Orbit - Docking.lua"
@@ -593,6 +606,7 @@ NAME="$THEME"; source "$PALETTE"
 
 # ---- Waybar: same symlinks WaybarLayout.sh / WaybarStyles.sh manage ----
 # Modules shared by every Retro layout, in this theme's colors (calendar highlights)
+CLOCK_TIME="$(clock_time)"
 render waybar-modules.jsonc "$HYPR/waybar/ModulesRetro"
 # Keep whichever Retro layout you picked (SUPER+ALT+B); anything else switches to the classic one
 case "$(readlink "$HYPR/waybar/config" 2>/dev/null)" in
