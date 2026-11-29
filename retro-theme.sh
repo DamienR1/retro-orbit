@@ -61,7 +61,14 @@ apply_login() {  # apply_login [noninteractive]  (palette must be loaded)
   if [ -L "$dir/theme.conf" ] && [ -w "$target" ] && [ "${1:-}" != "setup" ]; then
     bash "$RETRO_DIR/sddm-apply.sh" "$dir" "$RETRO_DIR/sddm.values" "$WALLDIR/$FILE.png" && return 0
   fi
-  [ "${1:-}" = "noninteractive" ] && return 1
+  if [ "${1:-}" = "noninteractive" ]; then
+    # Something (e.g. KoolDots' "SDDM wallpaper" option, which edits theme.conf with sudo sed -i)
+    # replaced the link with a root-owned file. Re-link quietly if sudo still remembers the
+    # password; otherwise the switch notification asks for `retro-theme --login`.
+    sudo -n bash "$RETRO_DIR/sddm-apply.sh" "$dir" "$RETRO_DIR/sddm.values" "$WALLDIR/$FILE.png" "$(id -un)" \
+      >/dev/null 2>&1 && return 0
+    return 1
+  fi
   if sudo bash "$RETRO_DIR/sddm-apply.sh" "$dir" "$RETRO_DIR/sddm.values" "$WALLDIR/$FILE.png" "$(id -un)"; then
     touch "$RETRO_DIR/.login-enabled"
     return 0
@@ -704,7 +711,8 @@ fi
 # Updates silently if sudo still remembers your password; otherwise leaves a reminder.
 LOGIN_NOTE=""
 if [ -f "$RETRO_DIR/.login-enabled" ]; then
-  apply_login noninteractive >/dev/null 2>&1 || LOGIN_NOTE=" Run 'retro-theme --login' to update the login screen too."
+  apply_login noninteractive >/dev/null 2>&1 \
+    || LOGIN_NOTE=" Login screen didn't change (KoolDots' SDDM wallpaper option unlinks it) — run 'retro-theme --login' once to fix."
 fi
 
 command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "Switched to $LABEL.$LOGIN_NOTE${BOOT_NOTE:-}${MEDIA_NOTE:-}" || true
