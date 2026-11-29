@@ -184,8 +184,8 @@ say "  Waybar layout (SUPER+ALT+B):  TOP-Retro-Orbit, TOP-Retro-Islands, TOP-Ret
 say "  Waybar style  (SUPER+CTRL+B): Retro-Orbit, -Expedition, -Red-Planet, -Nebula, -Aurora, -Earthrise, -Solar, -Stardust, -Eclipse"
 say "  Rofi theme    (SUPER+CTRL+R): all nine"
 say "  Kitty theme   (SUPER+CTRL+K): all nine"
-say "  Wallpapers    (SUPER+W):      all six"
-say "  Wlogout theme picker:         all six"
+say "  Wallpapers    (SUPER+W):      all nine"
+say "  Wlogout theme picker:         all nine"
 say "  Lock screen: follows the active Retro theme (original saved; retro-theme --restore-lock)"
 
 "$RETRO_DIR/retro-theme.sh" "$THEME"

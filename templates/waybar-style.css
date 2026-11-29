@@ -230,9 +230,7 @@ tooltip label {
 window#waybar.retro-islands > box { background: transparent; border: none; }
 window#waybar.retro-islands .modules-left,
 window#waybar.retro-islands .modules-center,
-window#waybar.retro-islands #network,
-window#waybar.retro-islands #group-retro-stats,
-window#waybar.retro-islands #group-retro-ctrl {
+window#waybar.retro-islands #network {
   background-color: @barbg;
   border: 4px solid @outline;
   border-radius: 24px;
@@ -252,9 +250,50 @@ window#waybar.retro-islands #network {
   color: @pillfg;
   margin-right: 10px;
 }
-window#waybar.retro-islands #group-retro-stats { margin-right: 10px; }
+
+/* the stats island (cpu → disk) and the controls island (brightness → night light) are drawn
+   on the modules themselves: outline along top + bottom, rounded ends on the first and last */
 window#waybar.retro-islands #cpu,
-window#waybar.retro-islands #backlight { border-left: none; padding-left: 6px; }
+window#waybar.retro-islands #memory,
+window#waybar.retro-islands #temperature,
+window#waybar.retro-islands #disk,
+window#waybar.retro-islands #backlight,
+window#waybar.retro-islands #battery,
+window#waybar.retro-islands #pulseaudio,
+window#waybar.retro-islands #custom-nightlight {
+  background-color: @barbg;
+  color: @barfg;
+  border-top: 4px solid @outline;
+  border-bottom: 4px solid @outline;
+  border-left: none;
+  border-right: none;
+  border-radius: 0px;
+  margin: 0px;
+  padding: 0px 8px;
+}
+window#waybar.retro-islands #cpu,
+window#waybar.retro-islands #backlight {
+  border-left: 4px solid @outline;
+  border-radius: 24px 0px 0px 24px;
+  padding-left: 16px;
+}
+window#waybar.retro-islands #disk,
+window#waybar.retro-islands #custom-nightlight {
+  border-right: 4px solid @outline;
+  border-radius: 0px 24px 24px 0px;
+  padding-right: 16px;
+}
+window#waybar.retro-islands #disk { margin-right: 10px; }
+window#waybar.retro-islands #custom-nightlight { color: @active; }
+/* ◐ — its own little round sticker at the end */
+window#waybar.retro-islands #custom-retro_theme {
+  background-color: @pill;
+  color: @pillfg;
+  border: 4px solid @outline;
+  border-radius: 24px;
+  margin: 0px 0px 0px 10px;
+  padding: 0px 14px;
+}
 
 /* ═════════════════════════ Mission patches: every module its own sticker ═════════════════════════ */
 window#waybar.retro-patches > box { background: transparent; border: none; }

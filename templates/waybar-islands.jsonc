@@ -35,7 +35,14 @@
 	],
 "modules-right": [
 	"network#retro",
-	"group/retro-stats",
-	"group/retro-ctrl",
+	"cpu#retro",
+	"memory#retro",
+	"temperature#retro",
+	"disk#retro",
+	"backlight",
+	"battery#retro",
+	"pulseaudio",
+	"custom/nightlight",
+	"custom/retro_theme",
 	],
 }
