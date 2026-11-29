@@ -23,9 +23,9 @@
 
 "modules-left": [
 	"custom/arch",
-	"hyprland/workspaces#rw",
+	"hyprland/workspaces#patch",
 	"tray",
-	"group/notify",
+	"custom/swaync",
 	],
 "modules-center": [
 	"hyprland/submap",

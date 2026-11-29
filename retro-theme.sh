@@ -332,7 +332,8 @@ render_theme_files() {  # every theme → its own entry in each KoolDots picker
     render waybar-layout.jsonc  "$HYPR/waybar/configs/TOP-Retro-Orbit"
     render waybar-islands.jsonc "$HYPR/waybar/configs/TOP-Retro-Islands"
     render waybar-patches.jsonc "$HYPR/waybar/configs/TOP-Retro-Patches"
-    render waybar-split.jsonc   "$HYPR/waybar/configs/DUAL-Retro-Split" )
+    render waybar-split.jsonc   "$HYPR/waybar/configs/TOP-Retro-Split"
+    rm -f "$HYPR/waybar/configs/DUAL-Retro-Split" )   # old name
 }
 
 pick() {
@@ -588,6 +589,7 @@ NAME="$THEME"; source "$PALETTE"
 render waybar-modules.jsonc "$HYPR/waybar/ModulesRetro"
 # Keep whichever Retro layout you picked (SUPER+ALT+B); anything else switches to the classic one
 case "$(readlink "$HYPR/waybar/config" 2>/dev/null)" in
+  */configs/DUAL-Retro-Split) ln -sf "$HYPR/waybar/configs/TOP-Retro-Split" "$HYPR/waybar/config" ;;
   */configs/*Retro-*) ;;
   *) ln -sf "$HYPR/waybar/configs/TOP-Retro-Orbit" "$HYPR/waybar/config" ;;
 esac
