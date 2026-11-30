@@ -258,7 +258,7 @@ They always pop up on screen and play their sound, even in Do Not Disturb. Hear 
 | Login screen background stopped following theme switches | KoolDots' own "SDDM wallpaper" option (Quick Settings / wallpaper menu) unlinks it. Run `retro-theme --login` once; avoid that option while using Retro Orbit's login screen. |
 | `retro-theme: command not found` | Open a new terminal (the installer adds `~/.local/bin` to your PATH). |
 | Window borders change color after sleep or login | Run `retro-theme --reapply`; updating with the Part 2 command installs the hooks that keep them. |
-| Screen is zoomed / things overlap after opening the lid | Fixed by the installer (it pins the built-in screen to scale 1); re-run the Part 2 command. |
+| Screen is zoomed / things overlap after opening the lid | Set the scale you want in KoolDots' display settings (SUPER + ALT + D) and save it as a layout — KoolDots puts it back after the lid opens. |
 | Boot splash doesn't show | Run `retro-theme --boot` again. Make sure only one `arch-linux*.efi` is in `/boot/EFI/Linux`. |
 | Drifting stars don't move | They only play on the charger. Check with `retro-theme --live status`; the first loop takes a minute or two to build. Needs `mpvpaper` (`yay -S mpvpaper`). |
 | `spicetify-cli` fails to build from the AUR | Use Spicetify's own installer: `curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh \| sh`, then `retro-theme --spotify`. |

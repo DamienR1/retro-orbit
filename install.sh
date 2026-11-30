@@ -172,23 +172,20 @@ if [ ! -f "$RETRO_DIR/.animations-offered" ]; then
   say "Window animations: Retro Orbit - Docking (undo: retro-theme --restore-animations)"
 fi
 
-# Sleep/resume: keep the built-in screen at scale 1 so opening the lid doesn't zoom things
+# Display: earlier versions pinned the built-in screen to scale 1 in UserConfigs/monitors.lua.
+# That rule made KoolDots' display settings (SUPER+ALT+D / nwg-displays) treat the file as
+# hand-written and refuse to save, and it forced the scale back. KoolDots now restores your
+# layout after the lid opens itself, so take the rule out.
 UMON="$HYPR/UserConfigs/monitors.lua"
-if [ -f "$UMON" ] && ! grep -q 'Retro Orbit: built-in screen scale' "$UMON" \
-   && ! grep -Eq '^[[:space:]]*(output[[:space:]]*=[[:space:]]*"(eDP|LVDS)|hl\.monitor\(\{[^}]*"(eDP|LVDS))' "$UMON"; then
+if [ -f "$UMON" ] && grep -q 'Retro Orbit: built-in screen scale' "$UMON"; then
   backup "$UMON"
-  cat >> "$UMON" <<'LUA'
-
--- Retro Orbit: built-in screen scale. Opening the lid re-enables the panel with
--- scale "auto" unless a scale is set here, which zooms and overlaps everything.
-hl.monitor({
-    output = "eDP-1",
-    mode = "preferred",
-    position = "auto",
-    scale = "1",
-})
-LUA
-  say "Display: built-in screen pinned to scale 1 (fixes the zoom after waking from sleep)"
+  python3 - "$UMON" <<'PY'
+import re, sys
+p = sys.argv[1]; s = open(p).read()
+s = re.sub(r'\n*-- Retro Orbit: built-in screen scale\..*?\n\}\)\n?', '\n', s, flags=re.S)
+open(p, "w").write(s.rstrip("\n") + "\n")
+PY
+  say "Display: removed the old scale-1 pin, so the display settings can save your changes again"
 fi
 
 "$RETRO_DIR/retro-theme.sh" --render >/dev/null
