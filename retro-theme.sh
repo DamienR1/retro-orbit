@@ -22,6 +22,7 @@
 #   retro-theme --badge mk2|mk3 → which mission badge the wallpapers, lock/login/logout and boot screens show
 #   retro-theme --animations   → use the Retro Orbit docking window animations
 #   retro-theme --restore-animations → put your previous window animations back
+#   retro-theme --opacity solid|default → every window 100% opaque, or back to KoolDots' see-through look
 #
 # Every theme's pieces also show up on their own in the KoolDots menus:
 #   Waybar layout  SUPER+ALT+B   → TOP-Retro-Orbit
@@ -589,6 +590,42 @@ PY
     CLOCK_TIME="$(clock_time)"
     render waybar-modules.jsonc "$HYPR/waybar/ModulesRetro"
     exit 0 ;;
+  --opacity)
+    UWR="$HYPR/UserConfigs/user_window_rules.lua"; UDEC="$HYPR/UserConfigs/user_decorations.lua"
+    KCONF="$HYPR/UserConfigs/kitty.conf"; SAVED="$RETRO_DIR/opacity.before"
+    START='-- >>> Retro Orbit: solid windows'; END='-- <<< Retro Orbit: solid windows'
+    case "${2:-solid}" in
+      solid|100|on)
+        if [ ! -f "$SAVED" ]; then  # remember the old values once, for --opacity default
+          { printf 'INACTIVE=%s\n' "$(grep -oE '^[[:space:]]*inactive_opacity[[:space:]]*=[[:space:]]*[0-9.]+' "$UDEC" 2>/dev/null | grep -oE '[0-9.]+$' | head -n1)"
+            printf 'KITTY=%s\n' "$(grep -oE '^[[:space:]]*background_opacity[[:space:]]+[0-9.]+' "$KCONF" 2>/dev/null | awk '{print $2}' | head -n1)"
+          } > "$SAVED"
+        fi
+        mkdir -p "$HYPR/UserConfigs"; touch "$UWR"
+        sed -i "/^$START/,/^$END/d" "$UWR"
+        # loaded after KoolDots' own rules, so it wins over their per-app transparency
+        cat >> "$UWR" <<EOF
+$START (undo: retro-theme --opacity default)
+if hl.window_rule then
+  hl.window_rule({ name = "retro-orbit-solid-windows", match = { class = ".*" }, opacity = "1.0 1.0" })
+end
+$END
+EOF
+        [ -f "$UDEC" ] && sed -i -E 's/^([[:space:]]*inactive_opacity[[:space:]]*=[[:space:]]*)[0-9.]+/\11.0/' "$UDEC"
+        [ -f "$KCONF" ] && sed -i -E 's/^([[:space:]]*background_opacity[[:space:]]+)[0-9.]+/\11.0/' "$KCONF"
+        MSG="Windows are now 100% opaque (focused and unfocused)." ;;
+      default|off|restore)
+        [ -f "$UWR" ] && sed -i "/^$START/,/^$END/d" "$UWR"
+        INACTIVE=""; KITTY=""; [ -f "$SAVED" ] && . "$SAVED"
+        [ -f "$UDEC" ] && sed -i -E "s/^([[:space:]]*inactive_opacity[[:space:]]*=[[:space:]]*)[0-9.]+/\1${INACTIVE:-0.95}/" "$UDEC"
+        [ -f "$KCONF" ] && sed -i -E "s/^([[:space:]]*background_opacity[[:space:]]+)[0-9.]+/\1${KITTY:-0.9}/" "$KCONF"
+        rm -f "$SAVED"
+        MSG="Window transparency is back to the KoolDots defaults." ;;
+      *) echo "usage: retro-theme --opacity solid|default"; exit 1 ;;
+    esac
+    command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
+    for pid in $(pidof kitty 2>/dev/null); do kill -SIGUSR1 "$pid" 2>/dev/null || true; done
+    echo "$MSG"; exit 0 ;;
   --animations)
     ANIM_DIR="$HYPR/animations"; UANIM="$HYPR/UserConfigs/user_animations.lua"
     PRESET="$ANIM_DIR/Retro Orbit - Docking.lua"

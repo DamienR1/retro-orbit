@@ -162,6 +162,15 @@ if [ -f "$TWT" ] && ! grep -q 'retro-theme.sh --clock-sync' "$TWT" && grep -q '^
   sed -i 's|^restart_waybar$|"$HOME/.config/retro-orbit/retro-theme.sh" --clock-sync >/dev/null 2>\&1 \|\| true  # Retro Orbit clocks\nrestart_waybar|' "$TWT"
 fi
 
+# Solid windows (100% opacity) by default, once; undo: retro-theme --opacity default
+if [ ! -f "$RETRO_DIR/.opacity-offered" ]; then
+  backup "$HYPR/UserConfigs/user_window_rules.lua"
+  backup "$HYPR/UserConfigs/user_decorations.lua"
+  RETRO_DIR="$RETRO_DIR" "$HERE/retro-theme.sh" --opacity solid >/dev/null 2>&1 || true
+  touch "$RETRO_DIR/.opacity-offered"
+  say "Windows: 100% opaque (undo: retro-theme --opacity default)"
+fi
+
 # Window animations: add the docking preset to the KoolDots Animations menu and use it once
 mkdir -p "$HYPR/animations"
 cp -f "$HERE/animations/Retro Orbit - Docking.lua" "$HYPR/animations/"
