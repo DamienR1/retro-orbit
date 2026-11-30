@@ -1,0 +1,24 @@
+/* Retro Orbit for Steam — {{LABEL}}. Written by retro-theme on every theme switch; don't edit here. */
+:root {
+  --ro-bg: {{BG}};
+  --ro-bg2: {{BG2}};
+  --ro-fg: {{FG}};
+  --ro-fg-dim: rgba({{FG_RGBC}}, .62);
+  --ro-accent: {{ACCENT}};
+  --ro-accent-hover: {{ACCENT2}};
+  --ro-onaccent: {{ON_ACCENT}};
+  --ro-accent2: {{ACCENT2}};
+  --ro-cool: {{COOL}};
+  --ro-muted: {{MUTED}};
+  --ro-muted-soft: rgba({{MUTED_RGBC}}, .55);
+  --ro-warn: {{WARN}};
+  --ro-sticker: {{BAR_BG}};
+  --ro-ink: {{BAR_FG}};
+  --ro-outline: {{BAR_OUTLINE}};
+  --ro-s1: {{STRIPE1}};
+  --ro-s2: {{STRIPE2}};
+  --ro-s3: {{STRIPE3}};
+  --ro-s4: {{STRIPE4}};
+  --ro-gradient: linear-gradient(90deg, {{STRIPE1}}, {{STRIPE2}}, {{STRIPE3}}, {{STRIPE4}});
+  --ro-radius: 12px;
+}

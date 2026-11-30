@@ -1,0 +1,43 @@
+/* ==========================================================================
+   Retro Orbit for Steam (Millennium) — Store and Community pages
+   A light touch: the store keeps its own artwork; buttons, links and
+   scrollbars pick up the theme.
+   ========================================================================== */
+html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 12px; }
+*::-webkit-scrollbar-track { background: var(--ro-bg) !important; }
+*::-webkit-scrollbar-thumb {
+  border: 3px solid transparent !important; border-radius: 999px !important;
+  background-clip: content-box !important; background-color: var(--ro-muted) !important;
+}
+*::-webkit-scrollbar-thumb:hover { background-color: var(--ro-accent) !important; }
+
+/* purchase / install / play buttons: accent pills */
+.btn_green_steamui, [class^="btn_green_"], .btn_green_white_innerfade, .btn_blue_steamui, [class^="btn_blue_"] {
+  border-radius: 999px !important; border: 2px solid var(--ro-outline) !important;
+  background: var(--ro-accent) !important; color: var(--ro-onaccent) !important; text-shadow: none !important;
+}
+.btn_green_steamui:hover, [class^="btn_green_"]:hover, .btn_blue_steamui:hover, [class^="btn_blue_"]:hover {
+  background: var(--ro-accent-hover) !important;
+}
+.btn_green_steamui span, [class^="btn_green_"] span, .btn_blue_steamui span, [class^="btn_blue_"] span,
+.btn_green_white_innerfade span {
+  background: transparent !important; color: var(--ro-onaccent) !important; border-radius: 999px !important;
+}
+/* everyday buttons: sticker pills */
+.btnv6_blue_hoverfade, [class^="btnv6_"], .btn_grey_steamui, .btn_grey_black, .btn_darkblue_white_innerfade {
+  border-radius: 999px !important; border: 2px solid var(--ro-outline) !important;
+  background: var(--ro-sticker) !important; color: var(--ro-ink) !important; text-shadow: none !important;
+}
+.btnv6_blue_hoverfade span, [class^="btnv6_"] span, .btn_grey_steamui span, .btn_grey_black span,
+.btn_darkblue_white_innerfade span { background: transparent !important; color: var(--ro-ink) !important; }
+.btnv6_blue_hoverfade:hover, [class^="btnv6_"]:hover { background: var(--ro-accent2) !important; }
+
+/* discount badges */
+.discount_pct, .discount_block .discount_pct {
+  background: var(--ro-accent2) !important; color: var(--ro-ink) !important; border-radius: 999px !important;
+}
+
+/* progress bars (achievements, profile badges) */
+.achieveBarProgress, .progress_bar .progress, .profile_xp_block_remaining_bar_progress, .progress_bar_inner {
+  background: var(--ro-gradient) !important; border-radius: 999px !important;
+}

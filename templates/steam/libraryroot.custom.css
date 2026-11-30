@@ -1,0 +1,219 @@
+/* ==========================================================================
+   Retro Orbit for Steam (Millennium) — library, menus and dialogs
+   Steam's class names are hashed; these follow the names in current Steam
+   builds (Nov 2026). Colors come from the :root block above this one.
+   ========================================================================== */
+
+/* ---------- Base surfaces ---------- */
+._1ENHEsrSLcTRtPQFl1F-wL { background-color: var(--ro-bg) !important; }
+._3FmxxjyWNHU1PrBGnBe6tm._2l416KfEtI4CL0mCUEmOBw { background-image: none !important; background-color: var(--ro-bg) !important; }
+
+/* Steam's own accent variables (buttons with data-accent-color) */
+:root [data-accent-color=blue], :root:has(.BvATwcUCrt0->div[data-accent-color=blue]) {
+  --color-accent-8: var(--ro-accent); --color-accent-10: var(--ro-accent-hover);
+}
+:root [data-accent-color=green], :root:has(.BvATwcUCrt0->div[data-accent-color=green]) {
+  --color-accent-8: var(--ro-accent); --color-accent-10: var(--ro-accent-hover);
+}
+:root [data-accent-color=dull], :root:has(.BvATwcUCrt0->div[data-accent-color=dull]) {
+  --color-accent-8: var(--ro-sticker); --color-accent-10: var(--ro-accent2);
+}
+
+/* Scrollbars */
+*::-webkit-scrollbar { width: 12px !important; }
+*::-webkit-scrollbar-track { background: transparent !important; }
+*::-webkit-scrollbar-thumb {
+  border: 3px solid transparent !important; border-radius: 999px !important;
+  background-clip: content-box !important; background-color: var(--ro-muted) !important;
+}
+*::-webkit-scrollbar-thumb:hover { background-color: var(--ro-accent) !important; }
+
+/* ---------- Top bar: menu + STORE / LIBRARY / COMMUNITY ---------- */
+._3Z7VQ1IMk4E3HsHvrkLNgo {
+  background: none !important; background-color: var(--ro-bg2) !important;
+  border-bottom: 3px solid var(--ro-outline); box-shadow: none !important;
+}
+._1Ky59qmywxOUtNcI1cgmkX ._2Lu3d-5qLmW4i19ysTt2jT { color: var(--ro-fg-dim) !important; }
+._1Ky59qmywxOUtNcI1cgmkX ._2Lu3d-5qLmW4i19ysTt2jT:hover { color: var(--ro-fg) !important; }
+._7AlhCx3XGzBeIrQaCneUD ._19axKcqYRuaJ8vdYKYmtTQ { color: var(--ro-fg) !important; text-shadow: none !important; }
+/* the page you're on: a sticker pill instead of the blue underline */
+._7AlhCx3XGzBeIrQaCneUD._1gqEjB5QsKT_NftD1dEsdZ:not(._2cO0HdvLEGAdhosLekWsmo) ._19axKcqYRuaJ8vdYKYmtTQ {
+  padding: 0 12px; border-radius: 999px; border: 2px solid var(--ro-outline);
+  background: var(--ro-sticker); color: var(--ro-ink) !important;
+}
+._7AlhCx3XGzBeIrQaCneUD._1gqEjB5QsKT_NftD1dEsdZ:not(._2cO0HdvLEGAdhosLekWsmo) ._19axKcqYRuaJ8vdYKYmtTQ::after { display: none !important; }
+._3pXasCUulX4jjqO79s4q_F._2MkHZqf7MrgW3f8qGHiI8Z { display: none; }  /* blue focus line */
+
+/* window buttons */
+.title-area .title-area-icon:hover { background: var(--ro-muted) !important; }
+.title-area .title-area-icon.closeButton:hover { background: var(--ro-warn) !important; }
+
+/* ---------- Left sidebar: home, filters, search, game list ---------- */
+._3x1HklzyDs4TEjACrRO2tB { background-color: var(--ro-bg2) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._2TKEazUUS3TlniZfpc8OOe { background-color: var(--ro-bg2) !important; box-shadow: none !important; }
+._3x1HklzyDs4TEjACrRO2tB ._3pSPluBgf0NeR1kkCLWMhR {
+  border: 2px solid var(--ro-muted) !important; border-radius: var(--ro-radius) !important;
+  background-color: var(--ro-bg) !important;
+}
+._3x1HklzyDs4TEjACrRO2tB ._3pSPluBgf0NeR1kkCLWMhR:hover { border-color: var(--ro-accent) !important; }
+._20QAC4WMXm8qFE8waUT5oo,
+._3x1HklzyDs4TEjACrRO2tB ._20QAC4WMXm8qFE8waUT5oo._3qwXPrhpZYqVbJxrZDrvjy { background-color: var(--ro-bg2) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._20QAC4WMXm8qFE8waUT5oo ._12vo5L1hsNGdao6_ssuirS {
+  border-radius: 999px 0 0 999px; background-color: var(--ro-bg) !important;
+}
+._3x1HklzyDs4TEjACrRO2tB ._20QAC4WMXm8qFE8waUT5oo ._12vo5L1hsNGdao6_ssuirS .DialogTextInputBase {
+  border: none !important; box-shadow: none !important; background: transparent !important; color: var(--ro-fg) !important;
+}
+._3x1HklzyDs4TEjACrRO2tB ._20QAC4WMXm8qFE8waUT5oo .vCCmYvn9yQ_V8CpKupllU {
+  border-radius: 0 999px 999px 0; background-color: var(--ro-bg) !important;
+}
+._3x1HklzyDs4TEjACrRO2tB ._1ijTaXJJA5YWl_fW2IxcaT { background-color: var(--ro-bg2) !important; }
+
+/* collection headers: FAVORITES (14) */
+._3x1HklzyDs4TEjACrRO2tB ._2sYIghGVXJr6tsQVvcryy8 { background: none !important; box-shadow: none !important; border: none !important; }
+._3x1HklzyDs4TEjACrRO2tB ._2sYIghGVXJr6tsQVvcryy8 ._2mZ8LlvoUiyeEUtIWuTri { color: var(--ro-accent2) !important; letter-spacing: .6px; }
+._3x1HklzyDs4TEjACrRO2tB ._2sYIghGVXJr6tsQVvcryy8 ._29uten9Yy8q-n7woDEOXVF { color: var(--ro-fg-dim) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._2sYIghGVXJr6tsQVvcryy8 svg { fill: var(--ro-accent2) !important; color: var(--ro-accent2) !important; }
+
+/* games: rounded rows, the selected one is an accent pill */
+._3x1HklzyDs4TEjACrRO2tB ._2-O4ZG0KrnSrzISHBKctFQ {
+  border: 2px solid transparent !important; border-radius: 999px !important;
+  background: transparent !important; box-shadow: none !important;
+}
+._3x1HklzyDs4TEjACrRO2tB ._2-O4ZG0KrnSrzISHBKctFQ:hover { background-color: var(--ro-muted-soft) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._2-O4ZG0KrnSrzISHBKctFQ._1UBpAXP408Ez_L_mXhW5Q9 {
+  border-color: var(--ro-outline) !important; background-color: var(--ro-accent) !important;
+}
+._3x1HklzyDs4TEjACrRO2tB ._2-O4ZG0KrnSrzISHBKctFQ._1UBpAXP408Ez_L_mXhW5Q9,
+._3x1HklzyDs4TEjACrRO2tB ._2-O4ZG0KrnSrzISHBKctFQ._1UBpAXP408Ez_L_mXhW5Q9 * { color: var(--ro-onaccent) !important; }
+
+/* ---------- Game page: banner ---------- */
+/* the game's own artwork stays; a band of the four stripe colors sits under it */
+.NZMJ6g2iVnFsOOp-lDmIP { position: relative; }
+.NZMJ6g2iVnFsOOp-lDmIP::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; z-index: 3; pointer-events: none;
+  background: var(--ro-gradient);
+  border-top: 2px solid var(--ro-outline); border-bottom: 2px solid var(--ro-outline);
+}
+
+/* ---------- Game page: play bar ---------- */
+._3Y87YQY56ZCOqhgcZFaDc5 { background: none !important; background-color: var(--ro-bg2) !important; }
+._3Y87YQY56ZCOqhgcZFaDc5._1U7LKpx70kEsz3jJwAFOi-._3SSPIdErMyF10Bul9E0qhX { border-bottom: 3px solid var(--ro-outline); }
+
+/* PLAY → LAUNCH, as a big accent pill (Install/Update keep their words) */
+._3ydigb6zZAjJ0JCDgHwSYA._2AzIX5kl9k6JnxLfR5H4kX,
+._2AzIX5kl9k6JnxLfR5H4kX._2q-gZ3XJzlvSGHSF-GvSmi {
+  background: none !important; background-color: var(--ro-accent) !important;
+  border: 2px solid var(--ro-outline) !important; color: var(--ro-onaccent) !important;
+}
+._3ydigb6zZAjJ0JCDgHwSYA._2AzIX5kl9k6JnxLfR5H4kX { border-radius: 999px !important; }
+._1FnJ6dPuknQFQ2RTpKTI16:has(._2q-gZ3XJzlvSGHSF-GvSmi) ._3ydigb6zZAjJ0JCDgHwSYA._2AzIX5kl9k6JnxLfR5H4kX { border-radius: 999px 0 0 999px !important; }
+._2AzIX5kl9k6JnxLfR5H4kX._2q-gZ3XJzlvSGHSF-GvSmi { border-radius: 0 999px 999px 0 !important; border-left-width: 0 !important; }
+._3ydigb6zZAjJ0JCDgHwSYA._2AzIX5kl9k6JnxLfR5H4kX:hover,
+._2AzIX5kl9k6JnxLfR5H4kX._2q-gZ3XJzlvSGHSF-GvSmi:hover { background-color: var(--ro-accent-hover) !important; }
+._3ydigb6zZAjJ0JCDgHwSYA._2AzIX5kl9k6JnxLfR5H4kX:has(.SVGIcon_Trash) { background-color: var(--ro-warn) !important; }
+._3ydigb6zZAjJ0JCDgHwSYA._2AzIX5kl9k6JnxLfR5H4kX svg,
+._2AzIX5kl9k6JnxLfR5H4kX._2q-gZ3XJzlvSGHSF-GvSmi svg { color: var(--ro-onaccent) !important; fill: var(--ro-onaccent) !important; }
+._3ydigb6zZAjJ0JCDgHwSYA._2AzIX5kl9k6JnxLfR5H4kX ._33cnXIqTRgRr49_FNXIHj6 { color: var(--ro-onaccent) !important; letter-spacing: 1px; }
+._3ydigb6zZAjJ0JCDgHwSYA._2AzIX5kl9k6JnxLfR5H4kX:has(.SVGIcon_Play) ._33cnXIqTRgRr49_FNXIHj6 { font-size: 0 !important; }
+._3ydigb6zZAjJ0JCDgHwSYA._2AzIX5kl9k6JnxLfR5H4kX:has(.SVGIcon_Play) ._33cnXIqTRgRr49_FNXIHj6::after {
+  content: "LAUNCH"; font-size: 18px; letter-spacing: 1px;
+}
+
+/* stats: LAST PLAYED / PLAY TIME / ACHIEVEMENTS … */
+._34lrt5-Fc3usZU6trA1P0- { color: var(--ro-fg-dim) !important; }
+._2TYVGoD27ZMfjRirKQNLfk { color: var(--ro-accent2) !important; }
+/* the little achievements bar next to the stats */
+._25YVDTaClw6Y2COPsU0UaV { border-radius: 999px !important; background: var(--ro-bg) !important; overflow: hidden; }
+._25YVDTaClw6Y2COPsU0UaV > * { background: var(--ro-gradient) !important; border-radius: 999px !important; }
+
+/* ⚙ / info / ♥ round sticker buttons */
+.lO1IF132jJ1gc9yz2HYvV ._3qDWQGB0rtwM3qpXTb11Q- {
+  border: 2px solid var(--ro-outline) !important; border-radius: 999px !important;
+  background: var(--ro-sticker) !important; color: var(--ro-ink) !important;
+}
+.lO1IF132jJ1gc9yz2HYvV ._3qDWQGB0rtwM3qpXTb11Q- svg { color: var(--ro-ink) !important; fill: var(--ro-ink) !important; }
+.lO1IF132jJ1gc9yz2HYvV ._3qDWQGB0rtwM3qpXTb11Q-:hover { background: var(--ro-accent2) !important; }
+
+/* ---------- Game page: links bar (Store page, DLC, Community hub, …) ---------- */
+._3-V8vjmrwuJM6Ws3tsjFJj > div {
+  border-image: none !important; background: none !important; background-color: var(--ro-bg2) !important;
+  border: 2px solid var(--ro-muted); border-radius: var(--ro-radius);
+}
+._7k4qmaN8SUMvv6u-L81uk .DY4_wSF8h9T5o46hO5I9V ._1b6LYWVijW-9E4YV0keDWZ { border-radius: 999px !important; }
+._7k4qmaN8SUMvv6u-L81uk .DY4_wSF8h9T5o46hO5I9V ._1b6LYWVijW-9E4YV0keDWZ ._2sNDjgK9EWiPLdNGkjun-w { color: var(--ro-fg) !important; }
+._7k4qmaN8SUMvv6u-L81uk .DY4_wSF8h9T5o46hO5I9V ._1b6LYWVijW-9E4YV0keDWZ:hover {
+  background: var(--ro-sticker) !important; box-shadow: inset 0 0 0 2px var(--ro-outline);
+}
+._7k4qmaN8SUMvv6u-L81uk .DY4_wSF8h9T5o46hO5I9V ._1b6LYWVijW-9E4YV0keDWZ:hover ._2sNDjgK9EWiPLdNGkjun-w { color: var(--ro-ink) !important; }
+
+/* ---------- Game page: right column cards (Friends who play, Achievements) ---------- */
+._27RcNu8aXKBpYkHcNNrt-X ._2aor4XVOYzN1PBSREk0UbO ._2r4TK4BAuU-J4FuF_O7v_5,
+._31ptFGGMZrSQc5BCX1e5lm._2G5B7o_YoI__u11--EFjal._3KfxIwlXEvum7FCD_AM2_t {
+  border-image: none !important; background-image: none !important; box-shadow: none !important;
+  background-color: var(--ro-bg2) !important; border: 2px solid var(--ro-muted); border-radius: var(--ro-radius);
+}
+._38t1mljBjmJfqjpVzMT1CG { background: none !important; background-color: transparent !important; box-shadow: none !important; color: var(--ro-accent2) !important; }
+/* achievements progress bar */
+._3ns9185LizH61StaAXuAp6 {
+  height: 10px !important; border-radius: 999px !important; border: 2px solid var(--ro-outline);
+  background-color: var(--ro-bg) !important; overflow: hidden;
+}
+._3ns9185LizH61StaAXuAp6 ._3Rm36_oeAhvIg6ZYP9l1Jj { border-radius: 999px !important; background: var(--ro-gradient) !important; }
+
+/* ---------- Downloads bar along the bottom ---------- */
+._3vCzSrrXZzZjVJFZNg9SGu {
+  background: none !important; background-color: var(--ro-bg2) !important;
+  border-top: 3px solid var(--ro-outline); box-shadow: none !important;
+}
+.wi0pDywRgOCxhG7OqQNaA {
+  --color-progress-bar-foreground: var(--ro-accent);
+  --color-progress-bar-background: var(--ro-bg);
+  height: 10px !important; border-radius: 999px !important; border: 2px solid var(--ro-outline); overflow: hidden;
+}
+/* the filled part blends through all four colors */
+.wi0pDywRgOCxhG7OqQNaA::before, .wi0pDywRgOCxhG7OqQNaA::after, .wi0pDywRgOCxhG7OqQNaA > div {
+  background: var(--ro-gradient) !important; border-radius: 999px !important;
+}
+/* the download page's own speed text */
+._1BxZDLT8KveuJzn-1q4NTP .OS07NfYlp6v-Eh5oQ7dwn { color: var(--ro-accent2) !important; }
+
+/* ---------- Buttons, inputs, dialogs ---------- */
+button.DialogButton, .DialogButton {
+  border-radius: 999px !important; border: 2px solid var(--ro-outline) !important;
+  background: var(--ro-sticker) !important; color: var(--ro-ink) !important; box-shadow: none !important;
+}
+button.DialogButton:hover, .DialogButton:hover, .DialogButton.gpfocus { background: var(--ro-accent2) !important; color: var(--ro-ink) !important; }
+button.DialogButton.Primary, .DialogButton.Primary, .DialogButton._DialogLayout.Primary {
+  background: var(--ro-accent) !important; color: var(--ro-onaccent) !important;
+}
+button.DialogButton.Primary:hover, .DialogButton.Primary:hover { background: var(--ro-accent-hover) !important; }
+.DialogButton:disabled, .DialogButton.Disabled { opacity: .55; }
+.DialogTextInputBase, input.DialogTextInputBase {
+  border-radius: 999px !important; border: 2px solid var(--ro-muted) !important;
+  background: var(--ro-bg) !important; color: var(--ro-fg) !important;
+}
+.DialogTextInputBase:focus { border-color: var(--ro-accent) !important; }
+.ModalPosition_Content, .DialogContent._DialogLayout {
+  background: var(--ro-bg) !important; border: 3px solid var(--ro-outline); border-radius: var(--ro-radius);
+}
+
+/* menus (Steam / View / right-click …) */
+body.DesktopUI .PP7LM0Ow1K5qkR8WElLpt {
+  background: none !important; background-color: var(--ro-bg2) !important;
+  border: 3px solid var(--ro-outline) !important; border-radius: var(--ro-radius) !important;
+}
+body.DesktopUI ._1n7Wloe5jZ6fSuvV18NNWI, body.DesktopUI ._1BAKXmqQdWRWmWX9_CbhuY { border-radius: 999px; color: var(--ro-fg) !important; }
+body.DesktopUI ._1n7Wloe5jZ6fSuvV18NNWI:hover, body.DesktopUI ._1BAKXmqQdWRWmWX9_CbhuY:hover,
+body.DesktopUI ._1n7Wloe5jZ6fSuvV18NNWI._18z-3vkWndCBO5WJgFldRK {
+  background: var(--ro-accent) !important; color: var(--ro-onaccent) !important;
+}
+
+/* ---------- Plugins you already use ---------- */
+/* HowLongToBeat box on the banner */
+#hltb-for-millennium .hltb-info {
+  background: var(--ro-bg2) !important; border: 2px solid var(--ro-outline); border-radius: var(--ro-radius) !important;
+}
+#hltb-for-millennium .hltb-info .hltb-gametime { color: var(--ro-accent2) !important; }
+#hltb-for-millennium .hltb-info .hltb-label { color: var(--ro-fg-dim) !important; }
+#hltb-for-millennium .hltb-info .hltb-details-btn { color: var(--ro-cool) !important; }

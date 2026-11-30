@@ -255,6 +255,22 @@ They always pop up on screen and play their sound, even in Do Not Disturb. Hear 
 - **Spotify** (desktop app, via Spicetify): `curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh`, open Spotify once, then run `retro-theme --spotify`.
   Theme switches recolor Spotify without restarting it. Undo: `retro-theme --restore-spotify`.
 
+### Steam
+
+The *Retro Orbit* Steam theme runs on [Millennium](https://steambrew.app), the Steam theme loader.
+
+- **Look:** sticker-pill buttons and tabs, your selected game as an accent pill, a **LAUNCH** button,
+  a band of the four stripe colors under each game's banner (the game art stays), and the downloads
+  and achievement bars blend through the four stripe colors. Store and Community pages get a lighter touch.
+- **Install:** setup offers it when Steam is installed. By hand:
+  `curl -fsSL https://raw.githubusercontent.com/SteamClientHomebrew/Millennium/main/scripts/install.sh | bash`,
+  then `retro-theme --steam`.
+- **Theme switches** rewrite the Steam colors too; restart Steam to see them.
+- If Steam was open when it was installed, turn it on once: Steam Settings → Millennium → Themes → *Retro Orbit*.
+- **Undo:** close Steam, then `retro-theme --restore-steam` (bring it back: `retro-theme --steam`).
+- Steam renames its internal style names now and then; if part of Steam stops matching after a Steam update,
+  run the setup command again to pick up fixes.
+
 
 ## Troubleshooting
 

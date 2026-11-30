@@ -8,7 +8,7 @@
 #   1. If Hyprland + KoolDots aren't installed yet, runs the KoolDots Arch-Hyprland installer for you
 #      (it's interactive — this script tells you which answers to pick).
 #   2. Installs / updates Retro Orbit and applies your theme.
-#   3. Offers each optional extra (login screen, apps, boot screens, drifting stars, Spotify).
+#   3. Offers each optional extra (login screen, apps, boot screens, drifting stars, Spotify, Steam).
 #
 # Running it again updates Retro Orbit and keeps your current theme; it only asks about extras
 # you haven't set up yet.
@@ -162,6 +162,21 @@ if [ "$EXTRAS" = 1 ]; then
         curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh </dev/null || warn "Spicetify install failed"
       fi
       say "Last step for Spotify: open Spotify once, log in, quit it, then run:  retro-theme --spotify"
+    fi
+  fi
+  STEAM_HOME=""
+  for d in "$HOME/.local/share/Steam" "$HOME/.steam/steam"; do [ -d "$d/steamui" ] && STEAM_HOME="$d" && break; done
+  if [ -n "$STEAM_HOME" ] && [ ! -f "$RETRO_DIR/.steam-enabled" ] && [ ! -f "$RETRO_DIR/.steam-offered" ]; then asked=1
+    touch "$RETRO_DIR/.steam-offered"
+    if [ -d /usr/lib/millennium ]; then
+      ask "Theme Steam with Retro Orbit (Millennium is installed)?" y && { "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"; }
+    elif ask "Theme Steam with Retro Orbit? (installs Millennium, the Steam theme loader; asks for your password)" n; then
+      sudo pacman -S --needed --noconfirm jq >/dev/null 2>&1 || true
+      if curl -fsSL https://raw.githubusercontent.com/SteamClientHomebrew/Millennium/main/scripts/install.sh | bash <"${TTY:-/dev/null}"; then
+        "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"
+      else
+        warn "Millennium install failed — see https://docs.steambrew.app, then run: retro-theme --steam"
+      fi
     fi
   fi
   [ "$asked" = 0 ] && say "All extras are already set up."

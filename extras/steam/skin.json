@@ -1,0 +1,20 @@
+{
+    "name": "Retro Orbit",
+    "author": "drohrman",
+    "description": "Space-age sticker theme that follows retro-theme: pill buttons, a LAUNCH button and progress bars that blend through the four stripe colors. Colors change with every Retro Orbit theme switch.",
+    "version": "1.0.0",
+    "tags": ["Retro", "Space", "Hyprland", "Colorful"],
+    "github": { "owner": "DamienR1", "repo_name": "retro-orbit" },
+    "header_image": "https://raw.githubusercontent.com/DamienR1/retro-orbit/main/wallpapers/orbit.png",
+    "splash_image": "https://raw.githubusercontent.com/DamienR1/retro-orbit/main/wallpapers/orbit.png",
+    "Steam-WebKit": "webkit.css",
+    "UseDefaultPatches": true,
+    "Patches": [
+        { "MatchRegexString": "^Steam$", "TargetCss": "libraryroot.custom.css" },
+        { "MatchRegexString": "Menu$", "TargetCss": "libraryroot.custom.css" },
+        { "MatchRegexString": "Supernav$", "TargetCss": "libraryroot.custom.css" },
+        { "MatchRegexString": ".ModalDialogPopup", "TargetCss": "libraryroot.custom.css" },
+        { "MatchRegexString": ".FullModalOverlay", "TargetCss": "libraryroot.custom.css" },
+        { "MatchRegexString": ".friendsui-container", "TargetCss": "friends.custom.css" }
+    ]
+}

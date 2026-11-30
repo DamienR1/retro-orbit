@@ -18,6 +18,7 @@
 #   retro-theme --fuel test|off|on → low-battery "fuel" alerts and the charger "docked" chime
 #   retro-theme --spotify      → theme the Spotify desktop app with Spicetify (follows theme switches)
 #   retro-theme --restore-spotify / --restore-discord → put those apps back to their own look
+#   retro-theme --steam        → Steam theme (needs Millennium); --restore-steam puts Steam back
 #   retro-theme --discord      → (re)apply the Discord theme for Vencord / Vesktop (done automatically on switches)
 #   retro-theme --badge mk2|mk3 → which mission badge the wallpapers, lock/login/logout and boot screens show
 #   retro-theme --animations   → use the Retro Orbit docking window animations
@@ -238,6 +239,56 @@ discord_dirs() {  # every Vencord-based client config folder that exists
 }
 discord_running() { pgrep -xi 'vesktop|equibop|discord|discordcanary|discordptb|electron.*vesktop' >/dev/null 2>&1; }
 
+# ---- Steam (Millennium) ----
+STEAM_THEME="RetroOrbit"   # folder name Millennium lists (letters/digits only)
+MILLENNIUM_CFG="$CFG_HOME/millennium/config.json"
+steam_dirs() {  # every Steam install folder, once each
+  local d r seen=""
+  for d in "$HOME/.local/share/Steam" "$HOME/.steam/steam" "$HOME/.steam/root" \
+           "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam"; do
+    [ -d "$d/steamui" ] || [ -d "$d/millennium" ] || continue
+    r="$(readlink -f "$d")"
+    case " $seen " in *" $r "*) continue ;; esac
+    seen+=" $r"; echo "$r"
+  done
+}
+steam_running() { pgrep -x 'steam|steamwebhelper' >/dev/null 2>&1; }
+millennium_installed() { [ -d /usr/lib/millennium ] || [ -f "$MILLENNIUM_CFG" ]; }
+write_steam_theme() {  # palette loaded; writes the skin into every Steam install
+  local d out f tmp
+  tmp="$(mktemp -d)"
+  render steam/colors.css "$tmp/colors.css"
+  for f in libraryroot.custom.css webkit.css friends.custom.css; do
+    render "steam/$f" "$tmp/$f.body"
+    cat "$tmp/colors.css" "$tmp/$f.body" > "$tmp/$f"
+  done
+  for d in $(steam_dirs); do
+    for out in "$d/millennium/themes/$STEAM_THEME" "$d/steamui/skins/$STEAM_THEME"; do
+      # older Millennium versions read steamui/skins; only fill it if that folder is already there
+      case "$out" in */steamui/skins/*) [ -d "$d/steamui/skins" ] || continue ;; esac
+      mkdir -p "$out"
+      cp -f "$RETRO_DIR/extras/steam/skin.json" "$out/skin.json"
+      cp -f "$tmp/libraryroot.custom.css" "$tmp/webkit.css" "$tmp/friends.custom.css" "$out/"
+    done
+  done
+  rm -rf "$tmp"
+}
+steam_activate() {  # make Retro Orbit Millennium's active theme (only while Steam is closed)
+  [ -f "$MILLENNIUM_CFG" ] && command -v python3 >/dev/null 2>&1 || return 1
+  steam_running && return 1
+  python3 - "$MILLENNIUM_CFG" "$STEAM_THEME" "$RETRO_DIR/steam-theme.before" <<'STEAMPY'
+import json, os, sys
+p, name, before = sys.argv[1:4]
+d = json.load(open(p))
+t = d.setdefault("themes", {})
+old = t.get("activeTheme") or "default"
+if old != name and not os.path.exists(before):
+    open(before, "w").write(old + "\n")
+t["activeTheme"] = name
+json.dump(d, open(p, "w"), indent=4)
+STEAMPY
+}
+
 write_spicetify_theme() {  # all color schemes in one color.ini + the shared user.css
   local t
   mkdir -p "$SPICE_THEME_DIR"
@@ -302,6 +353,16 @@ PY
       # A Spotify update replaced the patched files — re-apply Spicetify quietly in the background
       ( spicetify -q backup >/dev/null 2>&1; spicetify -q --no-restart apply >/dev/null 2>&1 && write_spotify_live ) \
         >/dev/null 2>&1 &
+    fi
+  fi
+  # Steam (Millennium): write the skin into every Steam install unless turned off
+  if [ ! -f "$RETRO_DIR/.steam-skip" ] && [ -n "$(steam_dirs)" ]; then
+    write_steam_theme
+    if [ ! -f "$RETRO_DIR/.steam-enabled" ] && millennium_installed; then
+      if steam_activate; then touch "$RETRO_DIR/.steam-enabled"
+      else MEDIA_NOTE+=" Steam: pick 'Retro Orbit' once in Steam Settings → Millennium → Themes."; fi
+    elif [ -f "$RETRO_DIR/.steam-enabled" ] && steam_running; then
+      MEDIA_NOTE+=" Steam: restart it to see the new colors."
     fi
   fi
 }
@@ -603,6 +664,40 @@ PY
     done
     touch "$RETRO_DIR/.discord-skip"
     echo "Retro Orbit Discord theme removed (restart Discord if it's open)."; exit 0 ;;
+  --steam)
+    rm -f "$RETRO_DIR/.steam-skip"
+    THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
+    [ -n "$(steam_dirs)" ] || { echo "Couldn't find Steam. Install it (sudo pacman -S steam), open it once, then run this again."; exit 1; }
+    write_steam_theme
+    if ! millennium_installed; then
+      echo "Steam theme written. It needs Millennium to show up — install it with:"
+      echo "  curl -fsSL https://raw.githubusercontent.com/SteamClientHomebrew/Millennium/main/scripts/install.sh | bash"
+      echo "then run  retro-theme --steam  again."; exit 0
+    fi
+    touch "$RETRO_DIR/.steam-enabled"
+    if steam_activate; then
+      echo "Steam theme: Retro Orbit is on. Open Steam to see it."
+    else
+      echo "Steam theme written. Steam is open, so turn it on yourself once: Steam Settings → Millennium → Themes → Retro Orbit."
+      echo "(Or close Steam and run  retro-theme --steam  again.)"
+    fi
+    exit 0 ;;
+  --restore-steam)
+    if steam_running; then
+      echo "Close Steam first (Steam → Exit), then run  retro-theme --restore-steam  again."; exit 1
+    fi
+    if [ -f "$MILLENNIUM_CFG" ] && command -v python3 >/dev/null 2>&1; then
+      python3 - "$MILLENNIUM_CFG" "$(cat "$RETRO_DIR/steam-theme.before" 2>/dev/null || echo default)" "$STEAM_THEME" <<'STEAMPY'
+import json, sys
+p, old, name = sys.argv[1:4]
+d = json.load(open(p)); t = d.setdefault("themes", {})
+if t.get("activeTheme") == name: t["activeTheme"] = old
+json.dump(d, open(p, "w"), indent=4)
+STEAMPY
+    fi
+    for d in $(steam_dirs); do rm -rf "$d/millennium/themes/$STEAM_THEME" "$d/steamui/skins/$STEAM_THEME"; done
+    rm -f "$RETRO_DIR/.steam-enabled" "$RETRO_DIR/steam-theme.before"; touch "$RETRO_DIR/.steam-skip"
+    echo "Retro Orbit Steam theme removed; Steam is back to its previous theme."; exit 0 ;;
   --badge)
     want="$(printf '%s' "${2:-}" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')"
     SRC="${RETRO_SRC:-$HOME/.local/share/retro-orbit}"
