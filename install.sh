@@ -162,6 +162,9 @@ if [ -f "$TWT" ] && ! grep -q 'retro-theme.sh --clock-sync' "$TWT" && grep -q '^
   sed -i 's|^restart_waybar$|"$HOME/.config/retro-orbit/retro-theme.sh" --clock-sync >/dev/null 2>\&1 \|\| true  # Retro Orbit clocks\nrestart_waybar|' "$TWT"
 fi
 
+# Sound effects on/off entry in the app launcher
+RETRO_DIR="$RETRO_DIR" "$HERE/retro-theme.sh" --sounds refresh >/dev/null 2>&1 || true
+
 # Solid windows (100% opacity) by default, once; undo: retro-theme --opacity default
 if [ ! -f "$RETRO_DIR/.opacity-offered" ]; then
   backup "$HYPR/UserConfigs/user_window_rules.lua"

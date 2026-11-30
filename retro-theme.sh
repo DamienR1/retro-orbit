@@ -365,6 +365,26 @@ sounds_apply() {  # sounds_apply on|off — KoolDots' volume/screenshot/error so
   return 0
 }
 
+sounds_launcher() {  # the on/off entry in the app launcher ("launch sequence…")
+  local d="${XDG_DATA_HOME:-$HOME/.local/share}/applications" name icon
+  mkdir -p "$d"
+  if [ -f "$RETRO_DIR/.sounds-off" ]; then name="Sound Effects: Off — turn on"; icon="audio-volume-muted"
+  else name="Sound Effects: On — turn off"; icon="audio-volume-high"; fi
+  cat > "$d/retro-orbit-sounds.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=$name
+GenericName=Retro Orbit sound effects
+Comment=Turn system sound effects on or off (fuel alerts always sound)
+Keywords=sound;sounds;mute;audio;effects;beep;retro;orbit;
+Icon=$icon
+Exec=$RETRO_DIR/retro-theme.sh --sounds toggle
+Terminal=false
+Categories=Settings;
+EOF
+  command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$d" >/dev/null 2>&1 || true
+}
+
 pick() {
   command -v rofi >/dev/null 2>&1 || { echo "Usage: retro-theme <$(themes | tr '\n' '|')>"; exit 1; }
   local current="" menu="" choice rofi_cfg=()
@@ -611,8 +631,10 @@ PY
     case "$mode" in
       off) sounds_apply off; touch "$RETRO_DIR/.sounds-off"; MSG="Sound effects off (fuel alerts still sound)." ;;
       on)  sounds_apply on;  rm -f "$RETRO_DIR/.sounds-off"; MSG="Sound effects on." ;;
+      refresh) sounds_launcher; exit 0 ;;
       *) echo "usage: retro-theme --sounds on|off|toggle"; exit 1 ;;
     esac
+    sounds_launcher
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "$MSG" || true
     echo "$MSG"; exit 0 ;;
   --opacity)
