@@ -218,7 +218,7 @@ When you switch everything at once, the palette also goes to wallust as a color 
 
 - **Border colors at login and after sleep:** KoolDots recolors the window borders from the wallpaper at every login and every wake from sleep (hypridle re-runs its wallpaper restore). The installer adds `retro-theme.sh --startup` right after both. That's one line in `UserConfigs/user_startup.lua`, and it's chained after `WallpaperDaemon.sh` in `hypridle.conf`. The theme also writes the Retro palette into `wallust/wallust-hyprland.conf`, so Hyprland config reloads keep the right border colors.
 - **Wallpaper effects menu (SUPER+SHIFT+W):** Its search bar shows a wallpaper preview, which clashes with the Retro pill search bar. While a Retro Rofi theme is active, that preview is turned off (original saved in `~/.config/retro-orbit/`).
-- **Waking from sleep:** Opening the lid turns the built-in screen back on with scale "auto", which can zoom everything and make things overlap. The installer pins `eDP-1` to scale 1 in `UserConfigs/monitors.lua`. It skips this if you already set a scale for the built-in screen there.
+- **Display settings:** earlier versions pinned the built-in screen to scale 1 in `UserConfigs/monitors.lua`, which stopped KoolDots' display settings (SUPER + ALT + D / nwg-displays) from saving. The installer now removes that rule; set your scale there and save it as a layout.
 
 ### Undo
 
