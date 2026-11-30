@@ -22,6 +22,7 @@
 #   retro-theme --badge mk2|mk3 → which mission badge the wallpapers, lock/login/logout and boot screens show
 #   retro-theme --animations   → use the Retro Orbit docking window animations
 #   retro-theme --restore-animations → put your previous window animations back
+#   retro-theme --sounds on|off|toggle → system sound effects (volume, screenshot, login chime); fuel alerts still sound
 #   retro-theme --opacity solid|default → every window 100% opaque, or back to KoolDots' see-through look
 #
 # Every theme's pieces also show up on their own in the KoolDots menus:
@@ -353,6 +354,17 @@ render_theme_files() {  # every theme → its own entry in each KoolDots picker
     rm -f "$HYPR/waybar/configs/DUAL-Retro-Split" )   # old name
 }
 
+sounds_apply() {  # sounds_apply on|off — KoolDots' volume/screenshot/error sounds + app event sounds
+  local want="$1" snd="$HYPR/scripts/Sounds.sh" v=false
+  [ "$want" = off ] && v=true
+  [ -f "$snd" ] && sed -i -E "s/^mute=(true|false)/mute=$v/" "$snd"
+  if command -v gsettings >/dev/null 2>&1; then
+    if [ "$want" = off ]; then gsettings set org.gnome.desktop.sound event-sounds false 2>/dev/null
+    else gsettings set org.gnome.desktop.sound event-sounds true 2>/dev/null; fi
+  fi
+  return 0
+}
+
 pick() {
   command -v rofi >/dev/null 2>&1 || { echo "Usage: retro-theme <$(themes | tr '\n' '|')>"; exit 1; }
   local current="" menu="" choice rofi_cfg=()
@@ -364,6 +376,8 @@ pick() {
   done
   if [ -f "$RETRO_DIR/.live-enabled" ]; then menu+="✦ Drifting stars: on (turn off)|__live"$'\n'
   else menu+="✧ Drifting stars: off (turn on)|__live"$'\n'; fi
+  if [ -f "$RETRO_DIR/.sounds-off" ]; then menu+="🔇 Sound effects: off (turn on)|__sounds"$'\n'
+  else menu+="🔊 Sound effects: on (turn off)|__sounds"$'\n'; fi
   choice="$(printf '%s' "$menu" | cut -d'|' -f1 | rofi -dmenu -i -p "Retro Orbit" "${rofi_cfg[@]}")" || exit 0
   [ -z "$choice" ] && exit 0
   printf '%s' "$menu" | grep -F "${choice}|" | head -n1 | cut -d'|' -f2
@@ -390,7 +404,8 @@ case "${1:-}" in
     if [ ! -f "$RETRO_DIR/.apps-skip" ]; then
       command -v hyprctl >/dev/null && hyprctl setcursor "$FILE-Cursor" 24 >/dev/null 2>&1
       mark="${XDG_RUNTIME_DIR:-/tmp}/retro-orbit-login-chime"
-      if [ ! -e "$mark" ] && [ -f "$HYPR/sounds/login.ogg" ]; then
+      [ -f "$RETRO_DIR/.sounds-off" ] && sounds_apply off   # KoolDots updates can reset Sounds.sh
+      if [ ! -e "$mark" ] && [ ! -f "$RETRO_DIR/.sounds-off" ] && [ -f "$HYPR/sounds/login.ogg" ]; then
         touch "$mark"
         { command -v pw-play >/dev/null && pw-play "$HYPR/sounds/login.ogg"; } || { command -v paplay >/dev/null && paplay "$HYPR/sounds/login.ogg"; } || true
       fi
@@ -590,6 +605,16 @@ PY
     CLOCK_TIME="$(clock_time)"
     render waybar-modules.jsonc "$HYPR/waybar/ModulesRetro"
     exit 0 ;;
+  --sounds)
+    mode="${2:-toggle}"
+    if [ "$mode" = toggle ]; then if [ -f "$RETRO_DIR/.sounds-off" ]; then mode=on; else mode=off; fi; fi
+    case "$mode" in
+      off) sounds_apply off; touch "$RETRO_DIR/.sounds-off"; MSG="Sound effects off (fuel alerts still sound)." ;;
+      on)  sounds_apply on;  rm -f "$RETRO_DIR/.sounds-off"; MSG="Sound effects on." ;;
+      *) echo "usage: retro-theme --sounds on|off|toggle"; exit 1 ;;
+    esac
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "$MSG" || true
+    echo "$MSG"; exit 0 ;;
   --opacity)
     UWR="$HYPR/UserConfigs/user_window_rules.lua"; UDEC="$HYPR/UserConfigs/user_decorations.lua"
     KCONF="$HYPR/UserConfigs/kitty.conf"; SAVED="$RETRO_DIR/opacity.before"
@@ -651,7 +676,8 @@ EOF
     fi
     exit 0 ;;
   "")        THEME="$(pick)"; [ -z "$THEME" ] && exit 0
-             if [ "$THEME" = "__live" ]; then exec "$RETRO_DIR/live-wallpaper.sh" toggle; fi ;;
+             if [ "$THEME" = "__live" ]; then exec "$RETRO_DIR/live-wallpaper.sh" toggle; fi
+             if [ "$THEME" = "__sounds" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --sounds toggle; fi ;;
   *)         THEME="$1" ;;
 esac
 

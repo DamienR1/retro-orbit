@@ -235,6 +235,8 @@ When you switch everything at once, the palette also goes to wallust as a color 
 - **Docking window animations**: windows glide up and settle into place, and drop away when closed.
   It's also listed in the KoolDots Animations menu as *Retro Orbit - Docking*.
   Undo with `retro-theme --restore-animations`.
+- **Sound effects**: the ◐ menu has a *Sound effects* on/off row (or `retro-theme --sounds off` / `on`).
+  Off silences the volume, screenshot and error sounds, app event sounds and the login chime. Fuel alerts still play.
 - **Solid windows**: every window is 100% opaque, focused or not, the terminal included.
   For KoolDots' see-through look, run `retro-theme --opacity default`; `retro-theme --opacity solid` turns it back on.
 
