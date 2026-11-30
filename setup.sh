@@ -142,6 +142,11 @@ if [ "$EXTRAS" = 1 ]; then
       say "Boot screens: skipped (needs the GRUB boot loader)."
     fi
   fi
+  # boot screens were set up with a different badge (or before badges were tracked): refresh them
+  if [ -f "$RETRO_DIR/.boot-enabled" ] && \
+     [ "$(cat "$RETRO_DIR/badge" 2>/dev/null || echo mk3)" != "$(cat "$RETRO_DIR/.boot-badge" 2>/dev/null || echo unknown)" ]; then asked=1
+    ask "Update the boot menu and boot splash to the $(tr 'a-z' 'A-Z' < "$RETRO_DIR/badge" 2>/dev/null || echo MK3) badge? (asks for your password, ~1 min)" y && { "$RT" --boot <"${TTY:-/dev/null}" || warn "Boot step failed — retry: retro-theme --boot"; }
+  fi
   if [ ! -f "$RETRO_DIR/.live-enabled" ] && [ ! -f "$RETRO_DIR/.live-offered" ]; then asked=1
     touch "$RETRO_DIR/.live-offered"
     if ask "Drifting stars behind the stripes? (plays only on the charger; installs mpvpaper from the AUR)" n; then

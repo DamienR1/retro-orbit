@@ -410,6 +410,8 @@ case "${1:-}" in
        && sudo bash "$RETRO_DIR/boot-apply.sh" install-sync "$RETRO_DIR" "$(id -un)" "$THEME"; then
       sudo systemctl start --no-block retro-orbit-boot.service 2>/dev/null || true
       touch "$RETRO_DIR/.boot-enabled"
+      cat "$RETRO_DIR/badge" 2>/dev/null > "$RETRO_DIR/.boot-badge" || echo mk3 > "$RETRO_DIR/.boot-badge"
+      echo "Boot screens done (badge: $(tr 'a-z' 'A-Z' < "$RETRO_DIR/.boot-badge")). You'll see them at the next reboot."
     else
       exit 1
     fi
@@ -577,7 +579,10 @@ PY
     echo "Switching the mission badge to ${want^^}…"
     RETRO_FROM_SETUP=1 bash "$SRC/install.sh" "$(cat "$STATE" 2>/dev/null || echo orbit)" >/dev/null || exit 1
     echo "Done — wallpapers, lock, login and logout screens now show ${want^^}."
-    [ -f "$RETRO_DIR/.boot-enabled" ] && echo "Run  retro-theme --boot  once so the boot screens switch too."
+    if [ -f "$RETRO_DIR/.boot-enabled" ]; then
+      echo "Now the boot menu and boot splash:"
+      exec bash "$RETRO_DIR/retro-theme.sh" --boot
+    fi
     exit 0 ;;
   --clock-sync)   # run by KoolDots' 12H/24H toggle (hooked in by the installer)
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
