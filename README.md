@@ -255,6 +255,18 @@ They always pop up on screen and play their sound, even in Do Not Disturb. Hear 
 - **Spotify** (desktop app, via Spicetify): `curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh`, open Spotify once, then run `retro-theme --spotify`.
   Theme switches recolor Spotify without restarting it. Undo: `retro-theme --restore-spotify`.
 
+### RGB lights (OpenRGB)
+
+Your PC's RGB lights (fans, RAM, motherboard, GPU, keyboard…) can follow the theme through [OpenRGB](https://openrgb.org).
+
+- **Turn on:** setup offers it, or `sudo pacman -S openrgb` (reboot once), then `retro-theme --rgb on`.
+  There's also an *RGB lighting* on/off row in the ◐ menu once OpenRGB is installed.
+- **Styles:** `retro-theme --rgb accent` (every device in the theme's accent color, the default) or
+  `retro-theme --rgb stripes` (devices take the four stripe colors in turn).
+- Colors are set on every theme switch and again at login, since many devices forget them at boot.
+- **Turn off:** `retro-theme --rgb off` (your lights stay as they are; set them in OpenRGB as usual).
+- If a device doesn't change color, it may not have a *Static* mode — check it in the OpenRGB app.
+
 ### Steam
 
 The *Retro Orbit* Steam theme runs on [Millennium](https://steambrew.app), the Steam theme loader.

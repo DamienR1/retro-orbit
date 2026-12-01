@@ -23,6 +23,7 @@
 #   retro-theme --badge mk2|mk3 → which mission badge the wallpapers, lock/login/logout and boot screens show
 #   retro-theme --animations   → use the Retro Orbit docking window animations
 #   retro-theme --restore-animations → put your previous window animations back
+#   retro-theme --rgb on|off|accent|stripes → OpenRGB lights follow the theme (accent color, or the four stripe colors across devices)
 #   retro-theme --sounds on|off|toggle → system sound effects (volume, screenshot, login chime); fuel alerts still sound
 #   retro-theme --opacity solid|default → every window 100% opaque, or back to KoolDots' see-through look
 #
@@ -446,6 +447,25 @@ EOF
   command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$d" >/dev/null 2>&1 || true
 }
 
+rgb_apply() {  # OpenRGB: palette loaded; runs in the background so switches stay instant
+  [ -f "$RETRO_DIR/.rgb-enabled" ] && command -v openrgb >/dev/null 2>&1 || return 0
+  local style args=() n i c b=() colors
+  style="$(cat "$RETRO_DIR/rgb-style" 2>/dev/null || echo accent)"
+  openrgb --help 2>&1 | grep -q -- '--brightness' && b=(-b 100)   # some versions default to 0 without it
+  (
+    n="$(openrgb -l 2>/dev/null | grep -cE '^[0-9]+: ')"
+    [ "${n:-0}" -gt 0 ] || exit 0
+    colors=("${ACCENT#\#}")
+    [ "$style" = stripes ] && colors=("${STRIPE1#\#}" "${STRIPE2#\#}" "${STRIPE3#\#}" "${STRIPE4#\#}")
+    for ((i = 0; i < n; i++)); do
+      c="${colors[$((i % ${#colors[@]}))]}"
+      args+=(-d "$i" -m static -c "$c" "${b[@]}")
+    done
+    openrgb "${args[@]}" >"${XDG_RUNTIME_DIR:-/tmp}/retro-orbit-rgb.log" 2>&1
+  ) >/dev/null 2>&1 </dev/null &
+  disown 2>/dev/null || true
+}
+
 pick() {
   command -v rofi >/dev/null 2>&1 || { echo "Usage: retro-theme <$(themes | tr '\n' '|')>"; exit 1; }
   local current="" menu="" choice rofi_cfg=()
@@ -457,6 +477,10 @@ pick() {
   done
   if [ -f "$RETRO_DIR/.live-enabled" ]; then menu+="✦ Drifting stars: on (turn off)|__live"$'\n'
   else menu+="✧ Drifting stars: off (turn on)|__live"$'\n'; fi
+  if command -v openrgb >/dev/null 2>&1; then
+    if [ -f "$RETRO_DIR/.rgb-enabled" ]; then menu+="💡 RGB lighting: on (turn off)|__rgb"$'\n'
+    else menu+="💡 RGB lighting: off (turn on)|__rgb"$'\n'; fi
+  fi
   if [ -f "$RETRO_DIR/.sounds-off" ]; then menu+="🔇 Sound effects: off (turn on)|__sounds"$'\n'
   else menu+="🔊 Sound effects: on (turn off)|__sounds"$'\n'; fi
   choice="$(printf '%s' "$menu" | cut -d'|' -f1 | rofi -dmenu -i -p "Retro Orbit" "${rofi_cfg[@]}")" || exit 0
@@ -482,6 +506,7 @@ case "${1:-}" in
     [ -f "$RETRO_DIR/themes/$THEME.palette" ] || exit 0
     source "$RETRO_DIR/themes/$THEME.palette"
     apply_colors
+    rgb_apply   # many RGB devices forget their colors at boot
     if [ ! -f "$RETRO_DIR/.apps-skip" ]; then
       command -v hyprctl >/dev/null && hyprctl setcursor "$FILE-Cursor" 24 >/dev/null 2>&1
       mark="${XDG_RUNTIME_DIR:-/tmp}/retro-orbit-login-chime"
@@ -720,6 +745,24 @@ STEAMPY
     CLOCK_TIME="$(clock_time)"
     render waybar-modules.jsonc "$HYPR/waybar/ModulesRetro"
     exit 0 ;;
+  --rgb)
+    mode="${2:-toggle}"
+    if [ "$mode" = toggle ]; then if [ -f "$RETRO_DIR/.rgb-enabled" ]; then mode=off; else mode=on; fi; fi
+    case "$mode" in
+      on|accent|stripes)
+        command -v openrgb >/dev/null 2>&1 || { echo "OpenRGB isn't installed: sudo pacman -S openrgb  (then reboot once)"; exit 1; }
+        [ "$mode" = on ] || echo "$mode" > "$RETRO_DIR/rgb-style"
+        touch "$RETRO_DIR/.rgb-enabled"
+        THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
+        rgb_apply
+        MSG="RGB lighting follows the theme ($(cat "$RETRO_DIR/rgb-style" 2>/dev/null || echo accent)): $LABEL." ;;
+      off)
+        rm -f "$RETRO_DIR/.rgb-enabled"
+        MSG="RGB lighting no longer follows the theme (your lights stay as they are)." ;;
+      *) echo "usage: retro-theme --rgb on|off|toggle|accent|stripes"; exit 1 ;;
+    esac
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "$MSG" || true
+    echo "$MSG"; exit 0 ;;
   --sounds)
     mode="${2:-toggle}"
     if [ "$mode" = toggle ]; then if [ -f "$RETRO_DIR/.sounds-off" ]; then mode=on; else mode=off; fi; fi
@@ -794,7 +837,8 @@ EOF
     exit 0 ;;
   "")        THEME="$(pick)"; [ -z "$THEME" ] && exit 0
              if [ "$THEME" = "__live" ]; then exec "$RETRO_DIR/live-wallpaper.sh" toggle; fi
-             if [ "$THEME" = "__sounds" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --sounds toggle; fi ;;
+             if [ "$THEME" = "__sounds" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --sounds toggle; fi
+             if [ "$THEME" = "__rgb" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --rgb toggle; fi ;;
   *)         THEME="$1" ;;
 esac
 
@@ -856,6 +900,7 @@ render hyprlock.conf "$HYPR/hyprlock.conf"
 MEDIA_NOTE=""
 [ -f "$RETRO_DIR/.discord-skip" ] && discord_dirs() { :; }
 apply_media
+rgb_apply
 
 # ---- Fastfetch preset ----
 render fastfetch.jsonc "${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/retro-orbit.jsonc"

@@ -8,7 +8,7 @@
 #   1. If Hyprland + KoolDots aren't installed yet, runs the KoolDots Arch-Hyprland installer for you
 #      (it's interactive — this script tells you which answers to pick).
 #   2. Installs / updates Retro Orbit and applies your theme.
-#   3. Offers each optional extra (login screen, apps, boot screens, drifting stars, Spotify, Steam).
+#   3. Offers each optional extra (login screen, apps, boot screens, drifting stars, Spotify, Steam, RGB lights).
 #
 # Running it again updates Retro Orbit and keeps your current theme; it only asks about extras
 # you haven't set up yet.
@@ -176,6 +176,19 @@ if [ "$EXTRAS" = 1 ]; then
         "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"
       else
         warn "Millennium install failed — see https://docs.steambrew.app, then run: retro-theme --steam"
+      fi
+    fi
+  fi
+  if [ ! -f "$RETRO_DIR/.rgb-enabled" ] && [ ! -f "$RETRO_DIR/.rgb-offered" ]; then asked=1
+    touch "$RETRO_DIR/.rgb-offered"
+    if command -v openrgb >/dev/null 2>&1; then
+      ask "Make your RGB lights (OpenRGB) follow the theme colors?" y && "$RT" --rgb on
+    elif ask "Install OpenRGB so your PC's RGB lights follow the theme colors? (skip on PCs without RGB)" n; then
+      if sudo pacman -S --needed --noconfirm openrgb; then
+        "$RT" --rgb on
+        say "OpenRGB: reboot once so it can see every device (RAM and motherboard lights need the i2c driver)."
+      else
+        warn "OpenRGB install failed — retry: sudo pacman -S openrgb, then retro-theme --rgb on"
       fi
     fi
   fi
