@@ -8,7 +8,7 @@
 #   1. If Hyprland + KoolDots aren't installed yet, runs the KoolDots Arch-Hyprland installer for you
 #      (it's interactive — this script tells you which answers to pick).
 #   2. Installs / updates Retro Orbit and applies your theme.
-#   3. Offers each optional extra (login screen, apps, boot screens, drifting stars, Spotify, Steam, RGB lights).
+#   3. Offers each optional extra (login screen, apps, boot screens, drifting stars, Spotify, Steam, RGB lights, orbit-fetch).
 #
 # Running it again updates Retro Orbit and keeps your current theme; it only asks about extras
 # you haven't set up yet.
@@ -189,6 +189,22 @@ if [ "$EXTRAS" = 1 ]; then
         say "OpenRGB: reboot once so it can see every device (RAM and motherboard lights need the i2c driver)."
       else
         warn "OpenRGB install failed — retry: sudo pacman -S openrgb, then retro-theme --rgb on"
+      fi
+    fi
+  fi
+  # orbit-fetch: pixel planet + system info when a terminal opens (github.com/DamienR1/orbit-fetch)
+  ORBIT_FETCH_URL="https://raw.githubusercontent.com/DamienR1/orbit-fetch/main/setup.sh"
+  if [ -x "$HOME/.local/bin/orbit-fetch" ]; then
+    # already installed: keep it up to date along with Retro Orbit
+    curl -fsSL "$ORBIT_FETCH_URL" | bash >/dev/null 2>&1 && say "orbit-fetch: up to date" || warn "orbit-fetch update failed — retry: curl -fsSL $ORBIT_FETCH_URL | bash"
+  elif [ ! -f "$RETRO_DIR/.orbit-fetch-offered" ]; then asked=1
+    touch "$RETRO_DIR/.orbit-fetch-offered"
+    if ask "Install orbit-fetch (a pixel planet and system info when you open a terminal)?" y; then
+      command -v fastfetch >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm fastfetch || true
+      if curl -fsSL "$ORBIT_FETCH_URL" | bash; then
+        say "orbit-fetch installed: open a new terminal to see a planet."
+      else
+        warn "orbit-fetch install failed — retry: curl -fsSL $ORBIT_FETCH_URL | bash"
       fi
     fi
   fi

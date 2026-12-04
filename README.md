@@ -255,6 +255,13 @@ They always pop up on screen and play their sound, even in Do Not Disturb. Hear 
 - **Spotify** (desktop app, via Spicetify): `curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh`, open Spotify once, then run `retro-theme --spotify`.
   Theme switches recolor Spotify without restarting it. Undo: `retro-theme --restore-spotify`.
 
+### orbit-fetch
+
+[orbit-fetch](https://github.com/DamienR1/orbit-fetch) shows a pixel planet and your system info whenever a terminal opens.
+Setup offers it (and installs fastfetch if needed); once installed, every setup run updates it too.
+By hand: `curl -fsSL https://raw.githubusercontent.com/DamienR1/orbit-fetch/main/setup.sh | bash`.
+Undo: `bash ~/.local/share/orbit-fetch-src/uninstall.sh`.
+
 ### RGB lights (OpenRGB)
 
 Your PC's RGB lights (fans, RAM, motherboard, GPU, keyboard…) can follow the theme through [OpenRGB](https://openrgb.org).
