@@ -258,7 +258,7 @@ They always pop up on screen and play their sound, even in Do Not Disturb. Hear 
   every theme switch. If Discord was open during setup, turn it on once in Settings → Themes.
   Undo: `retro-theme --restore-discord` (bring it back: `retro-theme --discord`).
 - **Spotify** (desktop app, via Spicetify): `curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh`, open Spotify once, then run `retro-theme --spotify`.
-  Theme switches recolor Spotify without restarting it. Undo: `retro-theme --restore-spotify`.
+  Theme switches recolor Spotify without restarting it: the new colors show up as soon as you click back into Spotify (nothing runs in the background). Undo: `retro-theme --restore-spotify`.
 
 ### orbit-fetch
 

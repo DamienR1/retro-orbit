@@ -485,6 +485,7 @@ case "${1:-}" in
     spicetify -q config current_theme RetroOrbit color_scheme "$NAME" inject_css 1 replace_colors 1 inject_theme_js 1
     spicetify -q backup >/dev/null 2>&1 || true            # fails harmlessly if a backup exists
     if spicetify -q apply; then
+      cksum < "$RETRO_DIR/extras/spicetify/theme.js" | cut -d' ' -f1 > "$RETRO_DIR/.spotify-js-version"
       touch "$RETRO_DIR/.spotify-enabled"
       write_spotify_live || echo "(Couldn't write the live colors file — theme switches will apply the next time Spotify starts.)"
       echo "Spotify themed ($LABEL). From now on it follows your theme switches."

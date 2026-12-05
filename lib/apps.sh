@@ -86,7 +86,7 @@ spotify_xpui() {  # where Spotify (patched by Spicetify) loads its interface fro
   return 1
 }
 
-write_spotify_live() {  # palette loaded → the colors file theme.js reloads every 2 s
+write_spotify_live() {  # palette loaded → the colors file theme.js loads when you come back to Spotify
   local x; x="$(spotify_xpui)" || return 1
   [ -f "$x/index.html" ] && [ -w "$x" ] || return 1
   render spotify-live.css "$x/retro-orbit-live.css.tmp"
@@ -123,9 +123,12 @@ PY
   if [ -f "$RETRO_DIR/.spotify-enabled" ] && command -v spicetify >/dev/null 2>&1; then
     write_spicetify_theme
     spicetify -q config current_theme RetroOrbit color_scheme "$NAME" inject_theme_js 1 >/dev/null 2>&1
-    # Open Spotify picks the new colors up within ~2 s (theme.js reloads retro-orbit-live.css)
-    if ! write_spotify_live; then
-      # A Spotify update replaced the patched files — re-apply Spicetify quietly in the background
+    # Open Spotify picks the new colors up as soon as you click into it (theme.js reloads retro-orbit-live.css)
+    js_ver="$(cksum < "$RETRO_DIR/extras/spicetify/theme.js" 2>/dev/null | cut -d' ' -f1)"
+    if ! write_spotify_live || [ "$js_ver" != "$(cat "$RETRO_DIR/.spotify-js-version" 2>/dev/null)" ]; then
+      # A Spotify update replaced the patched files, or Retro Orbit's theme.js changed —
+      # re-apply Spicetify quietly in the background (open Spotify gets it on its next start)
+      echo "$js_ver" > "$RETRO_DIR/.spotify-js-version"
       ( spicetify -q backup >/dev/null 2>&1; spicetify -q --no-restart apply >/dev/null 2>&1 && write_spotify_live ) \
         >/dev/null 2>&1 &
     fi
