@@ -72,6 +72,7 @@ mkdir -p "$RETRO_DIR/wallpapers"
 rm -rf "$RETRO_DIR/wlogout"
 cp -r "$HERE/themes" "$HERE/templates" "$HERE/zsh" "$HERE/wlogout" "$RETRO_DIR/"
 cp "$HERE"/wallpapers/*.png "$RETRO_DIR/wallpapers/"
+rm -rf "$RETRO_DIR/lib"; cp -r "$HERE/lib" "$RETRO_DIR/"
 cp "$HERE/retro-theme.sh" "$HERE/sddm-apply.sh" "$HERE/boot-apply.sh" "$HERE/boot-sync.sh" "$RETRO_DIR/"
 cp "$HERE/live-wallpaper.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/live-wallpaper.sh"
 cp "$HERE/fuel-alerts.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/fuel-alerts.sh"
@@ -138,14 +139,13 @@ if [ -f "$HIDLE" ] && grep -q 'scripts/WallpaperDaemon.sh' "$HIDLE" && ! grep -q
   say "Wake from sleep: Retro border colors now come back after the laptop wakes"
 fi
 
-# Drifting-star wallpaper: a tiny watcher that starts/stops it with the charger (it stays off
-# until you turn it on from the ◐ menu or with: retro-theme --live on)
-if [ -f "$USTART" ] && ! grep -q 'live-wallpaper.sh daemon' "$USTART" && grep -q '^local startup_commands = {' "$USTART"; then
-  backup "$USTART"
-  sed -i '0,/^local startup_commands = {/s||local startup_commands = {\n  "$HOME/.config/retro-orbit/live-wallpaper.sh daemon", -- Retro Orbit: drifting stars (on the charger only)|' "$USTART"
+# Drifting-star wallpaper (optional; setup asks): its watcher runs at login only while it's on
+if [ -f "$RETRO_DIR/.live-enabled" ]; then
+  RETRO_QUIET=1 RETRO_DIR="$RETRO_DIR" "$RETRO_DIR/live-wallpaper.sh" on >/dev/null 2>&1 || true
+else
+  [ -f "$USTART" ] && sed -i '/live-wallpaper\.sh daemon/d' "$USTART"
+  pkill -f 'retro-orbit/live-wallpaper.sh daemon' 2>/dev/null || true
 fi
-pkill -f 'retro-orbit/live-wallpaper.sh daemon' 2>/dev/null || true
-if [ -n "${WAYLAND_DISPLAY:-}" ]; then setsid -f "$RETRO_DIR/live-wallpaper.sh" daemon >/dev/null 2>&1 || true; fi
 
 # Fuel alerts: low-battery warnings at 20% / 10% and a "docked" chime on the charger
 if [ -f "$USTART" ] && ! grep -q 'fuel-alerts.sh daemon' "$USTART" && grep -q '^local startup_commands = {' "$USTART"; then
@@ -162,8 +162,18 @@ if [ -f "$TWT" ] && ! grep -q 'retro-theme.sh --clock-sync' "$TWT" && grep -q '^
   sed -i 's|^restart_waybar$|"$HOME/.config/retro-orbit/retro-theme.sh" --clock-sync >/dev/null 2>\&1 \|\| true  # Retro Orbit clocks\nrestart_waybar|' "$TWT"
 fi
 
-# Sound effects on/off entry in the app launcher
-RETRO_DIR="$RETRO_DIR" "$HERE/retro-theme.sh" --sounds refresh >/dev/null 2>&1 || true
+# KoolDots' own theme tools (wallpaper picker, rainbow borders, waybar/rofi/kitty/wlogout/animation
+# menus) rewrite what Retro Orbit sets — turn them off unless you turned them back on.
+if [ ! -f "$RETRO_DIR/.kooldots-tools-on" ]; then
+  backup "$HYPR/UserConfigs/user_keybinds.lua"
+  RETRO_DIR="$RETRO_DIR" "$HERE/retro-theme.sh" --kooldots-tools off >/dev/null 2>&1 \
+    && say "KoolDots' theme tools: off (SUPER+W and SUPER+ALT+B open Retro Orbit menus; undo: retro-theme --kooldots-tools on)" \
+    || warn "Couldn't turn off KoolDots' theme tools (retry: retro-theme --kooldots-tools off)"
+fi
+
+# Leftovers from older versions: launcher sound entry, OpenRGB option
+rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/retro-orbit-sounds.desktop" \
+      "$RETRO_DIR/.rgb-enabled" "$RETRO_DIR/.rgb-offered" "$RETRO_DIR/rgb-style"
 
 # Solid windows (100% opacity) by default, once; undo: retro-theme --opacity default
 if [ ! -f "$RETRO_DIR/.opacity-offered" ]; then

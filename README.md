@@ -65,7 +65,7 @@ It runs in three steps and asks before anything optional:
 |---|---|---|
 | Login screen | Themes the SDDM login screen; follows every theme switch | your password |
 | Apps | Thunar, settings and other GTK/Qt apps use the theme colors | your password |
-| Boot screens | Themed GRUB menu + animated Plymouth boot splash; follows theme switches | GRUB, your password |
+| Boot screens | Pick any of: themed GRUB menu, animated Plymouth boot splash, badge boot logo; they follow theme switches | GRUB, your password |
 | Drifting stars | Slowly moving stars behind the stripes, only while charging | installs `mpvpaper` (AUR) |
 | Spotify | Installs Spotify + Spicetify with the Retro Orbit look | open Spotify once, then `retro-theme --spotify` |
 
@@ -107,7 +107,7 @@ once afterwards. To make another set, run `python3 variants/make.py MK4` in the 
 
 ### Bar layouts
 
-Pick one with **SUPER + ALT + B** (it stays put when you switch themes). Every layout works with all nine themes.
+Pick one with **SUPER + ALT + B** or ◐ → **Bar layout…** (it stays put when you switch themes), or run `retro-theme --layout islands` (`classic`, `islands`, `patches`, `split`). Every layout works with all nine themes.
 
 | Layout | Look |
 |---|---|
@@ -118,18 +118,17 @@ Pick one with **SUPER + ALT + B** (it stays put when you switch themes). Every l
 
 RAM shows as a percentage; click it to see GB used.
 
-### Using it with the KoolDots pickers
+### KoolDots' own theme tools are switched off
 
-Each theme's parts show up in the normal KoolDots menus, so you can mix and match:
+KoolDots' wallpaper picker, Rainbow Borders and its Waybar style, rofi, Kitty, Ghostty, wlogout and animation
+menus each rewrite part of what Retro Orbit sets (the wallpaper picker even breaks the login-screen link), so
+setup switches them off:
 
-| Picker | Keys | Retro Orbit entries |
-|---|---|---|
-| Waybar layout | SUPER + ALT + B | `TOP-Retro-Orbit` |
-| Waybar style | SUPER + CTRL + B | `Retro-Orbit`, `Retro-Expedition`, `Retro-Red-Planet`, `Retro-Nebula`, `Retro-Aurora`, `Retro-Earthrise` |
-| Rofi theme | SUPER + CTRL + R | same nine |
-| Kitty theme | SUPER + CTRL + K | same nine |
-| Wallpaper | SUPER + W | same nine |
-| Wlogout (logout screen) | wlogout theme picker | `🎨 Retro-*`, one per theme |
+- Their keys are unbound. **SUPER + W** opens the Retro Orbit theme menu instead, and **SUPER + ALT + B** the bar layout menu.
+- Their entries are hidden from KoolDots' Quick Settings (SUPER + SHIFT + E → Misc), and Rainbow Borders is off.
+- Everything else in KoolDots works as usual.
+
+Want them back? `retro-theme --kooldots-tools on` (and `off` to switch them off again).
 
 The `TOP-Retro-Orbit` layout is one solid pill-shaped "sticker" bar with a thick outline. It shows the same information as KoolDots' `TOP-Everforest` bar, plus wifi download and upload speed:
 
@@ -163,19 +162,26 @@ It updates JaKooLit's `simple_sddm_2` theme settings to match: the current Retro
 
 ### Boot screens (GRUB + Plymouth)
 
-This is optional and needs your password, because it changes boot settings:
+There are three separate boot pieces. Setup asks about each one; they need your password, because they change boot settings.
+
+- **Boot menu (`grub`):** The current theme's wallpaper (dimmed), "Select launch vehicle", boot entries with the selected one in a sticker pill, a "Launch in N s" countdown and key hints.
+- **Boot splash (`splash`):** A big MK3 badge, a rocket launching along a dotted trail, countdown dots and "Launching…" while Linux starts (Plymouth). If the system ever asks for a password at boot, it appears in a sticker pill.
+- **Boot logo (`logo`):** Your mission badge instead of the Arch logo at the very start (only on systems whose kernel images show a logo).
+
+To pick them by hand, list the ones you want:
 
 ```bash
-retro-theme --boot
+retro-theme --boot grub,splash,logo    # all three
+retro-theme --boot grub                # just the boot menu
 ```
 
-- **GRUB menu:** The current theme's wallpaper (dimmed), "Select launch vehicle", boot entries with the selected one in a sticker pill, a "Launch in N s" countdown and key hints.
-- **Plymouth splash:** A big MK3 badge, a rocket launching along a dotted trail, countdown dots and "Launching…". If the system ever asks for a password at boot, it appears in a sticker pill.
+`retro-theme --boot` on its own reuses the pieces you picked last time.
 
-What `--boot` changes (made for GRUB + mkinitcpio unified kernel images):
+What each piece changes (made for GRUB + mkinitcpio unified kernel images):
 
-- It installs `plymouth` if needed, sets the `retro-orbit` Plymouth theme, and adds `plymouth` after `udev` in `/etc/mkinitcpio.conf`.
-- It adds `quiet splash` to `/etc/kernel/cmdline` (and `splash` to `GRUB_CMDLINE_LINUX_DEFAULT`), rebuilds the kernel images, sets `GRUB_THEME` and regenerates `grub.cfg`.
+- **grub:** sets `GRUB_THEME` and regenerates `grub.cfg`.
+- **splash:** installs `plymouth` if needed, sets the `retro-orbit` Plymouth theme, adds `plymouth` after `udev` in `/etc/mkinitcpio.conf`, adds `quiet splash` to `/etc/kernel/cmdline` (and `splash` to `GRUB_CMDLINE_LINUX_DEFAULT`), and rebuilds the kernel images.
+- **logo:** points the `--splash` image in `/etc/mkinitcpio.d/*.preset` at the badge and rebuilds the kernel images.
 - Before anything changes, it backs up every file it touches to `/var/backups/retro-orbit-boot/`. It also keeps a copy of your current kernel image in `/boot/retro-orbit-backup/`, outside the folder GRUB scans for boot entries.
 - If the kernel image rebuild fails, it puts your original settings back and rebuilds again.
 
@@ -235,8 +241,7 @@ When you switch everything at once, the palette also goes to wallust as a color 
 - **Docking window animations**: windows glide up and settle into place, and drop away when closed.
   It's also listed in the KoolDots Animations menu as *Retro Orbit - Docking*.
   Undo with `retro-theme --restore-animations`.
-- **Sound effects**: turn them on or off from the app launcher (type *sound*, pick *Sound Effects: On — turn off*),
-  from the ◐ menu's *Sound effects* row, or with `retro-theme --sounds off` / `on`.
+- **Sound effects**: turn them on or off from the ◐ menu's *Sound effects* row, or with `retro-theme --sounds off` / `on`.
   Off silences the volume, screenshot, error and notification beeps, app event sounds and the login chime. Fuel alerts still play.
 - **Solid windows**: every window is 100% opaque, focused or not, the terminal included.
   For KoolDots' see-through look, run `retro-theme --opacity default`; `retro-theme --opacity solid` turns it back on.
@@ -261,18 +266,6 @@ They always pop up on screen and play their sound, even in Do Not Disturb. Hear 
 Setup offers it (and installs fastfetch if needed); once installed, every setup run updates it too.
 By hand: `curl -fsSL https://raw.githubusercontent.com/DamienR1/orbit-fetch/main/setup.sh | bash`.
 Undo: `bash ~/.local/share/orbit-fetch-src/uninstall.sh`.
-
-### RGB lights (OpenRGB)
-
-Your PC's RGB lights (fans, RAM, motherboard, GPU, keyboard…) can follow the theme through [OpenRGB](https://openrgb.org).
-
-- **Turn on:** setup offers it, or `sudo pacman -S openrgb` (reboot once), then `retro-theme --rgb on`.
-  There's also an *RGB lighting* on/off row in the ◐ menu once OpenRGB is installed.
-- **Styles:** `retro-theme --rgb accent` (every device in the theme's accent color, the default) or
-  `retro-theme --rgb stripes` (devices take the four stripe colors in turn).
-- Colors are set on every theme switch and again at login, since many devices forget them at boot.
-- **Turn off:** `retro-theme --rgb off` (your lights stay as they are; set them in OpenRGB as usual).
-- If a device doesn't change color, it may not have a *Static* mode — check it in the OpenRGB app.
 
 ### Steam
 

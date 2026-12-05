@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Retro Orbit — drifting-star live wallpaper (optional, off by default)
 #
-#   live-wallpaper.sh on       → turn it on (plays only while the charger is plugged in)
+#   live-wallpaper.sh on       → turn it on (laptops: only while the charger is plugged in; desktops: always)
 #   live-wallpaper.sh off      → turn it off (back to the still wallpaper)
 #   live-wallpaper.sh toggle
 #   live-wallpaper.sh status
@@ -24,7 +24,23 @@ PS="${RETRO_POWER_SUPPLY:-/sys/class/power_supply}"
 FPS=30     # divides evenly into a 60 Hz screen, so every frame is shown for the same time
 VER=2      # bump when the look of the loop changes, so old loops get rebuilt
 
-note() { command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "$1" || true; echo "$1"; }
+USTART="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/user_startup.lua"
+ENTRY='  "$HOME/.config/retro-orbit/live-wallpaper.sh daemon", -- Retro Orbit: drifting stars'
+startup_add() {  # run the watcher at login only while the stars are on
+  [ -f "$USTART" ] && grep -q '^local startup_commands = {' "$USTART" || return 0
+  grep -q 'live-wallpaper.sh daemon' "$USTART" && return 0
+  sed -i "0,/^local startup_commands = {/s||local startup_commands = {\n$ENTRY|" "$USTART"
+}
+startup_remove() { [ -f "$USTART" ] && sed -i '/live-wallpaper\.sh daemon/d' "$USTART"; return 0; }
+daemon_start() { pgrep -f 'retro-orbit/live-wallpaper.sh daemon' >/dev/null 2>&1 || setsid -f "$0" daemon >/dev/null 2>&1 </dev/null || true; }
+daemon_stop() { pkill -f 'retro-orbit/live-wallpaper.sh daemon' 2>/dev/null || true; }
+
+note() {
+  if [ -z "${RETRO_QUIET:-}" ] && command -v notify-send >/dev/null 2>&1; then
+    notify-send -a "Retro Orbit" "Retro Orbit" "$1" || true
+  fi
+  echo "$1"
+}
 
 on_charger() {
   local d has_batt=0 online=0
@@ -88,10 +104,10 @@ sync() {
 }
 
 case "${1:-status}" in
-  on)     touch "$FLAG"
+  on)     touch "$FLAG"; startup_add
           on_charger && note "Drifting stars on." || note "Drifting stars on — they start when the charger is plugged in."
-          sync ;;
-  off)    rm -f "$FLAG"; stop; note "Drifting stars off." ;;
+          sync; [ -n "${WAYLAND_DISPLAY:-}" ] && daemon_start ;;
+  off)    rm -f "$FLAG"; startup_remove; stop; daemon_stop; note "Drifting stars off." ;;
   toggle) if [ -f "$FLAG" ]; then "$0" off; else "$0" on; fi ;;
   sync)   sync ;;
   render) render "${2:-$(theme)}" && echo "Built $CACHE/${2:-$(theme)}-v$VER.mp4" ;;

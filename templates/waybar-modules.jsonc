@@ -134,12 +134,4 @@
 	"format": "{name}"
 },
 
-"group/retro-stats": {
-	"orientation": "horizontal",
-	"modules": ["cpu#retro", "memory#retro", "temperature#retro", "disk#retro"]
-},
-"group/retro-ctrl": {
-	"orientation": "horizontal",
-	"modules": ["backlight", "battery#retro", "pulseaudio", "custom/nightlight", "custom/retro_theme"]
-},
 }

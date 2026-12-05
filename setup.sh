@@ -8,7 +8,7 @@
 #   1. If Hyprland + KoolDots aren't installed yet, runs the KoolDots Arch-Hyprland installer for you
 #      (it's interactive — this script tells you which answers to pick).
 #   2. Installs / updates Retro Orbit and applies your theme.
-#   3. Offers each optional extra (login screen, apps, boot screens, drifting stars, Spotify, Steam, RGB lights, orbit-fetch).
+#   3. Offers each optional extra (login screen, apps, boot screens, drifting stars, Spotify, Steam, orbit-fetch).
 #
 # Running it again updates Retro Orbit and keeps your current theme; it only asks about extras
 # you haven't set up yet.
@@ -135,21 +135,38 @@ if [ "$EXTRAS" = 1 ]; then
   if [ ! -f "$RETRO_DIR/.apps-enabled" ]; then asked=1
     ask "Make GTK/Qt apps (Thunar, settings, …) use the theme colors? (asks for your password)" y && { "$RT" --apps <"${TTY:-/dev/null}" || warn "Apps step failed — retry: retro-theme --apps"; }
   fi
-  if [ ! -f "$RETRO_DIR/.boot-enabled" ]; then asked=1
+  if [ ! -f "$RETRO_DIR/.boot-enabled" ] && [ ! -f "$RETRO_DIR/.boot-offered" ]; then asked=1
+    touch "$RETRO_DIR/.boot-offered"
+    BOOT_PARTS=""
     if [ -d /boot/grub ] || command -v grub-mkconfig >/dev/null 2>&1; then
-      ask "Theme the boot menu (GRUB) and boot splash (Plymouth)? (asks for your password, ~1 min)" y && { "$RT" --boot <"${TTY:-/dev/null}" || warn "Boot step failed — retry: retro-theme --boot"; }
+      ask "Boot menu: theme the GRUB menu where you pick Linux or Windows?" y && BOOT_PARTS+="grub,"
+    fi
+    if [ -f /etc/mkinitcpio.conf ]; then
+      ask "Boot splash: a Retro Orbit animation while Linux starts (Plymouth)?" y && BOOT_PARTS+="splash,"
+      if grep -Eqs '^[^#]*--splash' /etc/mkinitcpio.d/*.preset; then
+        ask "Boot logo: your mission badge instead of the Arch logo at the very start?" y && BOOT_PARTS+="logo,"
+      fi
+    fi
+    if [ -n "$BOOT_PARTS" ]; then
+      say "Boot pieces: ${BOOT_PARTS%,} (asks for your password, ~1 min)"
+      "$RT" --boot "${BOOT_PARTS%,}" <"${TTY:-/dev/null}" || warn "Boot step failed — retry: retro-theme --boot ${BOOT_PARTS%,}"
     else
-      say "Boot screens: skipped (needs the GRUB boot loader)."
+      say "Boot screens: left as they are."
     fi
   fi
   # boot screens were set up with a different badge (or before badges were tracked): refresh them
   if [ -f "$RETRO_DIR/.boot-enabled" ] && \
      [ "$(cat "$RETRO_DIR/badge" 2>/dev/null || echo mk3)" != "$(cat "$RETRO_DIR/.boot-badge" 2>/dev/null || echo unknown)" ]; then asked=1
-    ask "Update the boot menu and boot splash to the $(tr 'a-z' 'A-Z' < "$RETRO_DIR/badge" 2>/dev/null || echo MK3) badge? (asks for your password, ~1 min)" y && { "$RT" --boot <"${TTY:-/dev/null}" || warn "Boot step failed — retry: retro-theme --boot"; }
+    ask "Update your boot screens to the $(tr 'a-z' 'A-Z' < "$RETRO_DIR/badge" 2>/dev/null || echo MK3) badge? (asks for your password, ~1 min)" y && { "$RT" --boot <"${TTY:-/dev/null}" || warn "Boot step failed — retry: retro-theme --boot"; }
   fi
   if [ ! -f "$RETRO_DIR/.live-enabled" ] && [ ! -f "$RETRO_DIR/.live-offered" ]; then asked=1
     touch "$RETRO_DIR/.live-offered"
-    if ask "Drifting stars behind the stripes? (plays only on the charger; installs mpvpaper from the AUR)" n; then
+    if ls /sys/class/power_supply/*/type 2>/dev/null | xargs -r cat | grep -q Battery; then
+      STARS_Q="Drifting stars behind the stripes? (plays only on the charger; installs mpvpaper from the AUR)"
+    else
+      STARS_Q="Drifting stars behind the stripes? (this PC has no battery, so they play all the time; installs mpvpaper from the AUR)"
+    fi
+    if ask "$STARS_Q" n; then
       command -v mpvpaper >/dev/null 2>&1 || aur mpvpaper || true
       "$RT" --live on || true
     fi
@@ -179,19 +196,6 @@ if [ "$EXTRAS" = 1 ]; then
       fi
     fi
   fi
-  if [ ! -f "$RETRO_DIR/.rgb-enabled" ] && [ ! -f "$RETRO_DIR/.rgb-offered" ]; then asked=1
-    touch "$RETRO_DIR/.rgb-offered"
-    if command -v openrgb >/dev/null 2>&1; then
-      ask "Make your RGB lights (OpenRGB) follow the theme colors?" y && "$RT" --rgb on
-    elif ask "Install OpenRGB so your PC's RGB lights follow the theme colors? (skip on PCs without RGB)" n; then
-      if sudo pacman -S --needed --noconfirm openrgb; then
-        "$RT" --rgb on
-        say "OpenRGB: reboot once so it can see every device (RAM and motherboard lights need the i2c driver)."
-      else
-        warn "OpenRGB install failed — retry: sudo pacman -S openrgb, then retro-theme --rgb on"
-      fi
-    fi
-  fi
   # orbit-fetch: pixel planet + system info when a terminal opens (github.com/DamienR1/orbit-fetch)
   ORBIT_FETCH_URL="https://raw.githubusercontent.com/DamienR1/orbit-fetch/main/setup.sh"
   if [ -x "$HOME/.local/bin/orbit-fetch" ]; then
@@ -216,7 +220,7 @@ head_ "Done — liftoff"
 pending=""
 [ -f "$RETRO_DIR/.login-enabled" ] || pending+=" --login"
 [ -f "$RETRO_DIR/.apps-enabled" ]  || pending+=" --apps"
-[ -f "$RETRO_DIR/.boot-enabled" ]  || pending+=" --boot"
+[ -f "$RETRO_DIR/.boot-enabled" ] || [ -f "$RETRO_DIR/.boot-offered" ] || pending+=" --boot"
 [ -n "$pending" ] && say "Not set up yet (optional): $(for p in $pending; do printf 'retro-theme %s   ' "$p"; done)"
 say "Switch themes: the ◐ button at the right end of the top bar, or  retro-theme <name>"
 say "Discord (with Vencord or Vesktop) picks up the theme by itself — see the README if it doesn't."

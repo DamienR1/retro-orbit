@@ -3,7 +3,8 @@
 #
 # Triggered when you switch themes: reads the theme *name* you picked from
 # /var/lib/retro-orbit/boot-request, checks it against the root-owned copy of the themes in
-# /usr/local/share/retro-orbit, and applies that theme to the GRUB menu and Plymouth splash.
+# /usr/local/share/retro-orbit, and applies that theme to the boot pieces you chose (GRUB menu,
+# Plymouth splash, boot logo).
 # Nothing you can write is ever run — only a theme name is read, and only a known one is used.
 set -uo pipefail
 
@@ -33,7 +34,8 @@ for _ in 1 2 3 4 5; do
        . "$SHARE/themes/$want.palette"
        set +a
        render "$SHARE/templates/grub-theme.txt" "$STATE/grub-theme.txt"
-       bash "$SHARE/boot-apply.sh" apply "$SHARE" "$FILE" "$STATE/grub-theme.txt"
+       bash "$SHARE/boot-apply.sh" apply "$SHARE" "$FILE" "$STATE/grub-theme.txt" \
+         "$(tr -cd 'a-z,' < "$SHARE/parts" 2>/dev/null || echo grub,splash,logo)"
      ); then
     echo "$want" > "$STATE/current"
   else

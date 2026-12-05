@@ -1,7 +1,7 @@
 """Retro Orbit backgrounds for the Homarr dashboard (widgets cover the middle, so the
 interest sits at the edges): calm starfield + contours, stripes sweeping up from the
 bottom-left so they peek through the gaps between cards, MK3 badge in the bottom-right.
-    python3 homarr_bg.py ../extras/homarr     → homarr-<theme>.png (2560×1440) for each theme
+    python3 homarr_bg.py ../extras/homarr     → homarr-<theme>.jpg (2560×1440) for each theme
 """
 import re, subprocess, sys
 import generate as g
@@ -54,6 +54,9 @@ if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     for n in g.THEMES:
         svg = build(n)
-        subprocess.run(["rsvg-convert", "-w", "2560", "-h", "1440", "-o", f"{out}/homarr-{n}.png"],
-                       input=svg.encode(), check=True)
+        png = subprocess.run(["rsvg-convert", "-w", "2560", "-h", "1440"],
+                             input=svg.encode(), check=True, capture_output=True).stdout
+        from io import BytesIO
+        from PIL import Image
+        Image.open(BytesIO(png)).convert("RGB").save(f"{out}/homarr-{n}.jpg", quality=90)
         print("wrote", n)

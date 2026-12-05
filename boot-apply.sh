@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Retro Orbit — boot screen installer (runs as root via retro-theme --boot / --restore-boot)
 #
-#   boot-apply.sh apply   <retro_dir> <File> <grub-theme.txt> [grub-only]
+#   boot-apply.sh apply   <retro_dir> <File> <grub-theme.txt> [parts]
+#       parts: comma list of grub (boot menu), splash (Plymouth animation), logo (badge instead of
+#       the Arch logo in the kernel image); default all three. "grub-only" = quick GRUB art refresh.
 #   boot-apply.sh restore <retro_dir>
 #   boot-apply.sh install-sync <retro_dir> <user> <theme>   (auto-update on theme switches)
 #
@@ -80,7 +82,7 @@ apply_grub() {
   # a graphical theme can't show on a text-only GRUB terminal
   sed -i -E 's|^(GRUB_TERMINAL_OUTPUT=["]?console["]?)|#\1  # disabled by Retro Orbit (themes need gfxterm)|' "$GRUB_DEF"
   # "splash" in case GRUB boots the kernel directly rather than the bundled image
-  if ! grep -Eq '^GRUB_CMDLINE_LINUX_DEFAULT=.*\bsplash\b' "$GRUB_DEF"; then
+  if [ "${5:-}" = with-splash ] && ! grep -Eq '^GRUB_CMDLINE_LINUX_DEFAULT=.*\bsplash\b' "$GRUB_DEF"; then
     sed -i -E 's|^(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*)"|\1 splash"|' "$GRUB_DEF"
   fi
   say "Regenerating GRUB config"
@@ -118,22 +120,6 @@ apply_plymouth() {
   cp -f "$retro/boot/plymouth/$file/"*.png "$PLY_DIR/"
   plymouth-set-default-theme retro-orbit
 
-  # The Arch logo before the splash comes from the kernel image's --splash option
-  # (splash-arch.bmp in /etc/mkinitcpio.d/*.preset). Point it at the theme's badge instead.
-  if [ -f "$retro/boot/plymouth/$file/splash.bmp" ]; then
-    mkdir -p "$(dirname "$SPLASH")"
-    install -m 644 "$retro/boot/plymouth/$file/splash.bmp" "$SPLASH"
-    local pr
-    for pr in "$PRESETS"/*.preset; do
-      [ -f "$pr" ] || continue
-      if grep -Eq '^[^#]*--splash' "$pr" && ! grep -q "$SPLASH" "$pr"; then
-        save_once "$pr"
-        sed -i -E "/^[^#]*--splash/ s#--splash(=|[[:space:]]+)[^\"'[:space:]]+#--splash=$SPLASH#g" "$pr"
-        say "Boot logo: $(basename "$pr") now shows the Retro Orbit badge instead of the Arch logo"
-      fi
-    done
-  fi
-
   local changed=0
   if ! grep -Eq '^HOOKS=\(.*\bplymouth\b' "$MKCONF"; then
     sed -i -E 's/^(HOOKS=\(base (systemd|udev))/\1 plymouth/' "$MKCONF"
@@ -146,26 +132,52 @@ apply_plymouth() {
     changed=1
   fi
 
+}
+
+apply_logo() {  # the badge instead of the Arch logo, shown by the kernel image before Plymouth
+  local retro="$1" file="$2" pr found=0
+  [ -f "$retro/boot/plymouth/$file/splash.bmp" ] || { say "No boot logo for $file — skipping"; return 0; }
+  mkdir -p "$(dirname "$SPLASH")"
+  install -m 644 "$retro/boot/plymouth/$file/splash.bmp" "$SPLASH"
+  for pr in "$PRESETS"/*.preset; do
+    [ -f "$pr" ] || continue
+    grep -Eq '^[^#]*--splash' "$pr" || continue
+    found=1
+    if ! grep -q "$SPLASH" "$pr"; then
+      save_once "$pr"
+      sed -i -E "/^[^#]*--splash/ s#--splash(=|[[:space:]]+)[^\"'[:space:]]+#--splash=$SPLASH#g" "$pr"
+      say "Boot logo: $(basename "$pr") now shows the Retro Orbit badge instead of the Arch logo"
+    fi
+  done
+  [ "$found" = 1 ] || say "Your kernel images don't show a logo (no --splash in $PRESETS) — nothing to change"
+}
+
+rebuild_or_undo() {  # rebuild the kernel images; on failure put the originals back
   if ! rebuild_initramfs; then
     say "Kernel image rebuild failed — putting your original settings back"
-    cp -a "$BK$MKCONF" "$MKCONF"
-    [ -e "$BK$CMDLINE" ] && cp -a "$BK$CMDLINE" "$CMDLINE"
+    local f
+    for f in "$MKCONF" "$CMDLINE" "$BK$PRESETS"/*.preset; do
+      f="${f#$BK}"; [ -e "$BK$f" ] && cp -a "$BK$f" "$f"
+    done
     rebuild_initramfs || true
-    die "Boot splash not installed. Your previous setup was restored."
+    die "Boot splash/logo not installed. Your previous setup was restored."
   fi
 }
+
+has_logo_option() { grep -Eqs '^[^#]*--splash' "$PRESETS"/*.preset; }
 
 SHARE=/usr/local/share/retro-orbit
 LIBDIR=/usr/local/lib/retro-orbit
 UNITS=/etc/systemd/system
 
 install_sync() {  # root-owned copies + a path watcher, so theme switches update the boot screens
-  local retro="$1" user="$2" theme="$3"
+  local retro="$1" user="$2" theme="$3" parts="${4:-grub,splash,logo}"
   id "$user" >/dev/null 2>&1 || die "Unknown user: $user"
   rm -rf "$SHARE"; mkdir -p "$SHARE/templates" "$LIBDIR"
   cp -r "$retro/themes" "$retro/boot" "$SHARE/"
   cp -f "$retro/templates/grub-theme.txt" "$SHARE/templates/"
   cp -f "$retro/boot-apply.sh" "$SHARE/boot-apply.sh"
+  echo "$parts" | tr -cd 'a-z,' > "$SHARE/parts"   # which boot pieces you chose
   install -m 755 "$retro/boot-sync.sh" "$LIBDIR/boot-sync.sh"
   chown -R root:root "$SHARE" "$LIBDIR"; chmod -R go-w "$SHARE" "$LIBDIR"
   install -m 644 "$retro/systemd/retro-orbit-boot.path" "$UNITS/retro-orbit-boot.path"
@@ -214,16 +226,23 @@ if ! flock -n 9; then
 fi
 case "${1:-}" in
   apply)
-    retro="$2"; file="$3"; theme_txt="$4"; mode="${5:-}"
-    if [ "$mode" = "grub-only" ]; then
+    retro="$2"; file="$3"; theme_txt="$4"; parts="${5:-grub,splash,logo}"
+    if [ "$parts" = "grub-only" ]; then
       apply_grub "$retro" "$file" "$theme_txt" grub-only
       exit 0
     fi
-    apply_plymouth "$retro" "$file"
-    apply_grub "$retro" "$file" "$theme_txt"
-    say "Boot screens set to $file. You'll see them at the next reboot."
+    want() { case ",$parts," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
+    want splash && apply_plymouth "$retro" "$file"
+    want logo && apply_logo "$retro" "$file"
+    if want splash || want logo; then rebuild_or_undo; fi
+    if want grub; then
+      if want splash; then apply_grub "$retro" "$file" "$theme_txt" "" with-splash
+      else apply_grub "$retro" "$file" "$theme_txt"; fi
+    fi
+    say "Boot screens ($parts) set to $file. You'll see them at the next reboot."
     ;;
+  has-logo) has_logo_option ;;
   restore) restore "$2" ;;
-  install-sync) install_sync "$2" "$3" "$4" ;;
-  *) die "usage: boot-apply.sh apply|restore ..." ;;
+  install-sync) install_sync "$2" "$3" "$4" "${5:-}" ;;
+  *) die "usage: boot-apply.sh apply|restore|install-sync|has-logo ..." ;;
 esac

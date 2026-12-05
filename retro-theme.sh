@@ -23,12 +23,13 @@
 #   retro-theme --badge mk2|mk3 → which mission badge the wallpapers, lock/login/logout and boot screens show
 #   retro-theme --animations   → use the Retro Orbit docking window animations
 #   retro-theme --restore-animations → put your previous window animations back
-#   retro-theme --rgb on|off|accent|stripes → OpenRGB lights follow the theme (accent color, or the four stripe colors across devices)
+#   retro-theme --layout [classic|islands|patches|split] → bar layout (menu without a name; also SUPER+ALT+B)
+#   retro-theme --kooldots-tools on|off → KoolDots' own theme tools (wallpaper picker, rainbow borders, …); off by default
 #   retro-theme --sounds on|off|toggle → system sound effects (volume, screenshot, login chime); fuel alerts still sound
 #   retro-theme --opacity solid|default → every window 100% opaque, or back to KoolDots' see-through look
 #
 # Every theme's pieces also show up on their own in the KoolDots menus:
-#   Waybar layout  SUPER+ALT+B   → TOP-Retro-Orbit
+#   Bar layout     SUPER+ALT+B   → the four Retro layouts (◐ menu → Bar layout)
 #   Waybar style   SUPER+CTRL+B  → Retro-Orbit / Retro-Expedition / Retro-Red-Planet
 #   Rofi theme     SUPER+CTRL+R  → Retro-*
 #   Kitty theme    SUPER+CTRL+K  → Retro-*
@@ -228,145 +229,13 @@ PY
   fi
 }
 
-# ---------------- Spotify (Spicetify) + Discord (Vesktop / Vencord) ----------------
-SPICE_THEME_DIR="$CFG_HOME/spicetify/Themes/RetroOrbit"
-discord_dirs() {  # every Vencord-based client config folder that exists
-  local d
-  for d in "$CFG_HOME/vesktop" "$CFG_HOME/Vencord" "$CFG_HOME/equibop" \
-           "$HOME/.var/app/dev.vencord.Vesktop/config/vesktop" \
-           "$HOME/.var/app/com.discordapp.Discord/config/Vencord"; do
-    [ -d "$d" ] && echo "$d"
-  done
-}
-discord_running() { pgrep -xi 'vesktop|equibop|discord|discordcanary|discordptb|electron.*vesktop' >/dev/null 2>&1; }
-
-# ---- Steam (Millennium) ----
-STEAM_THEME="RetroOrbit"   # folder name Millennium lists (letters/digits only)
-MILLENNIUM_CFG="$CFG_HOME/millennium/config.json"
-steam_dirs() {  # every Steam install folder, once each
-  local d r seen=""
-  for d in "$HOME/.local/share/Steam" "$HOME/.steam/steam" "$HOME/.steam/root" \
-           "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam"; do
-    [ -d "$d/steamui" ] || [ -d "$d/millennium" ] || continue
-    r="$(readlink -f "$d")"
-    case " $seen " in *" $r "*) continue ;; esac
-    seen+=" $r"; echo "$r"
-  done
-}
-steam_running() { pgrep -x 'steam|steamwebhelper' >/dev/null 2>&1; }
-millennium_installed() { [ -d /usr/lib/millennium ] || [ -f "$MILLENNIUM_CFG" ]; }
-write_steam_theme() {  # palette loaded; writes the skin into every Steam install
-  local d out f tmp
-  tmp="$(mktemp -d)"
-  render steam/colors.css "$tmp/colors.css"
-  for f in libraryroot.custom.css webkit.css friends.custom.css; do
-    render "steam/$f" "$tmp/$f.body"
-    cat "$tmp/colors.css" "$tmp/$f.body" > "$tmp/$f"
-  done
-  for d in $(steam_dirs); do
-    for out in "$d/millennium/themes/$STEAM_THEME" "$d/steamui/skins/$STEAM_THEME"; do
-      # older Millennium versions read steamui/skins; only fill it if that folder is already there
-      case "$out" in */steamui/skins/*) [ -d "$d/steamui/skins" ] || continue ;; esac
-      mkdir -p "$out"
-      cp -f "$RETRO_DIR/extras/steam/skin.json" "$out/skin.json"
-      cp -f "$tmp/libraryroot.custom.css" "$tmp/webkit.css" "$tmp/friends.custom.css" "$out/"
-    done
-  done
-  rm -rf "$tmp"
-}
-steam_activate() {  # make Retro Orbit Millennium's active theme (only while Steam is closed)
-  [ -f "$MILLENNIUM_CFG" ] && command -v python3 >/dev/null 2>&1 || return 1
-  steam_running && return 1
-  python3 - "$MILLENNIUM_CFG" "$STEAM_THEME" "$RETRO_DIR/steam-theme.before" <<'STEAMPY'
-import json, os, sys
-p, name, before = sys.argv[1:4]
-d = json.load(open(p))
-t = d.setdefault("themes", {})
-old = t.get("activeTheme") or "default"
-if old != name and not os.path.exists(before):
-    open(before, "w").write(old + "\n")
-t["activeTheme"] = name
-json.dump(d, open(p, "w"), indent=4)
-STEAMPY
-}
-
-write_spicetify_theme() {  # all color schemes in one color.ini + the shared user.css
-  local t
-  mkdir -p "$SPICE_THEME_DIR"
-  : > "$SPICE_THEME_DIR/color.ini"
-  for t in $(themes); do
-    ( NAME="$t"; source "$RETRO_DIR/themes/$t.palette"; render spicetify-color.ini "$RETRO_DIR/.spice-$t.ini" )
-    cat "$RETRO_DIR/.spice-$t.ini" >> "$SPICE_THEME_DIR/color.ini"; rm -f "$RETRO_DIR/.spice-$t.ini"
-  done
-  cp -f "$RETRO_DIR/extras/spicetify/user.css" "$SPICE_THEME_DIR/user.css"
-  cp -f "$RETRO_DIR/extras/spicetify/theme.js" "$SPICE_THEME_DIR/theme.js"
-}
-
-spotify_xpui() {  # where Spotify (patched by Spicetify) loads its interface from
-  local p c
-  p="$(spicetify path spotify 2>/dev/null | tail -n1)"
-  for c in "${p:+$p/Apps/xpui}" "$HOME/.local/share/spotify-launcher/install/usr/share/spotify/Apps/xpui" \
-           "/opt/spotify/Apps/xpui" "/usr/share/spotify/Apps/xpui"; do
-    [ -n "$c" ] && [ -d "$c" ] && { echo "$c"; return 0; }
-  done
-  return 1
-}
-
-write_spotify_live() {  # palette loaded → the colors file theme.js reloads every 2 s
-  local x; x="$(spotify_xpui)" || return 1
-  [ -f "$x/index.html" ] && [ -w "$x" ] || return 1
-  render spotify-live.css "$x/retro-orbit-live.css.tmp"
-  # the whole stylesheet rides along, so style updates show up live too (no Spicetify re-apply)
-  cat "$RETRO_DIR/extras/spicetify/user.css" >> "$x/retro-orbit-live.css.tmp" 2>/dev/null
-  mv -f "$x/retro-orbit-live.css.tmp" "$x/retro-orbit-live.css"
-}
-
-apply_media() {  # NAME + palette loaded; quiet, never asks for anything
-  MEDIA_NOTE=""
-  # Discord: write the theme into every Vencord-based client; switch it on once
-  local d
-  for d in $(discord_dirs); do
-    mkdir -p "$d/themes"
-    render discord.theme.css "$d/themes/retro-orbit.theme.css"
-    if [ ! -f "$d/themes/.retro-orbit-enabled" ]; then
-      if discord_running; then
-        MEDIA_NOTE=" Discord: turn on 'Retro Orbit' once in Settings → Themes."
-      elif command -v python3 >/dev/null 2>&1; then
-        mkdir -p "$d/settings"
-        python3 - "$d/settings/settings.json" <<'PY' && touch "$d/themes/.retro-orbit-enabled"
-import json, os, sys
-p = sys.argv[1]
-d = json.load(open(p)) if os.path.exists(p) and os.path.getsize(p) else {}
-t = d.setdefault("enabledThemes", [])
-if "retro-orbit.theme.css" not in t:
-    t.append("retro-orbit.theme.css")
-json.dump(d, open(p, "w"), indent=4)
-PY
-      fi
-    fi
-  done
-  # Spotify: only after 'retro-theme --spotify' set Spicetify up
-  if [ -f "$RETRO_DIR/.spotify-enabled" ] && command -v spicetify >/dev/null 2>&1; then
-    write_spicetify_theme
-    spicetify -q config current_theme RetroOrbit color_scheme "$NAME" inject_theme_js 1 >/dev/null 2>&1
-    # Open Spotify picks the new colors up within ~2 s (theme.js reloads retro-orbit-live.css)
-    if ! write_spotify_live; then
-      # A Spotify update replaced the patched files — re-apply Spicetify quietly in the background
-      ( spicetify -q backup >/dev/null 2>&1; spicetify -q --no-restart apply >/dev/null 2>&1 && write_spotify_live ) \
-        >/dev/null 2>&1 &
-    fi
-  fi
-  # Steam (Millennium): write the skin into every Steam install unless turned off
-  if [ ! -f "$RETRO_DIR/.steam-skip" ] && [ -n "$(steam_dirs)" ]; then
-    write_steam_theme
-    if [ ! -f "$RETRO_DIR/.steam-enabled" ] && millennium_installed; then
-      if steam_activate; then touch "$RETRO_DIR/.steam-enabled"
-      else MEDIA_NOTE+=" Steam: pick 'Retro Orbit' once in Steam Settings → Millennium → Themes."; fi
-    elif [ -f "$RETRO_DIR/.steam-enabled" ] && steam_running; then
-      MEDIA_NOTE+=" Steam: restart it to see the new colors."
-    fi
-  fi
-}
+# App themes and the KoolDots tools/layout helpers live in lib/ next to this script
+RETRO_LIB="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib"
+[ -d "$RETRO_LIB" ] || RETRO_LIB="$RETRO_DIR/lib"
+# shellcheck source=lib/apps.sh
+source "$RETRO_LIB/apps.sh"
+# shellcheck source=lib/kooldots.sh
+source "$RETRO_LIB/kooldots.sh"
 
 clock_time() {  # follow KoolDots' 12H/24H clock setting (ToggleWaybarTime.sh edits its Modules file)
   if grep -qE '^[[:space:]]*"format":.*%I' "$HYPR/waybar/Modules" 2>/dev/null; then
@@ -427,45 +296,6 @@ sounds_apply() {  # sounds_apply on|off — KoolDots' volume/screenshot/error so
   return 0
 }
 
-sounds_launcher() {  # the on/off entry in the app launcher ("launch sequence…")
-  local d="${XDG_DATA_HOME:-$HOME/.local/share}/applications" name icon
-  mkdir -p "$d"
-  if [ -f "$RETRO_DIR/.sounds-off" ]; then name="Sound Effects: Off — turn on"; icon="audio-volume-muted"
-  else name="Sound Effects: On — turn off"; icon="audio-volume-high"; fi
-  cat > "$d/retro-orbit-sounds.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=$name
-GenericName=Retro Orbit sound effects
-Comment=Turn system sound effects on or off (fuel alerts always sound)
-Keywords=sound;sounds;mute;audio;effects;beep;retro;orbit;
-Icon=$icon
-Exec=$RETRO_DIR/retro-theme.sh --sounds toggle
-Terminal=false
-Categories=Settings;
-EOF
-  command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$d" >/dev/null 2>&1 || true
-}
-
-rgb_apply() {  # OpenRGB: palette loaded; runs in the background so switches stay instant
-  [ -f "$RETRO_DIR/.rgb-enabled" ] && command -v openrgb >/dev/null 2>&1 || return 0
-  local style args=() n i c b=() colors
-  style="$(cat "$RETRO_DIR/rgb-style" 2>/dev/null || echo accent)"
-  openrgb --help 2>&1 | grep -q -- '--brightness' && b=(-b 100)   # some versions default to 0 without it
-  (
-    n="$(openrgb -l 2>/dev/null | grep -cE '^[0-9]+: ')"
-    [ "${n:-0}" -gt 0 ] || exit 0
-    colors=("${ACCENT#\#}")
-    [ "$style" = stripes ] && colors=("${STRIPE1#\#}" "${STRIPE2#\#}" "${STRIPE3#\#}" "${STRIPE4#\#}")
-    for ((i = 0; i < n; i++)); do
-      c="${colors[$((i % ${#colors[@]}))]}"
-      args+=(-d "$i" -m static -c "$c" "${b[@]}")
-    done
-    openrgb "${args[@]}" >"${XDG_RUNTIME_DIR:-/tmp}/retro-orbit-rgb.log" 2>&1
-  ) >/dev/null 2>&1 </dev/null &
-  disown 2>/dev/null || true
-}
-
 pick() {
   command -v rofi >/dev/null 2>&1 || { echo "Usage: retro-theme <$(themes | tr '\n' '|')>"; exit 1; }
   local current="" menu="" choice rofi_cfg=()
@@ -477,10 +307,7 @@ pick() {
   done
   if [ -f "$RETRO_DIR/.live-enabled" ]; then menu+="✦ Drifting stars: on (turn off)|__live"$'\n'
   else menu+="✧ Drifting stars: off (turn on)|__live"$'\n'; fi
-  if command -v openrgb >/dev/null 2>&1; then
-    if [ -f "$RETRO_DIR/.rgb-enabled" ]; then menu+="💡 RGB lighting: on (turn off)|__rgb"$'\n'
-    else menu+="💡 RGB lighting: off (turn on)|__rgb"$'\n'; fi
-  fi
+  menu+="▤ Bar layout…|__layout"$'\n'
   if [ -f "$RETRO_DIR/.sounds-off" ]; then menu+="🔇 Sound effects: off (turn on)|__sounds"$'\n'
   else menu+="🔊 Sound effects: on (turn off)|__sounds"$'\n'; fi
   choice="$(printf '%s' "$menu" | cut -d'|' -f1 | rofi -dmenu -i -p "Retro Orbit" "${rofi_cfg[@]}")" || exit 0
@@ -506,7 +333,6 @@ case "${1:-}" in
     [ -f "$RETRO_DIR/themes/$THEME.palette" ] || exit 0
     source "$RETRO_DIR/themes/$THEME.palette"
     apply_colors
-    rgb_apply   # many RGB devices forget their colors at boot
     if [ ! -f "$RETRO_DIR/.apps-skip" ]; then
       command -v hyprctl >/dev/null && hyprctl setcursor "$FILE-Cursor" 24 >/dev/null 2>&1
       mark="${XDG_RUNTIME_DIR:-/tmp}/retro-orbit-login-chime"
@@ -524,13 +350,18 @@ case "${1:-}" in
     apply_login setup && echo "Login screen set to $LABEL. From now on it follows your theme switches (no password needed)."
     exit $? ;;
   --boot)
+    # retro-theme --boot [grub,splash,logo]  — which boot pieces; default: the ones picked last time (or all)
+    parts="${2:-$(cat "$RETRO_DIR/boot-parts" 2>/dev/null || echo grub,splash,logo)}"
+    parts="$(echo "$parts" | tr -cd 'a-z,')"
+    case ",$parts," in *,grub,*|*,splash,*|*,logo,*) ;; *) echo "usage: retro-theme --boot [grub,splash,logo]"; exit 1 ;; esac
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
     render_theme_files
     render grub-theme.txt "$RETRO_DIR/grub-theme.txt"
-    echo "Theming the boot screens (GRUB + Plymouth) — this needs your password and takes a minute."
-    if sudo bash "$RETRO_DIR/boot-apply.sh" apply "$RETRO_DIR" "$FILE" "$RETRO_DIR/grub-theme.txt" \
-       && sudo bash "$RETRO_DIR/boot-apply.sh" install-sync "$RETRO_DIR" "$(id -un)" "$THEME"; then
+    echo "Theming the boot screens ($parts) — this needs your password and takes a minute."
+    if sudo bash "$RETRO_DIR/boot-apply.sh" apply "$RETRO_DIR" "$FILE" "$RETRO_DIR/grub-theme.txt" "$parts" \
+       && sudo bash "$RETRO_DIR/boot-apply.sh" install-sync "$RETRO_DIR" "$(id -un)" "$THEME" "$parts"; then
       sudo systemctl start --no-block retro-orbit-boot.service 2>/dev/null || true
+      echo "$parts" > "$RETRO_DIR/boot-parts"
       touch "$RETRO_DIR/.boot-enabled"
       cat "$RETRO_DIR/badge" 2>/dev/null > "$RETRO_DIR/.boot-badge" || echo mk3 > "$RETRO_DIR/.boot-badge"
       echo "Boot screens done (badge: $(tr 'a-z' 'A-Z' < "$RETRO_DIR/.boot-badge")). You'll see them at the next reboot."
@@ -539,7 +370,7 @@ case "${1:-}" in
     fi
     exit 0 ;;
   --restore-boot)
-    sudo bash "$RETRO_DIR/boot-apply.sh" restore "$RETRO_DIR" && rm -f "$RETRO_DIR/.boot-enabled"
+    sudo bash "$RETRO_DIR/boot-apply.sh" restore "$RETRO_DIR" && rm -f "$RETRO_DIR/.boot-enabled" "$RETRO_DIR/boot-parts"
     exit $? ;;
   --apps)
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
@@ -745,23 +576,24 @@ STEAMPY
     CLOCK_TIME="$(clock_time)"
     render waybar-modules.jsonc "$HYPR/waybar/ModulesRetro"
     exit 0 ;;
-  --rgb)
-    mode="${2:-toggle}"
-    if [ "$mode" = toggle ]; then if [ -f "$RETRO_DIR/.rgb-enabled" ]; then mode=off; else mode=on; fi; fi
-    case "$mode" in
-      on|accent|stripes)
-        command -v openrgb >/dev/null 2>&1 || { echo "OpenRGB isn't installed: sudo pacman -S openrgb  (then reboot once)"; exit 1; }
-        [ "$mode" = on ] || echo "$mode" > "$RETRO_DIR/rgb-style"
-        touch "$RETRO_DIR/.rgb-enabled"
-        THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
-        rgb_apply
-        MSG="RGB lighting follows the theme ($(cat "$RETRO_DIR/rgb-style" 2>/dev/null || echo accent)): $LABEL." ;;
-      off)
-        rm -f "$RETRO_DIR/.rgb-enabled"
-        MSG="RGB lighting no longer follows the theme (your lights stay as they are)." ;;
-      *) echo "usage: retro-theme --rgb on|off|toggle|accent|stripes"; exit 1 ;;
+  --layout)
+    if [ -n "${2:-}" ]; then
+      case "$2" in
+        classic|orbit) set_layout TOP-Retro-Orbit ;; islands) set_layout TOP-Retro-Islands ;;
+        patches) set_layout TOP-Retro-Patches ;; split) set_layout TOP-Retro-Split ;;
+        *) echo "usage: retro-theme --layout [classic|islands|patches|split]"; exit 1 ;;
+      esac
+    else
+      pick_layout
+    fi
+    exit 0 ;;
+  --kooldots-tools)
+    case "${2:-}" in
+      off) kooldots_tools_off; MSG="KoolDots' theme tools are off (wallpaper picker, rainbow borders, waybar/rofi/kitty/wlogout/animation menus)." ;;
+      on)  kooldots_tools_on;  MSG="KoolDots' theme tools are back." ;;
+      *) echo "usage: retro-theme --kooldots-tools on|off"; exit 1 ;;
     esac
-    command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "$MSG" || true
+    command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
     echo "$MSG"; exit 0 ;;
   --sounds)
     mode="${2:-toggle}"
@@ -769,10 +601,8 @@ STEAMPY
     case "$mode" in
       off) sounds_apply off; touch "$RETRO_DIR/.sounds-off"; MSG="Sound effects off (fuel alerts still sound)." ;;
       on)  sounds_apply on;  rm -f "$RETRO_DIR/.sounds-off"; MSG="Sound effects on." ;;
-      refresh) sounds_launcher; exit 0 ;;
       *) echo "usage: retro-theme --sounds on|off|toggle"; exit 1 ;;
     esac
-    sounds_launcher
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "$MSG" || true
     echo "$MSG"; exit 0 ;;
   --opacity)
@@ -838,7 +668,7 @@ EOF
   "")        THEME="$(pick)"; [ -z "$THEME" ] && exit 0
              if [ "$THEME" = "__live" ]; then exec "$RETRO_DIR/live-wallpaper.sh" toggle; fi
              if [ "$THEME" = "__sounds" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --sounds toggle; fi
-             if [ "$THEME" = "__rgb" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --rgb toggle; fi ;;
+             if [ "$THEME" = "__layout" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --layout; fi ;;
   *)         THEME="$1" ;;
 esac
 
@@ -852,7 +682,7 @@ NAME="$THEME"; source "$PALETTE"
 # Modules shared by every Retro layout, in this theme's colors (calendar highlights)
 CLOCK_TIME="$(clock_time)"
 render waybar-modules.jsonc "$HYPR/waybar/ModulesRetro"
-# Keep whichever Retro layout you picked (SUPER+ALT+B); anything else switches to the classic one
+# Keep whichever Retro layout you picked (SUPER+ALT+B / ◐ → Bar layout); anything else switches to the classic one
 case "$(readlink "$HYPR/waybar/config" 2>/dev/null)" in
   */configs/DUAL-Retro-Split) ln -sf "$HYPR/waybar/configs/TOP-Retro-Split" "$HYPR/waybar/config" ;;
   */configs/*Retro-*) ;;
@@ -900,7 +730,6 @@ render hyprlock.conf "$HYPR/hyprlock.conf"
 MEDIA_NOTE=""
 [ -f "$RETRO_DIR/.discord-skip" ] && discord_dirs() { :; }
 apply_media
-rgb_apply
 
 # ---- Fastfetch preset ----
 render fastfetch.jsonc "${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/retro-orbit.jsonc"
