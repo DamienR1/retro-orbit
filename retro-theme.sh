@@ -275,6 +275,12 @@ render() {  # render <template> <output>   (uses the palette variables currently
   sed "$script" "$tpl" > "$out"
 }
 
+render_current_widgets_theme() {  # Theme.qml for the desktop widgets, from the current theme
+  [ -d "$RETRO_DIR/widgets" ] || return 0
+  ( THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"
+    source "$RETRO_DIR/themes/$THEME.palette" && render widgets-theme.qml "$RETRO_DIR/widgets/Theme.qml" )
+}
+
 render_theme_files() {  # every theme → its own entry in each KoolDots picker
   local t
   for t in $(themes); do
@@ -350,6 +356,10 @@ case "${1:-}" in
     [ -f "$RETRO_DIR/themes/$THEME.palette" ] || exit 0
     source "$RETRO_DIR/themes/$THEME.palette"
     apply_colors
+    if [ -f "$RETRO_DIR/.widgets-on" ] && command -v qs >/dev/null && ! pgrep -f 'qs -p .*retro-orbit/widgets' >/dev/null; then
+      render widgets-theme.qml "$RETRO_DIR/widgets/Theme.qml"
+      setsid -f qs -p "$RETRO_DIR/widgets" >/dev/null 2>&1
+    fi
     if [ ! -f "$RETRO_DIR/.apps-skip" ]; then
       command -v hyprctl >/dev/null && hyprctl setcursor "$FILE-Cursor" 24 >/dev/null 2>&1
       mark="${XDG_RUNTIME_DIR:-/tmp}/retro-orbit-login-chime"
@@ -619,6 +629,26 @@ STEAMPY
     esac
     command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
     echo "$MSG"; exit 0 ;;
+  --widgets)
+    case "${2:-on}" in
+      on)  touch "$RETRO_DIR/.widgets-on"
+           render_current_widgets_theme
+           pgrep -f 'qs -p .*retro-orbit/widgets' >/dev/null || setsid -f qs -p "$RETRO_DIR/widgets" >/dev/null 2>&1
+           MSG="Desktop widgets on: mission clock, weather and calendar (they start at login too)." ;;
+      off) rm -f "$RETRO_DIR/.widgets-on"; pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null || true
+           MSG="Desktop widgets off." ;;
+      *) echo "usage: retro-theme --widgets on|off"; exit 1 ;;
+    esac
+    echo "$MSG"; exit 0 ;;
+  --calendar)
+    # The private iCal link (Google Calendar: Settings > your calendar > Secret address in iCal format).
+    # Kept only in ~/.config/retro-orbit/calendar.url, readable by you alone.
+    [ -n "${2:-}" ] || { echo "usage: retro-theme --calendar <iCal link>   (or --calendar off)"; exit 1; }
+    if [ "$2" = off ]; then rm -f "$RETRO_DIR/calendar.url"; echo "Calendar link removed."; exit 0; fi
+    ( umask 077; printf '%s\n' "$2" > "$RETRO_DIR/calendar.url" )
+    pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null || true
+    [ -f "$RETRO_DIR/.widgets-on" ] && setsid -f qs -p "$RETRO_DIR/widgets" >/dev/null 2>&1
+    echo "Calendar linked. The widget refreshes every 10 minutes."; exit 0 ;;
   --sounds)
     mode="${2:-toggle}"
     if [ "$mode" = toggle ]; then if [ -f "$RETRO_DIR/.sounds-off" ]; then mode=on; else mode=off; fi; fi
@@ -724,6 +754,7 @@ fi
 # ---- Rofi app launcher: Mission Control grid (launcher.sh, SUPER+D) ----
 render rofi-launcher.rasi "$HYPR/rofi/retro-launcher.rasi"
 render rofi-clipboard.rasi "$HYPR/rofi/retro-clipboard.rasi"
+[ -d "$RETRO_DIR/widgets" ] && render widgets-theme.qml "$RETRO_DIR/widgets/Theme.qml"   # desktop widgets recolor live
 
 # ---- Starship prompt: only while ~/.config/starship.toml is ours (or missing) ----
 STARSHIP_CFG="$HOME/.config/starship.toml"

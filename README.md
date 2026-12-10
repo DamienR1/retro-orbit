@@ -156,6 +156,19 @@ SUPER+ALT+V opens the clipboard logbook: the launcher's sticker look around a li
 
 cava's bars climb the theme's mission stripe, bottom to top (sky, mustard, orange, red on Orbit). retro-theme rewrites the gradient in `~/.config/cava/config` right after the wallust pass on each switch, and open cava windows recolor live. The Islands bar also shows a small visualizer in the theme's accent color beside the clock.
 
+### Desktop widgets
+
+Three sticker cards on the desktop, under your windows: a **mission clock** (days since Arch was installed, big time, date, day of the year, week and launch date), **surface conditions** (current weather, high/low, wind, humidity and a five-day strip) and a **calendar** (month grid with event dots and today's agenda). They're a quickshell config in `~/.config/retro-orbit/widgets` and recolor with every theme switch.
+
+```
+retro-theme --widgets on           # start them now and at every login
+retro-theme --widgets off
+retro-theme --calendar '<link>'    # Google Calendar: Settings > your calendar > Secret address in iCal format
+retro-theme --calendar off
+```
+
+Weather comes from [Open-Meteo](https://open-meteo.com) (no account) for the location and units in `~/.config/waybar-weather`. The calendar link is private, so it's kept only in `~/.config/retro-orbit/calendar.url`, readable by you alone. Repeating events show on their first date only.
+
 ### Shell prompt (starship)
 
 With [starship](https://starship.rs) installed (`sudo pacman -S starship`), zsh uses a Retro prompt: rounded sticker blocks for the user, the folder and git, in the current theme's colors. retro-theme rewrites `~/.config/starship.toml` on each switch as long as its first line is the `# Retro Orbit prompt` header; delete that line to keep your own edits. Without starship, the oh-my-zsh prompt stays.
