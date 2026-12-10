@@ -61,27 +61,51 @@ PanelWindow {
         border.width: 3
         border.color: Theme.accent
         Rectangle {
-            anchors { right: parent.right; bottom: parent.bottom; margins: 10 }
+            anchors { left: parent.left; bottom: parent.bottom; margins: 10 }
             width: readout.implicitWidth + 16; height: 22; radius: 11
             color: Theme.accent
             Txt { id: readout; anchors.centerIn: parent; font.pixelSize: 11; color: Theme.accentInk
                   text: win.margins.left + "," + win.margins.top + " · " + Math.round(win.cardScale * 100) + "%" }
         }
+        // resize grip: Super + left-drag it (easier than right-drag on a touchpad)
+        Rectangle {
+            anchors { right: parent.right; bottom: parent.bottom; margins: 6 }
+            width: win.gripSize; height: win.gripSize; radius: win.gripSize / 2
+            color: Theme.accent
+            border.width: 3; border.color: Theme.outline
+            Canvas {
+                anchors.fill: parent
+                onPaint: {
+                    const ctx = getContext("2d"), w = width;
+                    ctx.reset(); ctx.strokeStyle = Theme.accentInk; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+                    for (const k of [0.3, 0.5]) { ctx.beginPath(); ctx.moveTo(w * (1 - k) - 2, w - 9); ctx.lineTo(w - 9, w * (1 - k) - 2); ctx.stroke(); }
+                }
+            }
+        }
     }
+
+    readonly property int gripSize: 34
 
     MouseArea {
         anchors.fill: parent
         enabled: win.editing
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        cursorShape: !win.editing ? Qt.ArrowCursor : pressedButtons & Qt.RightButton ? Qt.SizeFDiagCursor
+        hoverEnabled: win.editing
+        readonly property bool overGrip: mouseX > width - win.gripSize - 14 && mouseY > height - win.gripSize - 14
+        cursorShape: !win.editing ? Qt.ArrowCursor : (resizing || pressedButtons & Qt.RightButton || (!pressed && overGrip)) ? Qt.SizeFDiagCursor
                    : pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         property real grabX
         property real grabY
         property real startScale
-        onPressed: e => { grabX = e.x; grabY = e.y; startScale = win.cardScale }
+        property bool resizing: false
+        onPressed: e => { grabX = e.x; grabY = e.y; startScale = win.cardScale; resizing = e.button === Qt.LeftButton && e.x > width - win.gripSize - 14 && e.y > height - win.gripSize - 14 }
         onPositionChanged: e => {
             if (!pressed) return;
-            if (pressedButtons & Qt.RightButton) {
+            if (resizing) {
+                // origin stays put: the grip follows the pointer, so scale by how far it is from the corner
+                const s = startScale * (e.x / Math.max(1, grabX) + e.y / Math.max(1, grabY)) / 2;
+                win.cardScale = win.clamp(Math.round(s * 20) / 20, 0.6, 1.6);
+            } else if (pressedButtons & Qt.RightButton) {
                 // origin stays put, so pointer travel is a clean scale delta
                 const s = startScale + ((e.x - grabX) + (e.y - grabY)) / 800;
                 win.cardScale = win.clamp(Math.round(s * 20) / 20, 0.6, 1.6);
@@ -91,6 +115,6 @@ PanelWindow {
                 win.posY = win.clamp(win.snap(win.margins.top + e.y - grabY), 0, win.maxY);
             }
         }
-        onReleased: win.save()
+        onReleased: { resizing = false; win.save() }
     }
 }
