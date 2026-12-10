@@ -34,6 +34,8 @@ bind("SUPER", "W", exec_cmd("\$HOME/.config/retro-orbit/retro-theme.sh"), { desc
 bind("SUPER ALT", "B", exec_cmd("\$HOME/.config/retro-orbit/retro-theme.sh --layout"), { description = "Retro Orbit: bar layout" })
 unbind("SUPER", "D")             -- app launcher (replaced below)
 bind("SUPER", "D", exec_cmd("\$HOME/.config/retro-orbit/launcher.sh"), { description = "Retro Orbit: app launcher" })
+unbind("SUPER ALT", "V")         -- clipboard manager (replaced below)
+bind("SUPER ALT", "V", exec_cmd("\$HOME/.config/retro-orbit/clipboard.sh"), { description = "Retro Orbit: clipboard history" })
 $GUARD_END
 EOF
   fi

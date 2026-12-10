@@ -707,6 +707,7 @@ fi
 
 # ---- Rofi app launcher: Mission Control grid (launcher.sh, SUPER+D) ----
 render rofi-launcher.rasi "$HYPR/rofi/retro-launcher.rasi"
+render rofi-clipboard.rasi "$HYPR/rofi/retro-clipboard.rasi"
 
 # ---- Starship prompt: only while ~/.config/starship.toml is ours (or missing) ----
 STARSHIP_CFG="$HOME/.config/starship.toml"
