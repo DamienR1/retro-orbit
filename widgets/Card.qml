@@ -1,25 +1,19 @@
 import QtQuick
 import QtQuick.Layouts
 
-// sticker card: cream face with a thick outline
+// a widget's contents with its padding; the cream face and outline are drawn by
+// Floating.qml, sized up to whole grid squares so every edge lands on the grid
 Item {
     id: card
     default property alias content: inner.data
     property int cardWidth: 380
-    readonly property int pad: 22
+    readonly property int pad: 26
     implicitWidth: cardWidth
-    implicitHeight: inner.implicitHeight + pad * 2 + 8
-    Rectangle {
-        anchors.fill: parent
-        radius: 26
-        color: Theme.panel
-        border.width: 4
-        border.color: Theme.outline
-        ColumnLayout {
-            id: inner
-            x: card.pad + 4; y: card.pad + 4
-            width: card.cardWidth - 2 * (card.pad + 4)
-            spacing: 12
-        }
+    implicitHeight: inner.implicitHeight + pad * 2
+    ColumnLayout {
+        id: inner
+        x: card.pad; y: card.pad
+        width: card.cardWidth - 2 * card.pad
+        spacing: 12
     }
 }

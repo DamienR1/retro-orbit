@@ -4,7 +4,8 @@ import QtQuick
 
 // One widget in its own layer window. While edit mode is on (hold Super):
 // left-drag moves it, snapping to the grid; right-drag scales it (60–160%, 5% steps).
-// Position and scale are saved per widget and clamped to the screen.
+// The frame is rounded up to whole grid squares at every scale, so all four edges sit on
+// grid lines. Position and scale are saved per widget and clamped to the screen.
 PanelWindow {
     id: win
     required property var layout      // the JsonAdapter holding saved spots
@@ -17,8 +18,8 @@ PanelWindow {
 
     readonly property var saved: layout[key] || null
     property real cardScale: saved && saved.s ? saved.s : 1
-    property int posX: saved ? saved.x : defaultX
-    property int posY: saved ? saved.y : defaultY
+    property int posX: snap(saved ? saved.x : defaultX)
+    property int posY: snap(saved ? saved.y : defaultY)
     readonly property int maxX: Math.max(0, (screen ? screen.width : 1920) - implicitWidth)
     readonly property int maxY: Math.max(0, (screen ? screen.height : 1080) - implicitHeight)
 
@@ -32,8 +33,17 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "retro-widgets"
     color: "transparent"
-    implicitWidth: Math.ceil(holder.childrenRect.width * cardScale)
-    implicitHeight: Math.ceil(holder.childrenRect.height * cardScale)
+    implicitWidth: Math.max(grid, Math.ceil(holder.childrenRect.width * cardScale / grid) * grid)
+    implicitHeight: Math.max(grid, Math.ceil(holder.childrenRect.height * cardScale / grid) * grid)
+
+    // the sticker face: fills the grid-sized frame
+    Rectangle {
+        anchors.fill: parent
+        radius: 26 * win.cardScale
+        color: Theme.panel
+        border.width: 4
+        border.color: Theme.outline
+    }
 
     Item {
         id: holder

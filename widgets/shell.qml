@@ -90,22 +90,24 @@ ShellRoot {
     readonly property var mainScreen: Quickshell.screens.find(s => mainMonitor && s.name === mainMonitor.name) ?? Quickshell.screens[0]
     readonly property int screenW: mainScreen ? mainScreen.width : 1920
     // default spots: clock and weather stacked, calendar to their right, top-right of the screen
-    readonly property int colX: screenW - 24 - 380 - 20 - 380
-    readonly property int calX: screenW - 24 - 380
+    // (384 = the cards' 380px rounded up to the grid; one grid square between them)
+    readonly property int calX: Math.floor((screenW - 384 - grid) / grid) * grid
+    readonly property int colX: calX - grid - 384
 
     Floating {
+        id: clockWin
         screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
-        layout: saved; key: "clock"; defaultX: shell.colX; defaultY: 64
+        layout: saved; key: "clock"; defaultX: shell.colX; defaultY: 72
         MissionClock { id: clockCard; now: clock.date; launch: shell.mission.launch || "" }
     }
     Floating {
         screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
-        layout: saved; key: "weather"; defaultX: shell.colX; defaultY: 64 + clockCard.implicitHeight + 20
+        layout: saved; key: "weather"; defaultX: shell.colX; defaultY: 72 + clockWin.implicitHeight + shell.grid
         WeatherCard { w: shell.weather }
     }
     Floating {
         screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
-        layout: saved; key: "calendar"; defaultX: shell.calX; defaultY: 64
+        layout: saved; key: "calendar"; defaultX: shell.calX; defaultY: 72
         CalendarCard { now: clock.date; cal: shell.cal }
     }
 }
