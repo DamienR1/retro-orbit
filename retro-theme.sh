@@ -636,6 +636,7 @@ STEAMPY
            pgrep -f 'qs -p .*retro-orbit/widgets' >/dev/null || setsid -f qs -p "$RETRO_DIR/widgets" >/dev/null 2>&1
            MSG="Desktop widgets on: mission clock, weather and calendar (they start at login too)." ;;
       off) rm -f "$RETRO_DIR/.widgets-on"; pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null || true
+           [ -x "$RETRO_DIR/widgets/bar.sh" ] && "$RETRO_DIR/widgets/bar.sh" shown   # never leave Waybar hidden
            MSG="Desktop widgets off." ;;
       reset) rm -f "$RETRO_DIR/widgets-layout.json"
            if pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null; then sleep 0.3; setsid -f qs -p "$RETRO_DIR/widgets" >/dev/null 2>&1; fi

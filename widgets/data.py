@@ -4,6 +4,7 @@
   data.py mission    install date (first line of /var/log/pacman.log)
   data.py weather    Open-Meteo forecast for the waybar-weather location
   data.py calendar   events from the iCal link in ~/.config/retro-orbit/calendar.url
+  data.py telemetry  one JSON line every 2 s: cpu/ram/temp/disk % and network bytes/s
 
 Standard library only. Errors come back as {"error": "..."} so the widget can say so.
 """
@@ -159,6 +160,75 @@ def calendar():
             "today": [{"time": t, "title": s} for _, t, s in agenda]}
 
 
+# ---------------------------------------------------------------- telemetry
+def cpu_times():
+    f = Path("/proc/stat").read_text().split("\n", 1)[0].split()[1:]
+    v = [int(x) for x in f]
+    idle = v[3] + (v[4] if len(v) > 4 else 0)
+    return sum(v), idle
+
+
+def meminfo():
+    m = {}
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        k, rest = line.split(":", 1)
+        m[k] = int(rest.split()[0]) * 1024
+    return m["MemTotal"], m["MemTotal"] - m["MemAvailable"]
+
+
+def cpu_temp_path():
+    """CPU package sensor: k10temp (AMD), coretemp/zenpower, else the first thermal zone."""
+    for want in ("k10temp", "zenpower", "coretemp"):
+        for hw in sorted(Path("/sys/class/hwmon").glob("hwmon*")):
+            try:
+                if (hw / "name").read_text().strip() == want:
+                    return hw / "temp1_input"
+            except OSError:
+                continue
+    zone = Path("/sys/class/thermal/thermal_zone0/temp")
+    return zone if zone.exists() else None
+
+
+def net_bytes():
+    """rx, tx summed over physical interfaces (those backed by a device), so loopback,
+    bridges, VPN and container links don't double-count."""
+    rx = tx = 0
+    for line in Path("/proc/net/dev").read_text().splitlines()[2:]:
+        name, data = line.split(":", 1)
+        name = name.strip()
+        if not (Path("/sys/class/net") / name / "device").exists():
+            continue
+        f = data.split()
+        rx += int(f[0]); tx += int(f[8])
+    return rx, tx
+
+
+def telemetry(interval=2.0):
+    import os, time
+    temp_path = cpu_temp_path()
+    last_cpu, last_net, last_t = cpu_times(), net_bytes(), time.monotonic()
+    while True:
+        time.sleep(interval)
+        cpu, net, now = cpu_times(), net_bytes(), time.monotonic()
+        dt = max(now - last_t, 0.001)
+        total, idle = cpu[0] - last_cpu[0], cpu[1] - last_cpu[1]
+        mem_total, mem_used = meminfo()
+        st = os.statvfs("/")
+        disk_total, disk_free = st.f_blocks * st.f_frsize, st.f_bavail * st.f_frsize
+        try:
+            temp = round(int(temp_path.read_text()) / 1000) if temp_path else None
+        except (OSError, ValueError):
+            temp = None
+        print(json.dumps({
+            "cpu": round(100 * (total - idle) / total) if total else 0,
+            "ram": round(100 * mem_used / mem_total), "ramUsed": mem_used, "ramTotal": mem_total,
+            "temp": temp,
+            "disk": round(100 * (disk_total - disk_free) / disk_total), "diskUsed": disk_total - disk_free,
+            "rx": max(0, round((net[0] - last_net[0]) / dt)), "tx": max(0, round((net[1] - last_net[1]) / dt)),
+        }), flush=True)
+        last_cpu, last_net, last_t = cpu, net, now
+
+
 def self_test():
     ics = ("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261209\r\nSUMMARY:All\\, day\r\nEND:VEVENT\r\n"
            "BEGIN:VEVENT\r\nDTSTART:20261209T150000Z\r\nSUMMARY:Long title\r\n  continued\r\nEND:VEVENT\r\n"
@@ -174,6 +244,12 @@ def self_test():
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "telemetry":
+        try:
+            telemetry()
+        except (KeyboardInterrupt, BrokenPipeError):
+            pass
+        sys.exit(0)
     if cmd == "test":
         self_test()
         sys.exit(0)

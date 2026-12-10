@@ -1,4 +1,5 @@
-// Retro Orbit desktop widgets: mission clock, surface conditions (weather), calendar.
+// Retro Orbit desktop widgets: mission clock, surface conditions (weather), calendar, telemetry.
+// Also hides Waybar while the focused workspace has no windows (the widgets show the same things).
 // Run: qs -p ~/.config/retro-orbit/widgets   (retro-theme --widgets on starts it at login)
 // Shown on the main monitor (Hyprland monitor 0) only while its workspace has no windows.
 import Quickshell
@@ -13,6 +14,7 @@ ShellRoot {
     property var mission: ({})
     property var weather: ({})
     property var cal: ({ configured: false, days: [], today: [] })
+    property var tele: ({})
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
@@ -34,6 +36,26 @@ ShellRoot {
     Feed { id: weatherFeed; what: "weather"; sink: v => shell.weather = v }
     Feed { id: calFeed; what: "calendar"; sink: v => shell.cal = v }
 
+    // telemetry streams one JSON line every 2 s; restart it if it ever exits
+    Process {
+        id: teleFeed
+        command: ["python3", "-I", Quickshell.shellPath("data.py"), "telemetry"]
+        running: true
+        stdout: SplitParser { onRead: line => { try { shell.tele = JSON.parse(line) } catch (e) {} } }
+        onExited: teleRestart.start()
+    }
+    Timer { id: teleRestart; interval: 5000; onTriggered: teleFeed.running = true }
+
+    // Waybar hides while the focused workspace is empty and comes back with the first window
+    readonly property var focusedWs: Hyprland.focusedWorkspace
+    readonly property bool barHidden: !!focusedWs && focusedWs.toplevels.values.length === 0
+    onBarHiddenChanged: barCtl.apply()
+    Process {
+        id: barCtl
+        function apply() { command = [Quickshell.shellPath("bar.sh"), shell.barHidden ? "hidden" : "shown"]; running = true }
+    }
+    Timer { interval: 1500; running: true; onTriggered: barCtl.apply() }   // once Hyprland state is in
+
     Timer { interval: 15 * 60 * 1000; running: true; repeat: true; onTriggered: weatherFeed.running = true }
     Timer { interval: 10 * 60 * 1000; running: true; repeat: true; onTriggered: calFeed.running = true }
     // a new day: re-read today's agenda right after midnight
@@ -51,6 +73,7 @@ ShellRoot {
             property var clock: null
             property var weather: null
             property var calendar: null
+            property var telemetry: null
         }
     }
 
@@ -106,8 +129,14 @@ ShellRoot {
         WeatherCard { w: shell.weather }
     }
     Floating {
+        id: calWin
         screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
         layout: saved; key: "calendar"; defaultX: shell.calX; defaultY: 72
         CalendarCard { now: clock.date; cal: shell.cal }
+    }
+    Floating {
+        screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
+        layout: saved; key: "telemetry"; defaultX: shell.calX; defaultY: 72 + calWin.implicitHeight + shell.grid
+        TelemetryCard { t: shell.tele }
     }
 }
