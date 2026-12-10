@@ -4,7 +4,7 @@
 "custom/arch": {
 	"format": "",
 	"tooltip": false,
-	"on-click": "rofi -show drun"
+	"on-click": "$HOME/.config/retro-orbit/launcher.sh"
 },
 
 "custom/retro_theme": {

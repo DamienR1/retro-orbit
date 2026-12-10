@@ -705,6 +705,15 @@ if [ -f "$ROFI_CFG" ]; then
   echo "@theme \"~/.config/hypr/rofi/themes/$FILE.rasi\"" >> "$ROFI_CFG"
 fi
 
+# ---- Rofi app launcher: Mission Control grid (launcher.sh, SUPER+D) ----
+render rofi-launcher.rasi "$HYPR/rofi/retro-launcher.rasi"
+
+# ---- Starship prompt: only while ~/.config/starship.toml is ours (or missing) ----
+STARSHIP_CFG="$HOME/.config/starship.toml"
+if [ ! -f "$STARSHIP_CFG" ] || head -n1 "$STARSHIP_CFG" | grep -q '^# Retro Orbit prompt'; then
+  render starship.toml "$STARSHIP_CFG"
+fi
+
 # The wallpaper effects menu (SUPER+SHIFT+W) paints a wallpaper preview behind its search bar,
 # which clashes with the Retro pill search bar — switch that preview off.
 FX_CFG="$HYPR/rofi/config-wallpaper-effect.rasi"

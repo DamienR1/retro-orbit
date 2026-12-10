@@ -140,6 +140,14 @@ The `TOP-Retro-Orbit` layout is one solid pill-shaped "sticker" bar with a thick
 
 It adds a ◐ button at the far right.
 
+### App launcher (SUPER+D)
+
+SUPER+D and the Arch button on the bar open the Mission Control launcher: a 4×3 grid of sticker app tiles, with Apps / Run / Windows tabs beside the search pill, key hints and the mission stripe along the bottom. Its theme is `~/.config/hypr/rofi/retro-launcher.rasi`, re-rendered in the current theme's colors on every switch. Every other rofi menu keeps the list theme. The launcher runs `~/.config/retro-orbit/launcher.sh`; turning KoolDots' theme tools back on also brings back the stock SUPER+D launcher.
+
+### Shell prompt (starship)
+
+With [starship](https://starship.rs) installed (`sudo pacman -S starship`), zsh uses a Retro prompt: rounded sticker blocks for the user, the folder and git, in the current theme's colors. retro-theme rewrites `~/.config/starship.toml` on each switch as long as its first line is the `# Retro Orbit prompt` header; delete that line to keep your own edits. Without starship, the oh-my-zsh prompt stays.
+
 ### Logout screen (wlogout)
 
 Each Retro wlogout theme shows the matching wallpaper, dimmed, with six round sticker buttons: Lock, Reboot, Shutdown, Logout, Suspend and Hibernate. The hovered or selected button fills with the theme's accent color. The keyboard shortcuts (L, R, S, E, U, H) work as usual. To rebuild the button images after editing colors, run `python3 wlogout/generate.py` in the repo.
