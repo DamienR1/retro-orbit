@@ -4,7 +4,7 @@
 "custom/arch": {
 	"format": "",
 	"tooltip": false,
-	"on-click": "rofi -show drun"
+	"on-click": "$HOME/.config/retro-orbit/launcher.sh"
 },
 
 "custom/retro_theme": {
@@ -24,7 +24,8 @@
 	"tooltip-format-ethernet": "{ifname} 󰌘 {ipaddr}",
 	"tooltip-format-disconnected": "󰌙 Disconnected",
 	"format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
-	"min-length": 22,
+	"min-length": 24,
+	"align": 0.5,
 	"on-click-right": "$HOME/.config/hypr/scripts/WaybarScripts.sh --nmtui"
 },
 
@@ -45,12 +46,12 @@
 	"full-at": 100,
 	"design-capacity": false,
 	"states": { "good": 95, "warning": 30, "critical": 15 },
-	"format": "Battery {icon}  {capacity}%",
-	"format-charging": "Battery  {capacity}%",
-	"format-plugged": "Battery 󱘖 {capacity}%",
+	"format": "{icon} {capacity}%",
+	"format-charging": " {capacity}%",
+	"format-plugged": "󱘖 {capacity}%",
 	"format-alt-click": "click",
-	"format-full": "Battery {icon} Full",
-	"format-alt": "Battery {icon} {time}",
+	"format-full": "{icon} Full",
+	"format-alt": "{icon} {time}",
 	"format-icons": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
 	"format-time": "{H}h {M}min",
 	"tooltip": true,
@@ -60,7 +61,7 @@
 },
 
 "cpu#retro": {
-	"format": "Cpu  󰍛  {usage}%",
+	"format": "󰍛 {usage:>3}%",
 	"interval": 1,
 	"min-length": 5,
 	"format-alt-click": "click",
@@ -72,14 +73,14 @@
 "disk#retro": {
 	"interval": 30,
 	"path": "/",
-	"format": "Disk 󰋊  {used}",
+	"format": "󰋊 {used}",
 	"on-click-right": "baobab"
 },
 
 "memory#retro": {
 	"interval": 10,
-	"format": "Ram  󰾆  {percentage}%",
-	"format-alt": "Ram  󰾆  {used:0.1f}G",
+	"format": " {percentage:>3}%",
+	"format-alt": " {used:0.1f}G",
 	"format-alt-click": "click",
 	"tooltip": true,
 	"tooltip-format": "Ram    {used:0.1f}GB/{total:0.1f}G",
@@ -94,8 +95,8 @@
 		"/sys/class/thermal/thermal_zone0/temp"
 	],
 	"critical-threshold": 82,
-	"format-critical": "Temp {icon}  {temperatureC}°C",
-	"format": "Temp {icon}  {temperatureC}°C",
+	"format-critical": "{icon} {temperatureC:>3}°C",
+	"format": "{icon} {temperatureC:>3}°C",
 	"format-icons": [" 󰈸"],
 	"on-click-right": "kitty --title nvtop sh -c 'nvtop'"
 },
@@ -111,11 +112,11 @@
 	"on-scroll": { "calendar": 1 }
 },
 
-"cpu#patch": { "format": "󰍛 {usage}%", "interval": 2, "on-click-right": "gnome-system-monitor" },
-"memory#patch": { "format": "󰾆 {percentage}%", "format-alt": "󰾆 {used:0.1f}G", "interval": 10,
+"cpu#patch": { "format": "󰍛 {usage:>3}%", "interval": 2, "on-click-right": "gnome-system-monitor" },
+"memory#patch": { "format": " {percentage:>3}%", "format-alt": " {used:0.1f}G", "interval": 10,
 	"tooltip-format": "Ram {used:0.1f}GB/{total:0.1f}G", "on-click-right": "kitty --title btop sh -c 'btop'" },
 "temperature#patch": { "interval": 10, "hwmon-path": ["/sys/class/hwmon/hwmon1/temp1_input", "/sys/class/thermal/thermal_zone0/temp"],
-	"critical-threshold": 82, "format": "󰈸 {temperatureC}°", "format-critical": "󰈸 {temperatureC}°" },
+	"critical-threshold": 82, "format": "󰈸 {temperatureC:>3}°", "format-critical": "󰈸 {temperatureC:>3}°" },
 "disk#patch": { "interval": 30, "path": "/", "format": "󰋊 {used}", "on-click-right": "baobab" },
 "battery#patch": { "states": { "warning": 30, "critical": 15 }, "format": "{icon} {capacity}%", "format-charging": " {capacity}%",
 	"format-plugged": "󱘖 {capacity}%", "format-icons": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],

@@ -32,6 +32,13 @@ unbind("CTRL ALT", "W")          -- random wallpaper
 unbind("SUPER SHIFT", "A")       -- animations menu
 bind("SUPER", "W", exec_cmd("\$HOME/.config/retro-orbit/retro-theme.sh"), { description = "Retro Orbit: themes" })
 bind("SUPER ALT", "B", exec_cmd("\$HOME/.config/retro-orbit/retro-theme.sh --layout"), { description = "Retro Orbit: bar layout" })
+unbind("SUPER", "D")             -- app launcher (replaced below)
+bind("SUPER", "D", exec_cmd("\$HOME/.config/retro-orbit/launcher.sh"), { description = "Retro Orbit: app launcher" })
+unbind("SUPER ALT", "V")         -- clipboard manager (replaced below)
+bind("SUPER ALT", "V", exec_cmd("\$HOME/.config/retro-orbit/clipboard.sh"), { description = "Retro Orbit: clipboard history" })
+-- Desktop widgets: hold Super to move (left-drag) and scale (right-drag) them on the grid
+bind("", "SUPER_L", exec_cmd("qs -p \$HOME/.config/retro-orbit/widgets ipc call widgets edit true >/dev/null 2>&1"), { description = "Retro Orbit: widget edit mode", non_consuming = true, ignore_mods = true })
+bind("", "SUPER_L", exec_cmd("qs -p \$HOME/.config/retro-orbit/widgets ipc call widgets edit false >/dev/null 2>&1"), { description = "Retro Orbit: widget edit mode off", non_consuming = true, ignore_mods = true, release = true })
 $GUARD_END
 EOF
   fi

@@ -1,0 +1,90 @@
+import QtQuick
+import QtQuick.Layouts
+
+// Hermes Agent: gateway and Ollama lights, the last session, today's use and the next scheduled job
+Card {
+    id: root
+    property var h: ({})
+    property var now: new Date()
+    readonly property bool ready: h.installed !== undefined
+    readonly property bool up: h.gateway === "running"
+
+    function ago(ts) {
+        const s = Math.max(0, now.getTime() / 1000 - ts);
+        if (s < 90) return "just now";
+        if (s < 3600) return Math.round(s / 60) + " min ago";
+        if (s < 86400) return Math.round(s / 3600) + " h ago";
+        return Math.round(s / 86400) + " d ago";
+    }
+    function count(n) { return n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n) }
+
+    component Light: RowLayout {
+        property bool on
+        property string name
+        property string detail
+        Layout.fillWidth: true
+        spacing: 8
+        Rectangle { implicitWidth: 12; implicitHeight: 12; radius: 6; color: parent.on ? "#3E8E5A" : Theme.warn; border.width: 2; border.color: Theme.outline }
+        Txt { text: parent.name; font.pixelSize: 13; font.weight: Font.ExtraBold }
+        Txt { text: parent.detail; font.pixelSize: 12; color: Theme.muted; Layout.fillWidth: true; horizontalAlignment: Text.AlignRight }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        Txt { text: "HERMES"; font.pixelSize: 14; font.weight: Font.ExtraBold; font.letterSpacing: 1.6; Layout.fillWidth: true }
+        Pill {
+            visible: root.ready
+            text: !root.h.installed ? "NOT INSTALLED" : !root.up ? "OFFLINE" : root.h.busy > 0 ? "WORKING · " + root.h.busy : "STANDING BY"
+            color: root.up ? Theme.deep : Theme.warn
+        }
+    }
+
+    Light {
+        name: "Gateway"; on: root.up
+        detail: root.up ? (root.h.platforms.length ? root.h.platforms.join(", ") : "running") : (root.h.gateway || "…")
+    }
+    Light {
+        name: "Ollama"; on: !!root.h.ollama
+        detail: !root.h.ollama ? "not answering" : root.h.ollama.loaded.length ? root.h.ollama.loaded[0].replace(":latest", "") + " loaded" : "v" + root.h.ollama.version + " · idle"
+    }
+
+    Rectangle {
+        visible: !!root.h.last
+        Layout.fillWidth: true
+        implicitHeight: last.implicitHeight + 20
+        radius: 16
+        color: Theme.accent2
+        border.width: 3
+        border.color: Theme.outline
+        ColumnLayout {
+            id: last
+            x: 14; y: 10; width: parent.width - 28
+            spacing: 4
+            Label { text: "LAST SESSION"; color: Theme.ink }
+            Txt { text: root.h.last ? root.h.last.title : ""; font.pixelSize: 15; font.weight: Font.ExtraBold; Layout.fillWidth: true }
+            Txt {
+                text: root.h.last ? root.h.last.model + " · " + root.h.last.messages + " messages · " + root.ago(root.h.last.at) : ""
+                font.pixelSize: 12; Layout.fillWidth: true
+            }
+        }
+    }
+
+    Stripe {}
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 10
+        Tile { label: "TODAY"; value: root.h.today ? root.h.today.sessions + (root.h.today.sessions === 1 ? " chat" : " chats") : "—" }
+        Tile { label: "TOKENS"; value: root.h.today ? root.count(root.h.today.tokens) : "—" }
+        Tile {
+            label: "NEXT JOB"
+            value: root.h.next ? Qt.formatTime(new Date(root.h.next.at * 1000), "HH:mm") : "none"
+            lit: !!root.h.next && !root.h.next.lastOk
+        }
+    }
+    Txt {
+        visible: !!root.h.next
+        text: root.h.next ? root.h.next.name + " · last run " + (root.h.next.lastOk ? "ok" : "failed") : ""
+        font.pixelSize: 12; color: Theme.muted; Layout.fillWidth: true
+    }
+}

@@ -128,6 +128,10 @@ Pick one with **SUPER + ALT + B** or ◐ → **Bar layout…** (it stays put whe
 
 RAM shows as a percentage; click it to see GB used.
 
+### Laptop screens
+
+On a laptop's built-in screen (`eDP-1`, `eDP-2` or `LVDS-1`) the bar draws smaller: 12px text, tighter workspace buttons and 2px outlines. Waybar tags each bar with its screen's name, so an external monitor plugged into the same laptop keeps the full-size bar. The rules sit at the end of `templates/waybar-style.css`.
+
 ### KoolDots' own theme tools are switched off
 
 KoolDots' wallpaper picker, Rainbow Borders and its Waybar style, rofi, Kitty, Ghostty, wlogout and animation
@@ -147,6 +151,40 @@ The `TOP-Retro-Orbit` layout is one solid pill-shaped "sticker" bar with a thick
 - **Right:** wifi ↓/↑ speed, cpu, ram, temp, disk, brightness, battery, audio and night light. Hover over the speed for the network name and signal, or right-click it for the network menu.
 
 It adds a ◐ button at the far right.
+
+### App launcher (SUPER+D)
+
+SUPER+D and the Arch button on the bar open the Mission Control launcher: a 4×3 grid of sticker app tiles, with Apps / Run / Windows tabs beside the search pill, key hints and the mission stripe along the bottom. Its theme is `~/.config/hypr/rofi/retro-launcher.rasi`, re-rendered in the current theme's colors on every switch. Every other rofi menu keeps the list theme. The launcher runs `~/.config/retro-orbit/launcher.sh`; turning KoolDots' theme tools back on also brings back the stock SUPER+D launcher.
+
+### Clipboard history (SUPER+ALT+V)
+
+SUPER+ALT+V opens the clipboard logbook: the launcher's sticker look around a list of copied entries (from `cliphist`). Enter copies an entry back, Ctrl+Del deletes it and Alt+Del clears the whole history. Its theme is `~/.config/hypr/rofi/retro-clipboard.rasi`, and it runs `~/.config/retro-orbit/clipboard.sh`. Turning KoolDots' theme tools back on brings back the stock clipboard menu.
+
+### Audio visualizer (cava)
+
+cava's bars climb the theme's mission stripe, bottom to top (sky, mustard, orange, red on Orbit). retro-theme rewrites the gradient in `~/.config/cava/config` right after the wallust pass on each switch, and open cava windows recolor live. The Islands bar also shows a small visualizer in the theme's accent color beside the clock.
+
+### Desktop widgets
+
+Seven sticker cards on the main monitor (Hyprland's monitor 0, the built-in screen on a laptop), shown only while its current workspace has no windows: a **mission clock** (days since Arch was installed, big time, date, day of the year, week and launch date), **surface conditions** (current weather, high/low, wind, humidity and a five-day strip) a **calendar** (month grid with event dots and today's agenda), **telemetry** (CPU, RAM, CPU temperature and disk dials, plus a scrolling network graph), a **Proxmox cluster** card (quorum, CPU/RAM/uptime/guests per node, LXC container total, biggest storage pool, last backup), an **ISS orbit tracker** (the station on a dot-matrix world map with its ground track, your weather location and the sun's subpoint; altitude, speed and distance from you) and **Hermes status** (gateway and Ollama lights, the last session, today's chats and tokens, the next scheduled job). The cluster card reads over SSH: put `user@host` of one node in `~/.config/retro-orbit/proxmox.host` (key login, no password prompt); it refreshes every 30 s, only while the cards are visible. The orbit tracker asks [wheretheiss.at](https://wheretheiss.at) for the position every 10 s (no account); the distance to you is worked out locally, so your location isn't sent. Hermes status reads `~/.hermes` and the local Ollama API only. While the widgets run, Waybar hides whenever the focused workspace has no windows, since the cards show the same things, and comes back with the first window. Waybar can only hide every bar at once, so on two monitors both bars hide together. Hold **Super** to edit them: a dot grid appears, **Super + left-drag** moves a card (snapping to the 24px grid) and **Super + right-drag** scales it (60–160%). Each card remembers its spot and size (in `~/.config/retro-orbit/widgets-layout.json`). They're a quickshell config in `~/.config/retro-orbit/widgets` and recolor with every theme switch.
+
+```
+retro-theme --widgets on           # start them now and at every login
+retro-theme --widgets off
+retro-theme --widgets reset        # put them back in their default spots
+retro-theme --widgets              # menu: all widgets on/off, and show or hide each card
+retro-theme --widgets hide proxmox # or show; cards: clock weather calendar telemetry proxmox orbit hermes
+retro-theme --calendar '<link>'    # Google Calendar: Settings > your calendar > Secret address in iCal format
+retro-theme --calendar off
+```
+
+The same menu is in the theme picker as **Desktop widgets…**. Hidden cards are listed in `~/.config/retro-orbit/widgets-hidden` and disappear or come back right away. The widgets run under a small supervisor (`widgets/run.sh`) that starts them again whenever something closes them, such as KoolDots' refresh (`pkill qs`) on a theme switch or SUPER+ALT+R.
+
+Weather comes from [Open-Meteo](https://open-meteo.com) (no account) for the location and units in `~/.config/waybar-weather`. The calendar link is private, so it's kept only in `~/.config/retro-orbit/calendar.url`, readable by you alone. Repeating events show on their first date only.
+
+### Shell prompt (starship)
+
+With [starship](https://starship.rs) installed (`sudo pacman -S starship`), zsh uses a Retro prompt: rounded sticker blocks for the user, the folder and git, in the current theme's colors. retro-theme rewrites `~/.config/starship.toml` on each switch as long as its first line is the `# Retro Orbit prompt` header; delete that line to keep your own edits. Without starship, the oh-my-zsh prompt stays.
 
 ### Logout screen (wlogout)
 

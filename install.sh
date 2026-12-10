@@ -76,6 +76,9 @@ rm -rf "$RETRO_DIR/lib"; cp -r "$HERE/lib" "$RETRO_DIR/"
 cp "$HERE/retro-theme.sh" "$HERE/sddm-apply.sh" "$HERE/boot-apply.sh" "$HERE/boot-sync.sh" "$HERE/snapshots-apply.sh" "$RETRO_DIR/"
 cp "$HERE/live-wallpaper.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/live-wallpaper.sh"
 cp "$HERE/fuel-alerts.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/fuel-alerts.sh"
+cp "$HERE/launcher.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/launcher.sh"
+cp "$HERE/clipboard.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/clipboard.sh"
+rm -rf "$RETRO_DIR/widgets"; cp -r "$HERE/widgets" "$RETRO_DIR/"   # desktop widgets (retro-theme --widgets on)
 rm -rf "$RETRO_DIR/wallpapers/live"; cp -r "$HERE/wallpapers/live" "$RETRO_DIR/wallpapers/"
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/retro-orbit/live"   # rebuild star loops from the new layers
 rm -rf "$RETRO_DIR/systemd"; cp -r "$HERE/systemd" "$RETRO_DIR/"
@@ -111,6 +114,12 @@ if [ -f "$ZSHRC" ] && ! grep -q 'retro-orbit/zsh/prompt.zsh' "$ZSHRC"; then
   backup "$ZSHRC"
   printf '\n# Retro Orbit: white username in the prompt\n[ -f "$HOME/.config/retro-orbit/zsh/prompt.zsh" ] && source "$HOME/.config/retro-orbit/zsh/prompt.zsh"\n' >> "$ZSHRC"
   say "Prompt: username is white on its yellow block (new terminals)"
+fi
+
+# Starship prompt in the theme's colors, when starship is installed (retro-theme writes ~/.config/starship.toml)
+if [ -f "$ZSHRC" ] && ! grep -q 'retro-orbit: starship' "$ZSHRC"; then
+  backup "$ZSHRC"
+  printf '\n# retro-orbit: starship prompt (replaces the oh-my-zsh theme when installed)\nif command -v starship >/dev/null; then ZSH_THEME=""; eval "$(starship init zsh)"; fi\n' >> "$ZSHRC"
 fi
 
 # Login: put the Retro palette + window borders back after KoolDots' wallpaper pass
