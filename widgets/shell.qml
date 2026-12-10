@@ -1,7 +1,8 @@
 // Retro Orbit desktop widgets: mission clock, surface conditions (weather), calendar.
 // Run: qs -p ~/.config/retro-orbit/widgets   (retro-theme --widgets on starts it at login)
-// Sits on the Bottom layer: above the wallpaper, under windows.
+// Shown on the main monitor (Hyprland monitor 0) only while its workspace has no windows.
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
@@ -14,6 +15,11 @@ ShellRoot {
     property var cal: ({ configured: false, days: [], today: [] })
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
+
+    // main monitor = Hyprland's monitor 0 (the laptop panel on a laptop)
+    readonly property var mainMonitor: Hyprland.monitors.values.find(m => m.id === 0) ?? Hyprland.monitors.values[0] ?? null
+    readonly property var mainWorkspace: mainMonitor ? mainMonitor.activeWorkspace : null
+    readonly property bool workspaceEmpty: !mainWorkspace || mainWorkspace.toplevels.values.length === 0
 
     component Feed: Process {
         property string what
@@ -35,8 +41,8 @@ ShellRoot {
     onDayChanged: calFeed.running = true
 
     PanelWindow {
-        // first screen Hyprland reports; on a laptop that's the built-in panel
-        screen: Quickshell.screens[0]
+        screen: Quickshell.screens.find(s => shell.mainMonitor && s.name === shell.mainMonitor.name) ?? Quickshell.screens[0]
+        visible: shell.workspaceEmpty
         anchors { top: true; right: true }
         margins { top: 64; right: 24 }
         exclusionMode: ExclusionMode.Ignore
