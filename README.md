@@ -66,6 +66,7 @@ It runs in three steps and asks before anything optional:
 | Login screen | Themes the SDDM login screen; follows every theme switch | your password |
 | Apps | Thunar, settings and other GTK/Qt apps use the theme colors | your password |
 | Boot screens | Pick any of: themed GRUB menu, animated Plymouth boot splash, badge boot logo; they follow theme switches | GRUB, your password |
+| System snapshots | Saves the system before and after every pacman update (keeps 10); boot an older one from the GRUB menu if an update breaks something. Your `/home` is never touched. See [System snapshots](#system-snapshots) | btrfs root, GRUB, your password |
 | Drifting stars | Slowly moving stars behind the stripes, only while charging | installs `mpvpaper` (AUR) |
 | Spotify | Installs Spotify + Spicetify with the Retro Orbit look | open Spotify once, then `retro-theme --spotify` |
 
@@ -92,6 +93,7 @@ haven't set up yet. KoolDots updates itself separately (`cd ~/Arch-Hyprland && .
 | `retro-theme --fuel test` | Hear the low-battery and docking alerts |
 | `retro-theme --discord` | (Re)apply the Discord theme (Vencord / Vesktop) |
 | `retro-theme --spotify` | Theme Spotify (after installing Spicetify) |
+| `retro-theme --snapshots` | Set up system snapshots (if you skipped them in setup) |
 | `retro-theme --help` | Every option, including all the `--restore-…` undo commands |
 
 ---
@@ -313,3 +315,30 @@ Copy the one you want and paste it into Homarr: **Board → Settings → Custom 
 `homarr-<theme>.jpg` as the board background (stripes along the bottom, an MK / CLUSTER badge in the corner). Homarr runs on its own server,
 so it doesn't follow the theme switcher — paste a different file to change it. They're also regenerated on your
 computer in `~/.config/retro-orbit/homarr/` whenever you edit `templates/homarr.css`.
+
+### System snapshots
+
+`retro-theme --snapshots` installs snapper, snap-pac and grub-btrfs. Every pacman install or update then takes a
+snapshot before and after, the last 10 are kept, and GRUB gets an **Arch Linux snapshots** submenu. It needs a btrfs
+root mounted from a subvolume (the `archinstall` btrfs layout: `@`, `@home`, …). Snapshots go in a top-level
+`@snapshots` subvolume, mounted at `/.snapshots`. Only `@` is snapshotted: `/home`, logs and the package cache are never rolled back.
+
+- List snapshots: `sudo snapper -c root list`
+- Undo the file changes between two snapshots on the running system: `sudo snapper -c root undochange 12..13`
+- An update broke booting: in GRUB pick **Arch Linux snapshots** and the snapshot from before the update. It starts
+  with a temporary writable layer. To keep that system for good, swap it in as `@`:
+
+  ```bash
+  sudo mount -o subvolid=5 /dev/<your-root-partition> /mnt
+  sudo mv /mnt/@ /mnt/@broken
+  sudo btrfs subvolume snapshot /mnt/@snapshots/<N>/snapshot /mnt/@
+  sudo umount /mnt && reboot
+  ```
+
+  Delete `@broken` once everything works (`sudo btrfs subvolume delete`). Don't use `snapper rollback`: the
+  fstab mounts `@` by name, so it has no effect.
+
+Kernels live on the separate `/boot` partition and are **not** in snapshots. If you go back past a kernel update,
+run `sudo pacman -S linux` afterwards so the kernel matches the restored system. With the Retro Orbit boot splash
+(kernel images in `/boot/EFI/Linux`), setup also builds a plain `/boot/initramfs-linux.img`, because that's what the
+snapshot menu boots. Snapshots sit on the same disk as your system: they protect against bad updates, not a dead disk.

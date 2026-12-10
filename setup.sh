@@ -159,6 +159,12 @@ if [ "$EXTRAS" = 1 ]; then
      [ "$(cat "$RETRO_DIR/badge" 2>/dev/null || echo mk3)" != "$(cat "$RETRO_DIR/.boot-badge" 2>/dev/null || echo unknown)" ]; then asked=1
     ask "Update your boot screens to the $(tr 'a-z' 'A-Z' < "$RETRO_DIR/badge" 2>/dev/null || echo MK3) badge? (asks for your password, ~1 min)" y && { "$RT" --boot <"${TTY:-/dev/null}" || warn "Boot step failed — retry: retro-theme --boot"; }
   fi
+  if [ ! -f "$RETRO_DIR/.snapshots-enabled" ] && [ ! -f "$RETRO_DIR/.snapshots-offered" ] && \
+     [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && command -v grub-mkconfig >/dev/null 2>&1; then asked=1
+    touch "$RETRO_DIR/.snapshots-offered"
+    ask "System snapshots: save the system before every update, so you can boot the old one from GRUB if it breaks? (asks for your password)" y \
+      && { "$RT" --snapshots <"${TTY:-/dev/null}" || warn "Snapshots step failed — retry: retro-theme --snapshots"; }
+  fi
   if [ ! -f "$RETRO_DIR/.live-enabled" ] && [ ! -f "$RETRO_DIR/.live-offered" ]; then asked=1
     touch "$RETRO_DIR/.live-offered"
     if ls /sys/class/power_supply/*/type 2>/dev/null | xargs -r cat | grep -q Battery; then

@@ -12,6 +12,7 @@
 #   retro-theme --restore-login → put the original SDDM login screen back
 #   retro-theme --boot         → theme the GRUB menu + Plymouth boot splash (asks for your password)
 #   retro-theme --restore-boot → put the original boot screens back
+#   retro-theme --snapshots    → snapshot the system before/after every pacman update, bootable from GRUB (btrfs; asks for your password)
 #   retro-theme --apps         → one-time setup so GTK/Qt apps use the Retro colors (asks for your password)
 #   retro-theme --restore-apps → put the original notification, GTK and Qt styling back
 #   retro-theme --live on|off  → slowly drifting stars behind the stripes (only plays on the charger)
@@ -370,7 +371,13 @@ case "${1:-}" in
     fi
     exit 0 ;;
   --restore-boot)
-    sudo bash "$RETRO_DIR/boot-apply.sh" restore "$RETRO_DIR" && rm -f "$RETRO_DIR/.boot-enabled" "$RETRO_DIR/boot-parts"
+    sudo bash "$RETRO_DIR/boot-apply.sh" restore "$RETRO_DIR" && rm -f "$RETRO_DIR/.boot-enabled" "$RETRO_DIR/boot-parts" || exit 1
+    # restore puts back the pre-boot-theme presets/HOOKS, which drops the snapshot boot support; re-add it
+    [ -f "$RETRO_DIR/.snapshots-enabled" ] && sudo bash "$RETRO_DIR/snapshots-apply.sh" apply
+    exit 0 ;;
+  --snapshots)
+    echo "Setting up system snapshots (snapper + GRUB menu) — this needs your password."
+    sudo bash "$RETRO_DIR/snapshots-apply.sh" apply && touch "$RETRO_DIR/.snapshots-enabled"
     exit $? ;;
   --apps)
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
