@@ -50,7 +50,9 @@ ShellRoot {
 
     // Waybar hides while the focused workspace is empty and comes back with the first window
     readonly property var focusedWs: Hyprland.focusedWorkspace
+    // (only while at least one card is shown, so the desktop is never left empty)
     readonly property bool barHidden: !!focusedWs && focusedWs.toplevels.values.length === 0
+        && ["clock", "weather", "calendar", "telemetry", "proxmox"].some(k => shown(k))
     onBarHiddenChanged: barCtl.apply()
     Process {
         id: barCtl
@@ -60,10 +62,21 @@ ShellRoot {
 
     Timer { interval: 15 * 60 * 1000; running: true; repeat: true; onTriggered: weatherFeed.running = true }
     Timer { interval: 10 * 60 * 1000; running: true; repeat: true; onTriggered: calFeed.running = true }
-    Timer { interval: 30 * 1000; running: shell.workspaceEmpty; repeat: true; triggeredOnStart: true; onTriggered: pveFeed.running = true }
+    Timer { interval: 30 * 1000; running: shell.workspaceEmpty && shell.shown("proxmox"); repeat: true; triggeredOnStart: true; onTriggered: pveFeed.running = true }
     // a new day: re-read today's agenda right after midnight
     property int day: clock.date.getDate()
     onDayChanged: calFeed.running = true
+
+    // cards turned off in the picker (retro-theme --widgets): one key per line
+    property var hiddenKeys: []
+    function shown(key) { return !hiddenKeys.includes(key) }
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/retro-orbit/widgets-hidden"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: shell.hiddenKeys = text().split("\n").map(l => l.trim()).filter(l => l)
+        onLoadFailed: shell.hiddenKeys = []
+    }
 
     // saved widget positions (drag a card to move it; retro-theme --widgets reset forgets them)
     FileView {
@@ -123,28 +136,28 @@ ShellRoot {
 
     Floating {
         id: clockWin
-        screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
+        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "clock"; defaultX: shell.colX; defaultY: 72
         MissionClock { id: clockCard; now: clock.date; launch: shell.mission.launch || "" }
     }
     Floating {
-        screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
+        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "weather"; defaultX: shell.colX; defaultY: 72 + clockWin.implicitHeight + shell.grid
         WeatherCard { w: shell.weather }
     }
     Floating {
         id: calWin
-        screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
+        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "calendar"; defaultX: shell.calX; defaultY: 72
         CalendarCard { now: clock.date; cal: shell.cal }
     }
     Floating {
-        screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
+        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "telemetry"; defaultX: shell.calX; defaultY: 72 + calWin.implicitHeight + shell.grid
         TelemetryCard { t: shell.tele }
     }
     Floating {
-        screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
+        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "proxmox"; defaultX: shell.colX - shell.grid - 432; defaultY: 72
         ProxmoxCard { p: shell.pve }
     }

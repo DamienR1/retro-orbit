@@ -164,9 +164,13 @@ Five sticker cards on the main monitor (Hyprland's monitor 0, the built-in scree
 retro-theme --widgets on           # start them now and at every login
 retro-theme --widgets off
 retro-theme --widgets reset        # put them back in their default spots
+retro-theme --widgets              # menu: all widgets on/off, and show or hide each card
+retro-theme --widgets hide proxmox # or show; cards: clock weather calendar telemetry proxmox
 retro-theme --calendar '<link>'    # Google Calendar: Settings > your calendar > Secret address in iCal format
 retro-theme --calendar off
 ```
+
+The same menu is in the theme picker as **Desktop widgets…**. Hidden cards are listed in `~/.config/retro-orbit/widgets-hidden` and disappear or come back right away. The widgets run under a small supervisor (`widgets/run.sh`) that starts them again whenever something closes them, such as KoolDots' refresh (`pkill qs`) on a theme switch or SUPER+ALT+R.
 
 Weather comes from [Open-Meteo](https://open-meteo.com) (no account) for the location and units in `~/.config/waybar-weather`. The calendar link is private, so it's kept only in `~/.config/retro-orbit/calendar.url`, readable by you alone. Repeating events show on their first date only.
 

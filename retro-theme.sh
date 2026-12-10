@@ -275,6 +275,44 @@ render() {  # render <template> <output>   (uses the palette variables currently
   sed "$script" "$tpl" > "$out"
 }
 
+WIDGET_KEYS="clock weather calendar telemetry proxmox"
+widget_label() {
+  case "$1" in clock) echo "Mission clock" ;; weather) echo "Weather" ;; calendar) echo "Calendar" ;;
+    telemetry) echo "Telemetry" ;; proxmox) echo "Proxmox cluster" ;; *) return 1 ;; esac
+}
+widgets_start() {  # the supervisor (widgets/run.sh) restarts Quickshell whenever something kills it
+  command -v qs >/dev/null 2>&1 || return 0
+  setsid -f "$RETRO_DIR/widgets/run.sh" >/dev/null 2>&1
+}
+widgets_on() { touch "$RETRO_DIR/.widgets-on"; render_current_widgets_theme; widgets_start; }
+widgets_off() {
+  rm -f "$RETRO_DIR/.widgets-on"; pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null || true
+  [ -x "$RETRO_DIR/widgets/bar.sh" ] && "$RETRO_DIR/widgets/bar.sh" shown   # never leave Waybar hidden
+}
+widget_toggle() {  # widget_toggle <key> — show or hide one card; the widgets watch this file
+  local f="$RETRO_DIR/widgets-hidden"; touch "$f"
+  if grep -qx "$1" "$f"; then grep -vx "$1" "$f" > "$f.tmp"; cat "$f.tmp" > "$f"; rm -f "$f.tmp"   # in place: keeps the file watch
+  else echo "$1" >> "$f"; fi
+}
+pick_widgets() {  # rofi menu: all widgets on/off, then each card; reopens after every toggle
+  local rofi_cfg=() menu choice k
+  [ -f "$HYPR/rofi/config.rasi" ] && rofi_cfg=(-config "$HYPR/rofi/config.rasi")
+  while :; do
+    if [ -f "$RETRO_DIR/.widgets-on" ]; then menu="▦ Desktop widgets: on (turn all off)|__all"$'\n'
+    else menu="▢ Desktop widgets: off (turn on)|__all"$'\n'; fi
+    for k in $WIDGET_KEYS; do
+      if grep -qx "$k" "$RETRO_DIR/widgets-hidden" 2>/dev/null; then menu+="✗ $(widget_label "$k"): hidden (show)|$k"$'\n'
+      else menu+="✓ $(widget_label "$k"): shown (hide)|$k"$'\n'; fi
+    done
+    choice="$(printf '%s' "$menu" | cut -d'|' -f1 | rofi -dmenu -i -p "Widgets" "${rofi_cfg[@]}")" || return 0
+    [ -z "$choice" ] && return 0
+    k="$(printf '%s' "$menu" | grep -F "${choice}|" | head -n1 | cut -d'|' -f2)"
+    if [ "$k" = __all ]; then
+      if [ -f "$RETRO_DIR/.widgets-on" ]; then widgets_off; else widgets_on; fi
+    elif [ -n "$k" ]; then widget_toggle "$k"; fi
+  done
+}
+
 render_current_widgets_theme() {  # Theme.qml for the desktop widgets, from the current theme
   [ -d "$RETRO_DIR/widgets" ] || return 0
   ( THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"
@@ -331,6 +369,7 @@ pick() {
   if [ -f "$RETRO_DIR/.live-enabled" ]; then menu+="✦ Drifting stars: on (turn off)|__live"$'\n'
   else menu+="✧ Drifting stars: off (turn on)|__live"$'\n'; fi
   menu+="▤ Bar layout…|__layout"$'\n'
+  [ -d "$RETRO_DIR/widgets" ] && menu+="▦ Desktop widgets…|__widgets"$'\n'
   if [ -f "$RETRO_DIR/.sounds-off" ]; then menu+="🔇 Sound effects: off (turn on)|__sounds"$'\n'
   else menu+="🔊 Sound effects: on (turn off)|__sounds"$'\n'; fi
   choice="$(printf '%s' "$menu" | cut -d'|' -f1 | rofi -dmenu -i -p "Retro Orbit" "${rofi_cfg[@]}")" || exit 0
@@ -356,9 +395,9 @@ case "${1:-}" in
     [ -f "$RETRO_DIR/themes/$THEME.palette" ] || exit 0
     source "$RETRO_DIR/themes/$THEME.palette"
     apply_colors
-    if [ -f "$RETRO_DIR/.widgets-on" ] && command -v qs >/dev/null && ! pgrep -f 'qs -p .*retro-orbit/widgets' >/dev/null; then
+    if [ -f "$RETRO_DIR/.widgets-on" ]; then
       render widgets-theme.qml "$RETRO_DIR/widgets/Theme.qml"
-      setsid -f qs -p "$RETRO_DIR/widgets" >/dev/null 2>&1
+      widgets_start
     fi
     if [ ! -f "$RETRO_DIR/.apps-skip" ]; then
       command -v hyprctl >/dev/null && hyprctl setcursor "$FILE-Cursor" 24 >/dev/null 2>&1
@@ -630,18 +669,19 @@ STEAMPY
     command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
     echo "$MSG"; exit 0 ;;
   --widgets)
-    case "${2:-on}" in
-      on)  touch "$RETRO_DIR/.widgets-on"
-           render_current_widgets_theme
-           pgrep -f 'qs -p .*retro-orbit/widgets' >/dev/null || setsid -f qs -p "$RETRO_DIR/widgets" >/dev/null 2>&1
-           MSG="Desktop widgets on: mission clock, weather and calendar (they start at login too)." ;;
-      off) rm -f "$RETRO_DIR/.widgets-on"; pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null || true
-           [ -x "$RETRO_DIR/widgets/bar.sh" ] && "$RETRO_DIR/widgets/bar.sh" shown   # never leave Waybar hidden
-           MSG="Desktop widgets off." ;;
+    case "${2:-menu}" in
+      menu) pick_widgets; exit 0 ;;
+      on)  widgets_on; MSG="Desktop widgets on (they start at login too). Pick cards with 'retro-theme --widgets'." ;;
+      off) widgets_off; MSG="Desktop widgets off." ;;
       reset) rm -f "$RETRO_DIR/widgets-layout.json"
-           if pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null; then sleep 0.3; setsid -f qs -p "$RETRO_DIR/widgets" >/dev/null 2>&1; fi
+           pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null || true   # the supervisor starts it again
            MSG="Desktop widgets back in their default spots." ;;
-      *) echo "usage: retro-theme --widgets on|off|reset"; exit 1 ;;
+      show|hide)
+           widget_label "${3:-}" >/dev/null || { echo "usage: retro-theme --widgets $2 <$(echo $WIDGET_KEYS | tr ' ' '|')>"; exit 1; }
+           if [ "$2" = show ] && grep -qx "$3" "$RETRO_DIR/widgets-hidden" 2>/dev/null; then widget_toggle "$3"; fi
+           if [ "$2" = hide ] && ! grep -qx "$3" "$RETRO_DIR/widgets-hidden" 2>/dev/null; then widget_toggle "$3"; fi
+           MSG="$(widget_label "$3"): ${2/show/shown}"; MSG="${MSG/hide/hidden}" ;;
+      *) echo "usage: retro-theme --widgets [on|off|reset|show <card>|hide <card>]   (no option: menu)"; exit 1 ;;
     esac
     echo "$MSG"; exit 0 ;;
   --calendar)
@@ -650,8 +690,7 @@ STEAMPY
     [ -n "${2:-}" ] || { echo "usage: retro-theme --calendar <iCal link>   (or --calendar off)"; exit 1; }
     if [ "$2" = off ]; then rm -f "$RETRO_DIR/calendar.url"; echo "Calendar link removed."; exit 0; fi
     ( umask 077; printf '%s\n' "$2" > "$RETRO_DIR/calendar.url" )
-    pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null || true
-    [ -f "$RETRO_DIR/.widgets-on" ] && setsid -f qs -p "$RETRO_DIR/widgets" >/dev/null 2>&1
+    pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null || true   # the supervisor starts it again
     echo "Calendar linked. The widget refreshes every 10 minutes."; exit 0 ;;
   --sounds)
     mode="${2:-toggle}"
@@ -726,7 +765,8 @@ EOF
   "")        THEME="$(pick)"; [ -z "$THEME" ] && exit 0
              if [ "$THEME" = "__live" ]; then exec "$RETRO_DIR/live-wallpaper.sh" toggle; fi
              if [ "$THEME" = "__sounds" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --sounds toggle; fi
-             if [ "$THEME" = "__layout" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --layout; fi ;;
+             if [ "$THEME" = "__layout" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --layout; fi
+             if [ "$THEME" = "__widgets" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --widgets; fi ;;
   *)         THEME="$1" ;;
 esac
 
