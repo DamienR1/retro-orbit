@@ -120,6 +120,10 @@ Pick one with **SUPER + ALT + B** or ◐ → **Bar layout…** (it stays put whe
 
 RAM shows as a percentage; click it to see GB used.
 
+### Laptop screens
+
+On a laptop's built-in screen (`eDP-1`, `eDP-2` or `LVDS-1`) the bar draws smaller: 12px text, tighter workspace buttons and 2px outlines. Waybar tags each bar with its screen's name, so an external monitor plugged into the same laptop keeps the full-size bar. The rules sit at the end of `templates/waybar-style.css`.
+
 ### KoolDots' own theme tools are switched off
 
 KoolDots' wallpaper picker, Rainbow Borders and its Waybar style, rofi, Kitty, Ghostty, wlogout and animation

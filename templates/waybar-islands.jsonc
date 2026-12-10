@@ -14,7 +14,7 @@
 "exclusive": true,
 "passthrough": false,
 "position": "top",
-"height": 36,
+"height": 28,
 "fixed-center": false,
 "ipc": true,
 "margin-top": 8,

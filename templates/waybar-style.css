@@ -381,3 +381,77 @@ window#waybar.retro-dock #workspaces button.active { padding: 2px 18px; }
 window#waybar.retro-dock #custom-arch { font-size: 22px; padding: 0px 12px; }
 window#waybar.retro-dock #backlight { border-left: 2px solid @outline; padding-left: 12px; }
 window#waybar.retro-dock #custom-retro_theme { margin: 10px 6px; }
+
+
+/* ═════════════════════════ Laptop panel: compact sizes on the built-in screen ═════════════════════════ */
+/* Waybar tags each bar with its output name, so these only hit eDP/LVDS (laptop) panels;
+   external monitors keep the sizes above. */
+window#waybar.eDP-1,
+window#waybar.eDP-2,
+window#waybar.LVDS-1 { font-size: 12px; }
+window#waybar.eDP-1 #clock,
+window#waybar.eDP-2 #clock,
+window#waybar.LVDS-1 #clock { font-size: 12px; padding: 0px 10px; }
+window#waybar.eDP-1 #custom-arch,
+window#waybar.eDP-2 #custom-arch,
+window#waybar.LVDS-1 #custom-arch { font-size: 14px; }
+window#waybar.eDP-1 #workspaces,
+window#waybar.eDP-2 #workspaces,
+window#waybar.LVDS-1 #workspaces { margin: 3px 0px; }
+window#waybar.eDP-1 #workspaces button,
+window#waybar.eDP-2 #workspaces button,
+window#waybar.LVDS-1 #workspaces button { min-width: 18px; padding: 0px 5px; margin: 0px 1px; }
+window#waybar.eDP-1 #workspaces button.active,
+window#waybar.eDP-2 #workspaces button.active,
+window#waybar.LVDS-1 #workspaces button.active { padding: 0px 10px; }
+window#waybar.eDP-1 .modules-left,
+window#waybar.eDP-2 .modules-left,
+window#waybar.LVDS-1 .modules-left,
+window#waybar.eDP-1 .modules-center,
+window#waybar.eDP-2 .modules-center,
+window#waybar.LVDS-1 .modules-center,
+window#waybar.eDP-1 #network,
+window#waybar.eDP-2 #network,
+window#waybar.LVDS-1 #network { border-width: 2px; border-radius: 18px; }
+window#waybar.eDP-1 #cpu,
+window#waybar.eDP-2 #cpu,
+window#waybar.LVDS-1 #cpu,
+window#waybar.eDP-1 #memory,
+window#waybar.eDP-2 #memory,
+window#waybar.LVDS-1 #memory,
+window#waybar.eDP-1 #temperature,
+window#waybar.eDP-2 #temperature,
+window#waybar.LVDS-1 #temperature,
+window#waybar.eDP-1 #disk,
+window#waybar.eDP-2 #disk,
+window#waybar.LVDS-1 #disk,
+window#waybar.eDP-1 #backlight,
+window#waybar.eDP-2 #backlight,
+window#waybar.LVDS-1 #backlight,
+window#waybar.eDP-1 #battery,
+window#waybar.eDP-2 #battery,
+window#waybar.LVDS-1 #battery,
+window#waybar.eDP-1 #pulseaudio,
+window#waybar.eDP-2 #pulseaudio,
+window#waybar.LVDS-1 #pulseaudio,
+window#waybar.eDP-1 #custom-nightlight,
+window#waybar.eDP-2 #custom-nightlight,
+window#waybar.LVDS-1 #custom-nightlight { border-top-width: 2px; border-bottom-width: 2px; padding: 0px 5px; }
+window#waybar.eDP-1 #cpu,
+window#waybar.eDP-2 #cpu,
+window#waybar.LVDS-1 #cpu,
+window#waybar.eDP-1 #backlight,
+window#waybar.eDP-2 #backlight,
+window#waybar.LVDS-1 #backlight { border-left-width: 2px; padding-left: 10px; }
+window#waybar.eDP-1 #disk,
+window#waybar.eDP-2 #disk,
+window#waybar.LVDS-1 #disk,
+window#waybar.eDP-1 #custom-nightlight,
+window#waybar.eDP-2 #custom-nightlight,
+window#waybar.LVDS-1 #custom-nightlight { border-right-width: 2px; padding-right: 10px; }
+window#waybar.eDP-1 #custom-retro_theme,
+window#waybar.eDP-2 #custom-retro_theme,
+window#waybar.LVDS-1 #custom-retro_theme { border-width: 2px; padding: 0px 10px; }
+window#waybar.eDP-1 > box,
+window#waybar.eDP-2 > box,
+window#waybar.LVDS-1 > box { border-width: 2px; }
