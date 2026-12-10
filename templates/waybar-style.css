@@ -245,6 +245,7 @@ window#waybar.retro-islands .modules-center {
   background-repeat: no-repeat;
 }
 window#waybar.retro-islands #clock { font-size: 14px; }
+window#waybar.retro-islands #custom-cava_mviz { color: @active; padding: 0px 2px 0px 4px; }
 window#waybar.retro-islands #network {
   background-color: @pill;
   color: @pillfg;

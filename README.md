@@ -152,6 +152,10 @@ SUPER+D and the Arch button on the bar open the Mission Control launcher: a 4×3
 
 SUPER+ALT+V opens the clipboard logbook: the launcher's sticker look around a list of copied entries (from `cliphist`). Enter copies an entry back, Ctrl+Del deletes it and Alt+Del clears the whole history. Its theme is `~/.config/hypr/rofi/retro-clipboard.rasi`, and it runs `~/.config/retro-orbit/clipboard.sh`. Turning KoolDots' theme tools back on brings back the stock clipboard menu.
 
+### Audio visualizer (cava)
+
+cava's bars climb the theme's mission stripe, bottom to top (sky, mustard, orange, red on Orbit). retro-theme rewrites the gradient in `~/.config/cava/config` right after the wallust pass on each switch, and open cava windows recolor live. The Islands bar also shows a small visualizer in the theme's accent color beside the clock.
+
 ### Shell prompt (starship)
 
 With [starship](https://starship.rs) installed (`sudo pacman -S starship`), zsh uses a Retro prompt: rounded sticker blocks for the user, the folder and git, in the current theme's colors. retro-theme rewrites `~/.config/starship.toml` on each switch as long as its first line is the `# Retro Orbit prompt` header; delete that line to keep your own edits. Without starship, the oh-my-zsh prompt stays.

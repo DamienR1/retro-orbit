@@ -91,6 +91,22 @@ apply_colors() {  # palette must be loaded
     wallust "${wallust_args[@]}" cs "$RETRO_DIR/wallust/$THEME.json" \
       > "$RETRO_DIR/wallust.log" 2>&1 || echo "wallust couldn't apply the palette (see $RETRO_DIR/wallust.log)"
   fi
+
+  # cava: bars climb the mission stripe (bottom to top), redrawn live in open cava windows
+  local cava_cfg="$HOME/.config/cava/config"
+  if [ -f "$cava_cfg" ]; then
+    python3 - "$cava_cfg" "$STRIPE1" "$STRIPE2" "$STRIPE3" "$STRIPE4" <<'PY' 2>/dev/null || true
+import re, sys
+p, *cols = sys.argv[1:]
+s = open(p).read()
+s = re.sub(r"(?m)^gradient_color_\d+ = .*\n", "", s)
+grad = "\n".join(f"gradient_color_{i} = '{c}'" for i, c in enumerate(cols, 1))
+s = re.sub(r"(?m)^gradient_count = \d+$", lambda m: "gradient_count = 4\n" + grad, s, count=1)
+s = re.sub(r"(?m)^gradient = 0$", "gradient = 1", s, count=1)
+open(p, "w").write(s)
+PY
+    pkill -USR2 -x cava 2>/dev/null || true
+  fi
   # Hyprland reads border colors from this file on every config reload (e.g. when the lid
   # opens). Make sure it holds the Retro palette even if wallust didn't apply it.
   local hfile="$HYPR/wallust/wallust-hyprland.conf"

@@ -30,6 +30,7 @@
 	],
 "modules-center": [
 	"hyprland/submap",
+	"custom/cava_mviz",
 	"clock#retro-short",
 	"idle_inhibitor",
 	],
