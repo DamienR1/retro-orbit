@@ -4,6 +4,7 @@
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 
@@ -53,6 +54,39 @@ ShellRoot {
         }
     }
 
+    // edit mode: Hyprland calls `edit true` on Super press and `edit false` on release
+    property bool editing: false
+    readonly property int grid: 24
+    IpcHandler {
+        target: "widgets"
+        function edit(on: bool): void { shell.editing = on }
+    }
+    // a lost release event must not leave the grid up forever
+    Timer { running: shell.editing; interval: 20000; onTriggered: shell.editing = false }
+
+    // dot grid behind the cards while editing (Background layer, input passes through)
+    PanelWindow {
+        screen: shell.mainScreen
+        visible: shell.editing && shell.workspaceEmpty
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Background
+        WlrLayershell.namespace: "retro-widgets-grid"
+        color: "transparent"
+        mask: Region {}
+        Canvas {
+            anchors.fill: parent
+            onPaint: {
+                const ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                ctx.fillStyle = Qt.alpha(Theme.cream, 0.35);
+                for (let x = 0; x < width; x += shell.grid)
+                    for (let y = 0; y < height; y += shell.grid)
+                        ctx.fillRect(x - 1, y - 1, 2, 2);
+            }
+        }
+    }
+
     readonly property var mainScreen: Quickshell.screens.find(s => mainMonitor && s.name === mainMonitor.name) ?? Quickshell.screens[0]
     readonly property int screenW: mainScreen ? mainScreen.width : 1920
     // default spots: clock and weather stacked, calendar to their right, top-right of the screen
@@ -60,17 +94,17 @@ ShellRoot {
     readonly property int calX: screenW - 24 - 380
 
     Floating {
-        screen: shell.mainScreen; visible: shell.workspaceEmpty
+        screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
         layout: saved; key: "clock"; defaultX: shell.colX; defaultY: 64
         MissionClock { id: clockCard; now: clock.date; launch: shell.mission.launch || "" }
     }
     Floating {
-        screen: shell.mainScreen; visible: shell.workspaceEmpty
+        screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
         layout: saved; key: "weather"; defaultX: shell.colX; defaultY: 64 + clockCard.implicitHeight + 20
         WeatherCard { w: shell.weather }
     }
     Floating {
-        screen: shell.mainScreen; visible: shell.workspaceEmpty
+        screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
         layout: saved; key: "calendar"; defaultX: shell.calX; defaultY: 64
         CalendarCard { now: clock.date; cal: shell.cal }
     }
