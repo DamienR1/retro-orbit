@@ -285,9 +285,14 @@ widgets_start() {  # the supervisor (widgets/run.sh) restarts Quickshell wheneve
   command -v qs >/dev/null 2>&1 || return 0
   setsid -f "$RETRO_DIR/widgets/run.sh" >/dev/null 2>&1
 }
-widgets_on() { touch "$RETRO_DIR/.widgets-on"; render_current_widgets_theme; widgets_start; }
+widgets_restart() {  # pick up changed .widgets-on/.blackout-on flags: the supervisor restarts qs (or exits if both are off)
+  pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null || true
+  { [ -f "$RETRO_DIR/.widgets-on" ] || [ -f "$RETRO_DIR/.blackout-on" ]; } && widgets_start
+  return 0
+}
+widgets_on() { touch "$RETRO_DIR/.widgets-on"; render_current_widgets_theme; widgets_restart; }
 widgets_off() {
-  rm -f "$RETRO_DIR/.widgets-on"; pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null || true
+  rm -f "$RETRO_DIR/.widgets-on"; widgets_restart
   [ -x "$RETRO_DIR/widgets/bar.sh" ] && "$RETRO_DIR/widgets/bar.sh" shown   # never leave Waybar hidden
 }
 widget_toggle() {  # widget_toggle <key> — show or hide one card; the widgets watch this file
@@ -371,6 +376,10 @@ pick() {
   else menu+="✧ Drifting stars: off (turn on)|__live"$'\n'; fi
   menu+="▤ Bar layout…|__layout"$'\n'
   [ -d "$RETRO_DIR/widgets" ] && menu+="▦ Desktop widgets…|__widgets"$'\n'
+  if [ -d "$RETRO_DIR/widgets" ]; then
+    if [ -f "$RETRO_DIR/.blackout-on" ]; then menu+="◼ Black background behind windows: on (turn off)|__blackout"$'\n'
+    else menu+="◻ Black background behind windows: off (turn on)|__blackout"$'\n'; fi
+  fi
   if [ -f "$RETRO_DIR/.sounds-off" ]; then menu+="🔇 Sound effects: off (turn on)|__sounds"$'\n'
   else menu+="🔊 Sound effects: on (turn off)|__sounds"$'\n'; fi
   choice="$(printf '%s' "$menu" | cut -d'|' -f1 | rofi -dmenu -i -p "Retro Orbit" "${rofi_cfg[@]}")" || exit 0
@@ -396,7 +405,7 @@ case "${1:-}" in
     [ -f "$RETRO_DIR/themes/$THEME.palette" ] || exit 0
     source "$RETRO_DIR/themes/$THEME.palette"
     apply_colors
-    if [ -f "$RETRO_DIR/.widgets-on" ]; then
+    if [ -f "$RETRO_DIR/.widgets-on" ] || [ -f "$RETRO_DIR/.blackout-on" ]; then
       render widgets-theme.qml "$RETRO_DIR/widgets/Theme.qml"
       widgets_start
     fi
@@ -685,6 +694,20 @@ STEAMPY
       *) echo "usage: retro-theme --widgets [on|off|reset|show <card>|hide <card>]   (no option: menu)"; exit 1 ;;
     esac
     echo "$MSG"; exit 0 ;;
+  --blackout)
+    # The wallpaper fades to black on any monitor whose workspace has windows (runs in the widgets' Quickshell)
+    case "${2:-toggle}" in
+      toggle) if [ -f "$RETRO_DIR/.blackout-on" ]; then set -- "$1" off; else set -- "$1" on; fi ;;
+    esac
+    case "$2" in
+      on)  command -v qs >/dev/null 2>&1 || { echo "Needs quickshell: sudo pacman -S quickshell"; exit 1; }
+           touch "$RETRO_DIR/.blackout-on"; render_current_widgets_theme; widgets_restart
+           MSG="Black background behind windows: on." ;;
+      off) rm -f "$RETRO_DIR/.blackout-on"; widgets_restart; MSG="Black background behind windows: off." ;;
+      *) echo "usage: retro-theme --blackout [on|off|toggle]"; exit 1 ;;
+    esac
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "$MSG" || true
+    echo "$MSG"; exit 0 ;;
   --calendar)
     # The private iCal link (Google Calendar: Settings > your calendar > Secret address in iCal format).
     # Kept only in ~/.config/retro-orbit/calendar.url, readable by you alone.
@@ -767,7 +790,8 @@ EOF
              if [ "$THEME" = "__live" ]; then exec "$RETRO_DIR/live-wallpaper.sh" toggle; fi
              if [ "$THEME" = "__sounds" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --sounds toggle; fi
              if [ "$THEME" = "__layout" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --layout; fi
-             if [ "$THEME" = "__widgets" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --widgets; fi ;;
+             if [ "$THEME" = "__widgets" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --widgets; fi
+             if [ "$THEME" = "__blackout" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --blackout toggle; fi ;;
   *)         THEME="$1" ;;
 esac
 

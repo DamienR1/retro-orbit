@@ -180,7 +180,7 @@ retro-theme --calendar '<link>'    # Google Calendar: Settings > your calendar >
 retro-theme --calendar off
 ```
 
-The same menu is in the theme picker as **Desktop widgets…**. Hidden cards are listed in `~/.config/retro-orbit/widgets-hidden` and disappear or come back right away. The widgets run under a small supervisor (`widgets/run.sh`) that starts them again whenever something closes them, such as KoolDots' refresh (`pkill qs`) on a theme switch or SUPER+ALT+R.
+**Black background behind windows** (theme picker, or `retro-theme --blackout on|off`): the wallpaper fades to black on any monitor whose workspace has windows, and comes back on empty ones. It works with or without the widgets (it needs `quickshell`). The same menu is in the theme picker as **Desktop widgets…**. Hidden cards are listed in `~/.config/retro-orbit/widgets-hidden` and disappear or come back right away. The widgets run under a small supervisor (`widgets/run.sh`) that starts them again whenever something closes them, such as KoolDots' refresh (`pkill qs`) on a theme switch or SUPER+ALT+R.
 
 Weather comes from [Open-Meteo](https://open-meteo.com) (no account) for the location and units in `~/.config/waybar-weather`. The calendar link is private, so it's kept only in `~/.config/retro-orbit/calendar.url`, readable by you alone. Repeating events show on their first date only.
 

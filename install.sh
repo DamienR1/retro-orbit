@@ -231,6 +231,12 @@ say "  Lock screen: follows the active Retro theme (original saved; retro-theme 
 
 "$RETRO_DIR/retro-theme.sh" "$THEME"
 
+# Widgets / blackout: a running supervisor keeps the old run.sh in memory, so restart it on the new files
+if [ -f "$RETRO_DIR/.widgets-on" ] || [ -f "$RETRO_DIR/.blackout-on" ]; then
+  pkill -f 'retro-orbit/widgets/run.sh' 2>/dev/null || true
+  pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null || true
+  command -v qs >/dev/null 2>&1 && setsid -f "$RETRO_DIR/widgets/run.sh" >/dev/null 2>&1
+fi
 say "Done. Liftoff."
 if [ -z "${RETRO_FROM_SETUP:-}" ]; then
 if [ ! -f "$RETRO_DIR/.login-enabled" ]; then

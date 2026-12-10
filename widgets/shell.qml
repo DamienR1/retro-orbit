@@ -1,6 +1,8 @@
 // Retro Orbit desktop widgets: mission clock, surface conditions (weather), calendar, telemetry, Proxmox cluster, Hermes, ISS orbit tracker.
 // Also hides Waybar while the focused workspace has no windows (the widgets show the same things).
-// Run: qs -p ~/.config/retro-orbit/widgets   (retro-theme --widgets on starts it at login)
+// Also the blackout: the wallpaper fades to black on any monitor whose workspace has windows.
+// Run by widgets/run.sh, which sets RETRO_WIDGETS=1 and/or RETRO_BLACKOUT=1 from the
+// .widgets-on / .blackout-on flags (retro-theme --widgets / --blackout restart it on change).
 // Shown on the main monitor (Hyprland monitor 0) only while its workspace has no windows.
 import Quickshell
 import Quickshell.Hyprland
@@ -26,12 +28,15 @@ ShellRoot {
     readonly property var mainMonitor: Hyprland.monitors.values.find(m => m.id === 0) ?? Hyprland.monitors.values[0] ?? null
     readonly property var mainWorkspace: mainMonitor ? mainMonitor.activeWorkspace : null
     readonly property bool workspaceEmpty: !mainWorkspace || mainWorkspace.toplevels.values.length === 0
+    readonly property bool widgetsOn: Quickshell.env("RETRO_WIDGETS") === "1"
+    readonly property bool blackoutOn: Quickshell.env("RETRO_BLACKOUT") === "1"
+    readonly property bool cardsVisible: widgetsOn && workspaceEmpty
 
     component Feed: Process {
         property string what
         property var sink
         command: ["python3", "-I", Quickshell.shellPath("data.py"), what]
-        running: true
+        running: shell.widgetsOn
         stdout: StdioCollector {
             onStreamFinished: { try { sink(JSON.parse(text)) } catch (e) { console.warn("retro-widgets:", what, e) } }
         }
@@ -49,16 +54,16 @@ ShellRoot {
     Process {
         id: teleFeed
         command: ["python3", "-I", Quickshell.shellPath("data.py"), "telemetry"]
-        running: true
+        running: shell.widgetsOn
         stdout: SplitParser { onRead: line => { try { shell.tele = JSON.parse(line) } catch (e) {} } }
-        onExited: teleRestart.start()
+        onExited: if (shell.widgetsOn) teleRestart.start()
     }
     Timer { id: teleRestart; interval: 5000; onTriggered: teleFeed.running = true }
 
     // Waybar hides while the focused workspace is empty and comes back with the first window
     readonly property var focusedWs: Hyprland.focusedWorkspace
     // (only while at least one card is shown, so the desktop is never left empty)
-    readonly property bool barHidden: !!focusedWs && focusedWs.toplevels.values.length === 0
+    readonly property bool barHidden: widgetsOn && !!focusedWs && focusedWs.toplevels.values.length === 0
         && ["clock", "weather", "calendar", "telemetry", "proxmox", "hermes", "orbit"].some(k => shown(k))
     onBarHiddenChanged: barCtl.apply()
     Process {
@@ -67,12 +72,12 @@ ShellRoot {
     }
     Timer { interval: 1500; running: true; onTriggered: barCtl.apply() }   // once Hyprland state is in
 
-    Timer { interval: 15 * 60 * 1000; running: true; repeat: true; onTriggered: weatherFeed.running = true }
-    Timer { interval: 10 * 60 * 1000; running: true; repeat: true; onTriggered: calFeed.running = true }
-    Timer { interval: 30 * 1000; running: shell.workspaceEmpty && shell.shown("proxmox"); repeat: true; triggeredOnStart: true; onTriggered: pveFeed.running = true }
-    Timer { interval: 30 * 1000; running: shell.workspaceEmpty && shell.shown("hermes"); repeat: true; triggeredOnStart: true; onTriggered: hermFeed.running = true }
-    Timer { interval: 10 * 1000; running: shell.workspaceEmpty && shell.shown("orbit"); repeat: true; triggeredOnStart: true; onTriggered: issFeed.running = true }
-    Timer { interval: 5 * 60 * 1000; running: shell.workspaceEmpty && shell.shown("orbit"); repeat: true; triggeredOnStart: true; onTriggered: trackFeed.running = true }
+    Timer { interval: 15 * 60 * 1000; running: shell.widgetsOn; repeat: true; onTriggered: weatherFeed.running = true }
+    Timer { interval: 10 * 60 * 1000; running: shell.widgetsOn; repeat: true; onTriggered: calFeed.running = true }
+    Timer { interval: 30 * 1000; running: shell.cardsVisible && shell.shown("proxmox"); repeat: true; triggeredOnStart: true; onTriggered: pveFeed.running = true }
+    Timer { interval: 30 * 1000; running: shell.cardsVisible && shell.shown("hermes"); repeat: true; triggeredOnStart: true; onTriggered: hermFeed.running = true }
+    Timer { interval: 10 * 1000; running: shell.cardsVisible && shell.shown("orbit"); repeat: true; triggeredOnStart: true; onTriggered: issFeed.running = true }
+    Timer { interval: 5 * 60 * 1000; running: shell.cardsVisible && shell.shown("orbit"); repeat: true; triggeredOnStart: true; onTriggered: trackFeed.running = true }
     // a new day: re-read today's agenda right after midnight
     property int day: clock.date.getDate()
     onDayChanged: calFeed.running = true
@@ -106,6 +111,31 @@ ShellRoot {
         }
     }
 
+    // blackout: a black sheet above the wallpaper and below windows, per monitor, shown while
+    // that monitor's workspace has windows (Bottom layer, input passes through)
+    Variants {
+        model: shell.blackoutOn ? Quickshell.screens : []
+        PanelWindow {
+            id: sheet
+            required property var modelData
+            screen: modelData
+            readonly property var mon: Hyprland.monitors.values.find(m => m.name === modelData.name) ?? null
+            readonly property bool busy: !!mon && !!mon.activeWorkspace && mon.activeWorkspace.toplevels.values.length > 0
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Bottom
+            WlrLayershell.namespace: "retro-blackout"
+            color: "transparent"
+            mask: Region {}
+            Rectangle {
+                anchors.fill: parent
+                color: "black"
+                opacity: sheet.busy ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            }
+        }
+    }
+
     // edit mode: Hyprland calls `edit true` on Super press and `edit false` on release
     property bool editing: false
     readonly property int grid: 24
@@ -119,7 +149,7 @@ ShellRoot {
     // dot grid behind the cards while editing (Background layer, input passes through)
     PanelWindow {
         screen: shell.mainScreen
-        visible: shell.editing && shell.workspaceEmpty
+        visible: shell.editing && shell.cardsVisible
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Background
@@ -148,39 +178,39 @@ ShellRoot {
 
     Floating {
         id: clockWin
-        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
+        screen: shell.mainScreen; visible: shell.cardsVisible && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "clock"; defaultX: shell.colX; defaultY: 72
         MissionClock { id: clockCard; now: clock.date; launch: shell.mission.launch || "" }
     }
     Floating {
-        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
+        screen: shell.mainScreen; visible: shell.cardsVisible && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "weather"; defaultX: shell.colX; defaultY: 72 + clockWin.implicitHeight + shell.grid
         WeatherCard { w: shell.weather }
     }
     Floating {
         id: calWin
-        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
+        screen: shell.mainScreen; visible: shell.cardsVisible && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "calendar"; defaultX: shell.calX; defaultY: 72
         CalendarCard { now: clock.date; cal: shell.cal }
     }
     Floating {
-        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
+        screen: shell.mainScreen; visible: shell.cardsVisible && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "telemetry"; defaultX: shell.calX; defaultY: 72 + calWin.implicitHeight + shell.grid
         TelemetryCard { t: shell.tele }
     }
     Floating {
-        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
+        screen: shell.mainScreen; visible: shell.cardsVisible && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "proxmox"; defaultX: shell.colX - shell.grid - 432; defaultY: 72
         ProxmoxCard { p: shell.pve }
     }
     Floating {
         id: orbitWin
-        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
+        screen: shell.mainScreen; visible: shell.cardsVisible && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "orbit"; defaultX: shell.colX - 2 * (shell.grid + 432); defaultY: 72
         OrbitCard { iss: shell.issNow; track: shell.issTrack }
     }
     Floating {
-        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
+        screen: shell.mainScreen; visible: shell.cardsVisible && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "hermes"; defaultX: shell.colX - 2 * (shell.grid + 432); defaultY: 72 + orbitWin.implicitHeight + shell.grid
         HermesCard { h: shell.herm; now: clock.date }
     }
