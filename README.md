@@ -158,11 +158,12 @@ cava's bars climb the theme's mission stripe, bottom to top (sky, mustard, orang
 
 ### Desktop widgets
 
-Three sticker cards on the main monitor (Hyprland's monitor 0, the built-in screen on a laptop), shown only while its current workspace has no windows: a **mission clock** (days since Arch was installed, big time, date, day of the year, week and launch date), **surface conditions** (current weather, high/low, wind, humidity and a five-day strip) and a **calendar** (month grid with event dots and today's agenda). They're a quickshell config in `~/.config/retro-orbit/widgets` and recolor with every theme switch.
+Three sticker cards on the main monitor (Hyprland's monitor 0, the built-in screen on a laptop), shown only while its current workspace has no windows: a **mission clock** (days since Arch was installed, big time, date, day of the year, week and launch date), **surface conditions** (current weather, high/low, wind, humidity and a five-day strip) and a **calendar** (month grid with event dots and today's agenda). Drag a card to move it; each one remembers its spot (in `~/.config/retro-orbit/widgets-layout.json`). They're a quickshell config in `~/.config/retro-orbit/widgets` and recolor with every theme switch.
 
 ```
 retro-theme --widgets on           # start them now and at every login
 retro-theme --widgets off
+retro-theme --widgets reset        # put them back in their default spots
 retro-theme --calendar '<link>'    # Google Calendar: Settings > your calendar > Secret address in iCal format
 retro-theme --calendar off
 ```

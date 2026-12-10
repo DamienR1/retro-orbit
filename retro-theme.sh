@@ -637,7 +637,10 @@ STEAMPY
            MSG="Desktop widgets on: mission clock, weather and calendar (they start at login too)." ;;
       off) rm -f "$RETRO_DIR/.widgets-on"; pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null || true
            MSG="Desktop widgets off." ;;
-      *) echo "usage: retro-theme --widgets on|off"; exit 1 ;;
+      reset) rm -f "$RETRO_DIR/widgets-layout.json"
+           if pkill -f 'qs -p .*retro-orbit/widgets' 2>/dev/null; then sleep 0.3; setsid -f qs -p "$RETRO_DIR/widgets" >/dev/null 2>&1; fi
+           MSG="Desktop widgets back in their default spots." ;;
+      *) echo "usage: retro-theme --widgets on|off|reset"; exit 1 ;;
     esac
     echo "$MSG"; exit 0 ;;
   --calendar)

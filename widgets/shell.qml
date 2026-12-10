@@ -4,7 +4,6 @@
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 
@@ -40,28 +39,39 @@ ShellRoot {
     property int day: clock.date.getDate()
     onDayChanged: calFeed.running = true
 
-    PanelWindow {
-        screen: Quickshell.screens.find(s => shell.mainMonitor && s.name === shell.mainMonitor.name) ?? Quickshell.screens[0]
-        visible: shell.workspaceEmpty
-        anchors { top: true; right: true }
-        margins { top: 64; right: 24 }
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Bottom
-        WlrLayershell.namespace: "retro-widgets"
-        color: "transparent"
-        implicitWidth: row.implicitWidth
-        implicitHeight: row.implicitHeight
-
-        RowLayout {
-            id: row
-            spacing: 20
-            ColumnLayout {
-                Layout.alignment: Qt.AlignTop
-                spacing: 20
-                MissionClock { now: clock.date; launch: shell.mission.launch || "" }
-                WeatherCard { w: shell.weather }
-            }
-            CalendarCard { Layout.alignment: Qt.AlignTop; now: clock.date; cal: shell.cal }
+    // saved widget positions (drag a card to move it; retro-theme --widgets reset forgets them)
+    FileView {
+        id: layoutFile
+        path: Quickshell.env("HOME") + "/.config/retro-orbit/widgets-layout.json"
+        onAdapterUpdated: writeAdapter()
+        onLoadFailed: err => { if (err === FileViewError.FileNotFound) writeAdapter() }
+        JsonAdapter {
+            id: saved
+            property var clock: null
+            property var weather: null
+            property var calendar: null
         }
+    }
+
+    readonly property var mainScreen: Quickshell.screens.find(s => mainMonitor && s.name === mainMonitor.name) ?? Quickshell.screens[0]
+    readonly property int screenW: mainScreen ? mainScreen.width : 1920
+    // default spots: clock and weather stacked, calendar to their right, top-right of the screen
+    readonly property int colX: screenW - 24 - 380 - 20 - 380
+    readonly property int calX: screenW - 24 - 380
+
+    Floating {
+        screen: shell.mainScreen; visible: shell.workspaceEmpty
+        layout: saved; key: "clock"; defaultX: shell.colX; defaultY: 64
+        MissionClock { id: clockCard; now: clock.date; launch: shell.mission.launch || "" }
+    }
+    Floating {
+        screen: shell.mainScreen; visible: shell.workspaceEmpty
+        layout: saved; key: "weather"; defaultX: shell.colX; defaultY: 64 + clockCard.implicitHeight + 20
+        WeatherCard { w: shell.weather }
+    }
+    Floating {
+        screen: shell.mainScreen; visible: shell.workspaceEmpty
+        layout: saved; key: "calendar"; defaultX: shell.calX; defaultY: 64
+        CalendarCard { now: clock.date; cal: shell.cal }
     }
 }
