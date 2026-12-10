@@ -6,6 +6,9 @@
   data.py calendar   events from the iCal link in ~/.config/retro-orbit/calendar.url
   data.py telemetry  one JSON line every 2 s: cpu/ram/temp/disk % and network bytes/s
   data.py proxmox    cluster summary over ssh to the node in ~/.config/retro-orbit/proxmox.host
+  data.py hermes     Hermes Agent gateway, Ollama, last session and next scheduled job (all local)
+  data.py iss        ISS position from wheretheiss.at, plus its distance from the weather location
+  data.py isstrack   ISS ground track, 40 minutes back to 50 minutes ahead
 
 Standard library only. Errors come back as {"error": "..."} so the widget can say so.
 """
@@ -301,6 +304,97 @@ def proxmox():
         return {"configured": True, "error": f"Cluster unreachable ({e.__class__.__name__})"}
 
 
+# ---------------------------------------------------------------- hermes
+HERMES = HOME / ".hermes"
+OLLAMA = "http://127.0.0.1:11434"
+
+
+def hermes():
+    import sqlite3
+    if not HERMES.exists():
+        return {"installed": False}
+    out = {"installed": True, "gateway": "stopped", "busy": 0, "platforms": []}
+    try:
+        st = json.loads((HERMES / "gateway_state.json").read_text())
+        pid = st.get("pid")
+        if pid and Path(f"/proc/{pid}").exists():
+            out["gateway"] = st.get("gateway_state") or "running"
+            out["busy"] = st.get("active_agents") or 0
+            out["platforms"] = sorted(k for k, v in (st.get("platforms") or {}).items() if v.get("state") == "connected")
+    except (OSError, ValueError):
+        pass
+    try:
+        out["ollama"] = {"version": json.loads(fetch(OLLAMA + "/api/version", 3))["version"],
+                         "loaded": [m["name"] for m in json.loads(fetch(OLLAMA + "/api/ps", 3)).get("models", [])]}
+    except Exception:
+        out["ollama"] = None
+    try:
+        db = sqlite3.connect(f"file:{HERMES / 'state.db'}?mode=ro", uri=True, timeout=2)
+        row = db.execute("select title, model, coalesce(last_activity_at, started_at), message_count from sessions "
+                         "where coalesce(hidden, 0) = 0 order by coalesce(last_activity_at, started_at) desc limit 1").fetchone()
+        if row:
+            out["last"] = {"title": row[0] or "Untitled session", "model": (row[1] or "").removesuffix(":latest"),
+                           "at": row[2], "messages": row[3] or 0}
+        midnight = datetime.combine(date.today(), datetime.min.time()).timestamp()
+        n, tok = db.execute("select count(*), coalesce(sum(coalesce(input_tokens,0) + coalesce(output_tokens,0)), 0) "
+                            "from sessions where started_at >= ?", (midnight,)).fetchone()
+        out["today"] = {"sessions": n, "tokens": tok}
+        db.close()
+    except Exception:
+        pass
+    try:
+        jobs = [j for j in json.loads((HERMES / "cron/jobs.json").read_text()).get("jobs", []) if j.get("enabled")]
+        nxt = min((j for j in jobs if j.get("next_run_at")), key=lambda j: j["next_run_at"], default=None)
+        if nxt:
+            out["next"] = {"name": nxt.get("name", "job"), "at": datetime.fromisoformat(nxt["next_run_at"]).timestamp(),
+                           "lastOk": nxt.get("last_status") in (None, "ok")}
+        out["jobs"] = len(jobs)
+    except (OSError, ValueError):
+        pass
+    return out
+
+
+# ---------------------------------------------------------------- iss
+ISS_API = "https://api.wheretheiss.at/v1/satellites/25544"
+
+
+def great_circle_km(lat1, lon1, lat2, lon2):
+    from math import radians, sin, cos, asin, sqrt
+    p1, p2, dl = radians(lat1), radians(lat2), radians(lon2 - lon1)
+    a = sin((p2 - p1) / 2) ** 2 + cos(p1) * cos(p2) * sin(dl / 2) ** 2
+    return 2 * 6371 * asin(sqrt(min(1, a)))
+
+
+def iss():
+    try:
+        d = json.loads(fetch(ISS_API, 8))
+    except Exception as e:
+        return {"error": f"ISS position unavailable ({e.__class__.__name__})"}
+    out = {k: d.get(k) for k in ("latitude", "longitude", "altitude", "velocity", "visibility", "footprint", "solar_lat", "solar_lon")}
+    try:
+        out["imperial"] = bool(re.search(r'(?m)^\s*units\s*=\s*"imperial"', (WEATHER_DIR / "config.toml").read_text()))
+    except OSError:
+        out["imperial"] = False
+    try:   # distance is worked out here; the location never leaves this machine
+        lat, lon = [float(x) for x in first_value(WEATHER_DIR / "geolocation.txt").split(",")[:2]]
+        out["home"] = {"lat": lat, "lon": lon, "name": first_value(WEATHER_DIR / "cityname.txt").split(",")[0],
+                       "km": round(great_circle_km(lat, lon, d["latitude"], d["longitude"]))}
+    except (OSError, ValueError):
+        pass
+    return out
+
+
+def isstrack():
+    import time
+    now = int(time.time())
+    stamps = ",".join(str(now + m * 60) for m in range(-40, 51, 10))   # the API takes at most 10
+    try:
+        pts = json.loads(fetch(f"{ISS_API}/positions?timestamps={stamps}&units=kilometers", 10))
+        return {"points": [{"lat": p["latitude"], "lon": p["longitude"], "t": p["timestamp"]} for p in pts]}
+    except Exception as e:
+        return {"error": f"ISS track unavailable ({e.__class__.__name__})"}
+
+
 def self_test():
     ics = ("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261209\r\nSUMMARY:All\\, day\r\nEND:VEVENT\r\n"
            "BEGIN:VEVENT\r\nDTSTART:20261209T150000Z\r\nSUMMARY:Long title\r\n  continued\r\nEND:VEVENT\r\n"
@@ -312,6 +406,8 @@ def self_test():
     assert ev[2][0].astimezone(timezone.utc).hour == 15, ev[2]
     assert compass(0) == "N" and compass(315) == "NW" and compass(359) == "N"
     assert short_cpu("AMD Ryzen 7 5800X 8-Core Processor") == "Ryzen 7 5800X"
+    assert great_circle_km(0, 0, 0, 0) == 0 and abs(great_circle_km(0, 0, 0, 180) - 20015) < 1
+    assert abs(great_circle_km(45.84, -119.29, 47.61, -122.33) - 300) < 15   # Hermiston to Seattle
     assert short_cpu("Intel(R) Core(TM) i7-7700 CPU @ 3.60GHz") == "i7-7700"
     res = [{"type": "node", "node": "B", "status": "online", "cpu": 0.5, "mem": 1, "maxmem": 4, "uptime": 9},
            {"type": "node", "node": "A", "status": "offline"},
@@ -336,7 +432,8 @@ if __name__ == "__main__":
     if cmd == "test":
         self_test()
         sys.exit(0)
-    fn = {"mission": mission, "weather": weather, "calendar": calendar, "proxmox": proxmox}.get(cmd)
+    fn = {"mission": mission, "weather": weather, "calendar": calendar, "proxmox": proxmox,
+          "hermes": hermes, "iss": iss, "isstrack": isstrack}.get(cmd)
     if not fn:
         sys.exit(__doc__)
     print(json.dumps(fn(), ensure_ascii=False))

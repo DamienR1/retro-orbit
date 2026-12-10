@@ -1,4 +1,4 @@
-// Retro Orbit desktop widgets: mission clock, surface conditions (weather), calendar, telemetry, Proxmox cluster.
+// Retro Orbit desktop widgets: mission clock, surface conditions (weather), calendar, telemetry, Proxmox cluster, Hermes, ISS orbit tracker.
 // Also hides Waybar while the focused workspace has no windows (the widgets show the same things).
 // Run: qs -p ~/.config/retro-orbit/widgets   (retro-theme --widgets on starts it at login)
 // Shown on the main monitor (Hyprland monitor 0) only while its workspace has no windows.
@@ -16,6 +16,9 @@ ShellRoot {
     property var cal: ({ configured: false, days: [], today: [] })
     property var tele: ({})
     property var pve: ({})
+    property var herm: ({})
+    property var issNow: ({})
+    property var issTrack: []
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
@@ -37,6 +40,10 @@ ShellRoot {
     Feed { id: weatherFeed; what: "weather"; sink: v => shell.weather = v }
     Feed { id: calFeed; what: "calendar"; sink: v => shell.cal = v }
     Feed { id: pveFeed; what: "proxmox"; sink: v => shell.pve = v }
+    Feed { id: hermFeed; what: "hermes"; sink: v => shell.herm = v }
+    // keep the last good position when one fetch fails
+    Feed { id: issFeed; what: "iss"; sink: v => { if (!v.error || shell.issNow.latitude === undefined) shell.issNow = v } }
+    Feed { id: trackFeed; what: "isstrack"; sink: v => { if (v.points) shell.issTrack = v.points } }
 
     // telemetry streams one JSON line every 2 s; restart it if it ever exits
     Process {
@@ -52,7 +59,7 @@ ShellRoot {
     readonly property var focusedWs: Hyprland.focusedWorkspace
     // (only while at least one card is shown, so the desktop is never left empty)
     readonly property bool barHidden: !!focusedWs && focusedWs.toplevels.values.length === 0
-        && ["clock", "weather", "calendar", "telemetry", "proxmox"].some(k => shown(k))
+        && ["clock", "weather", "calendar", "telemetry", "proxmox", "hermes", "orbit"].some(k => shown(k))
     onBarHiddenChanged: barCtl.apply()
     Process {
         id: barCtl
@@ -63,6 +70,9 @@ ShellRoot {
     Timer { interval: 15 * 60 * 1000; running: true; repeat: true; onTriggered: weatherFeed.running = true }
     Timer { interval: 10 * 60 * 1000; running: true; repeat: true; onTriggered: calFeed.running = true }
     Timer { interval: 30 * 1000; running: shell.workspaceEmpty && shell.shown("proxmox"); repeat: true; triggeredOnStart: true; onTriggered: pveFeed.running = true }
+    Timer { interval: 30 * 1000; running: shell.workspaceEmpty && shell.shown("hermes"); repeat: true; triggeredOnStart: true; onTriggered: hermFeed.running = true }
+    Timer { interval: 10 * 1000; running: shell.workspaceEmpty && shell.shown("orbit"); repeat: true; triggeredOnStart: true; onTriggered: issFeed.running = true }
+    Timer { interval: 5 * 60 * 1000; running: shell.workspaceEmpty && shell.shown("orbit"); repeat: true; triggeredOnStart: true; onTriggered: trackFeed.running = true }
     // a new day: re-read today's agenda right after midnight
     property int day: clock.date.getDate()
     onDayChanged: calFeed.running = true
@@ -91,6 +101,8 @@ ShellRoot {
             property var calendar: null
             property var telemetry: null
             property var proxmox: null
+            property var hermes: null
+            property var orbit: null
         }
     }
 
@@ -160,5 +172,16 @@ ShellRoot {
         screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "proxmox"; defaultX: shell.colX - shell.grid - 432; defaultY: 72
         ProxmoxCard { p: shell.pve }
+    }
+    Floating {
+        id: orbitWin
+        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
+        layout: saved; key: "orbit"; defaultX: shell.colX - 2 * (shell.grid + 432); defaultY: 72
+        OrbitCard { iss: shell.issNow; track: shell.issTrack }
+    }
+    Floating {
+        screen: shell.mainScreen; visible: shell.workspaceEmpty && shell.shown(key); editing: shell.editing; grid: shell.grid
+        layout: saved; key: "hermes"; defaultX: shell.colX - 2 * (shell.grid + 432); defaultY: 72 + orbitWin.implicitHeight + shell.grid
+        HermesCard { h: shell.herm; now: clock.date }
     }
 }

@@ -275,10 +275,11 @@ render() {  # render <template> <output>   (uses the palette variables currently
   sed "$script" "$tpl" > "$out"
 }
 
-WIDGET_KEYS="clock weather calendar telemetry proxmox"
+WIDGET_KEYS="clock weather calendar telemetry proxmox orbit hermes"
 widget_label() {
   case "$1" in clock) echo "Mission clock" ;; weather) echo "Weather" ;; calendar) echo "Calendar" ;;
-    telemetry) echo "Telemetry" ;; proxmox) echo "Proxmox cluster" ;; *) return 1 ;; esac
+    telemetry) echo "Telemetry" ;; proxmox) echo "Proxmox cluster" ;; orbit) echo "ISS orbit tracker" ;;
+    hermes) echo "Hermes status" ;; *) return 1 ;; esac
 }
 widgets_start() {  # the supervisor (widgets/run.sh) restarts Quickshell whenever something kills it
   command -v qs >/dev/null 2>&1 || return 0
