@@ -98,7 +98,7 @@ Card {
         visible: root.ready
         Layout.fillWidth: true
         spacing: 10
-        Tile { label: "GUESTS"; value: root.ready ? root.p.guestsRunning + " / " + root.p.guests : "" }
+        Tile { label: "LXC"; value: root.ready ? root.p.guestsRunning + " / " + root.p.guests : "" }
         Tile { label: "STORAGE"; value: root.ready && root.p.pool ? root.p.pool.pct + "%" : "—" }
         Tile { label: "BACKUP"; value: root.ready ? root.backupText(root.p.backup) : ""; lit: root.ready && !!root.p.backup && !root.p.backup.ok }
     }

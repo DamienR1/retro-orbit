@@ -269,7 +269,7 @@ def summarize_pve(status, resources, node_status, tasks):
     pool = max(pools, key=lambda x: x["maxdisk"], default=None)
     backups = sorted((t for t in tasks if t.get("type") == "vzdump" and t.get("endtime")), key=lambda t: t["starttime"])
     last = backups[-1] if backups else None
-    guests = [g for g in resources if g["type"] in ("lxc", "qemu") and not g.get("template")]
+    guests = [g for g in resources if g["type"] == "lxc" and not g.get("template")]
     return {
         "configured": True,
         "name": cluster.get("name", "Cluster"),
