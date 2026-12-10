@@ -69,6 +69,8 @@ It runs in three steps and asks before anything optional:
 | System snapshots | Saves the system before and after every pacman update (keeps 10); boot an older one from the GRUB menu if an update breaks something. Your `/home` is never touched. See [System snapshots](#system-snapshots) | btrfs root, GRUB, your password |
 | Drifting stars | Slowly moving stars behind the stripes, only while charging | installs `mpvpaper` (AUR) |
 | Spotify | Installs Spotify + Spicetify with the Retro Orbit look | open Spotify once, then `retro-theme --spotify` |
+| Starship prompt | The shell prompt in the theme's colors (open a new terminal afterwards) | installs `starship`, your password |
+| Desktop widgets | Clock, weather, calendar, telemetry, Proxmox, ISS and Hermes cards on empty workspaces; see [Desktop widgets](#desktop-widgets) | installs `quickshell`, your password |
 
 Start on a particular theme: `… | bash -s -- nebula`. Accept every extra without questions: `… | bash -s -- --yes`.
 

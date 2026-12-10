@@ -8,7 +8,8 @@
 #   1. If Hyprland + KoolDots aren't installed yet, runs the KoolDots Arch-Hyprland installer for you
 #      (it's interactive — this script tells you which answers to pick).
 #   2. Installs / updates Retro Orbit and applies your theme.
-#   3. Offers each optional extra (login screen, apps, boot screens, drifting stars, Spotify, Steam, orbit-fetch).
+#   3. Offers each optional extra (login screen, apps, boot screens, drifting stars, Spotify, Steam, orbit-fetch,
+#      starship prompt, desktop widgets).
 #
 # Running it again updates Retro Orbit and keeps your current theme; it only asks about extras
 # you haven't set up yet.
@@ -215,6 +216,30 @@ if [ "$EXTRAS" = 1 ]; then
         "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"
       else
         warn "Millennium install failed — see https://docs.steambrew.app, then run: retro-theme --steam"
+      fi
+    fi
+  fi
+  # starship: the shell prompt in the theme's colors (install.sh already hooked it into ~/.zshrc)
+  if ! command -v starship >/dev/null 2>&1 && [ ! -f "$RETRO_DIR/.starship-offered" ]; then asked=1
+    offered starship
+    if ask "Starship shell prompt in the theme's colors? (open a new terminal afterwards)" y; then
+      if sudo pacman -S --needed --noconfirm starship; then
+        "$RT" --reapply >/dev/null 2>&1 || true   # writes ~/.config/starship.toml
+        say "Starship installed: open a new terminal to see the prompt."
+      else
+        warn "Starship install failed — retry: sudo pacman -S starship, then retro-theme --reapply"
+      fi
+    fi
+  fi
+  # desktop widgets: Quickshell cards on the main monitor while its workspace is empty
+  if [ ! -f "$RETRO_DIR/.widgets-on" ] && [ ! -f "$RETRO_DIR/.widgets-offered" ]; then asked=1
+    offered widgets
+    if ask "Desktop widgets (clock, weather, calendar, telemetry… on empty workspaces; installs quickshell)?" y; then
+      if sudo pacman -S --needed --noconfirm quickshell python; then
+        "$RT" --widgets on || warn "Widgets didn't start — retry: retro-theme --widgets on"
+        say "Widgets: show them on an empty workspace; pick cards with  retro-theme --widgets"
+      else
+        warn "quickshell install failed — retry: sudo pacman -S quickshell, then retro-theme --widgets on"
       fi
     fi
   fi
