@@ -5,6 +5,7 @@
   data.py weather    Open-Meteo forecast for the waybar-weather location
   data.py calendar   events from the iCal link in ~/.config/retro-orbit/calendar.url
   data.py telemetry  one JSON line every 2 s: cpu/ram/temp/disk % and network bytes/s
+  data.py proxmox    cluster summary over ssh to the node in ~/.config/retro-orbit/proxmox.host
 
 Standard library only. Errors come back as {"error": "..."} so the widget can say so.
 """
@@ -19,6 +20,7 @@ from zoneinfo import ZoneInfo
 HOME = Path.home()
 WEATHER_DIR = HOME / ".config/waybar-weather"
 CAL_URL_FILE = HOME / ".config/retro-orbit/calendar.url"
+PVE_HOST_FILE = HOME / ".config/retro-orbit/proxmox.host"
 
 
 def fetch(url, timeout=15):
@@ -229,6 +231,76 @@ def telemetry(interval=2.0):
         last_cpu, last_net, last_t = cpu, net, now
 
 
+# ---------------------------------------------------------------- proxmox
+PVE_REMOTE = (
+    "pvesh get /cluster/status --output-format json; echo @@@; "
+    "pvesh get /cluster/resources --output-format json; echo @@@; "
+    "for n in $(ls /etc/pve/nodes); do pvesh get /nodes/$n/status --output-format json 2>/dev/null "
+    "| tr -d '\\n' | sed \"s/^/$n\\t/\"; echo; done; echo @@@; "
+    "pvesh get /cluster/tasks --output-format json"
+)
+
+
+def short_cpu(model):
+    m = re.sub(r"\((R|TM)\)|CPU @.*|\d+-Core Processor|Processor", "", model)
+    m = re.sub(r"^(AMD|Intel)\s+(Core\s+)?", "", m.strip())
+    return re.sub(r"\s+", " ", m).strip()
+
+
+def summarize_pve(status, resources, node_status, tasks):
+    cluster = next((x for x in status if x.get("type") == "cluster"), {})
+    nodes = []
+    for r in sorted((x for x in resources if x["type"] == "node"), key=lambda x: x["node"]):
+        name = r["node"]
+        guests = [g for g in resources if g["type"] in ("lxc", "qemu") and g.get("node") == name and not g.get("template")]
+        running = sum(1 for g in guests if g.get("status") == "running")
+        cpuinfo = node_status.get(name, {}).get("cpuinfo", {})
+        nodes.append({
+            "name": name, "online": r.get("status") == "online",
+            "model": short_cpu(cpuinfo.get("model", "")),
+            "uptime": r.get("uptime", 0), "cpu": round(100 * r.get("cpu", 0)),
+            "mem": r.get("mem", 0), "maxmem": r.get("maxmem", 0),
+            "running": running, "stopped": len(guests) - running,
+        })
+    pools = [x for x in resources if x["type"] == "storage" and x.get("maxdisk")]
+    pool = max(pools, key=lambda x: x["maxdisk"], default=None)
+    backups = sorted((t for t in tasks if t.get("type") == "vzdump" and t.get("endtime")), key=lambda t: t["starttime"])
+    last = backups[-1] if backups else None
+    guests = [g for g in resources if g["type"] in ("lxc", "qemu") and not g.get("template")]
+    return {
+        "configured": True,
+        "name": cluster.get("name", "Cluster"),
+        "quorate": bool(cluster.get("quorate", 1)),
+        "online": sum(n["online"] for n in nodes), "total": len(nodes),
+        "nodes": nodes,
+        "guestsRunning": sum(1 for g in guests if g.get("status") == "running"), "guests": len(guests),
+        "pool": {"name": pool["storage"], "pct": round(100 * pool["disk"] / pool["maxdisk"])} if pool else None,
+        "backup": {"ok": last.get("status") == "OK", "start": last["starttime"]} if last else None,
+    }
+
+
+def proxmox():
+    import subprocess
+    try:
+        host = PVE_HOST_FILE.read_text().strip()
+    except OSError:
+        host = ""
+    if not host:
+        return {"configured": False}
+    try:
+        out = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", host, PVE_REMOTE],
+                             capture_output=True, text=True, timeout=25).stdout
+        status, resources, node_lines, tasks = out.split("@@@")
+        node_status = {}
+        for line in node_lines.strip().splitlines():
+            name, _, js = line.partition("\t")
+            if js.strip():
+                node_status[name] = json.loads(js)
+        return summarize_pve(json.loads(status), json.loads(resources), node_status, json.loads(tasks))
+    except Exception as e:
+        return {"configured": True, "error": f"Cluster unreachable ({e.__class__.__name__})"}
+
+
 def self_test():
     ics = ("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261209\r\nSUMMARY:All\\, day\r\nEND:VEVENT\r\n"
            "BEGIN:VEVENT\r\nDTSTART:20261209T150000Z\r\nSUMMARY:Long title\r\n  continued\r\nEND:VEVENT\r\n"
@@ -239,6 +311,17 @@ def self_test():
     assert ev[1][2] == "Long title continued" and ev[1][0].tzinfo is not None, ev[1]
     assert ev[2][0].astimezone(timezone.utc).hour == 15, ev[2]
     assert compass(0) == "N" and compass(315) == "NW" and compass(359) == "N"
+    assert short_cpu("AMD Ryzen 7 5800X 8-Core Processor") == "Ryzen 7 5800X"
+    assert short_cpu("Intel(R) Core(TM) i7-7700 CPU @ 3.60GHz") == "i7-7700"
+    res = [{"type": "node", "node": "B", "status": "online", "cpu": 0.5, "mem": 1, "maxmem": 4, "uptime": 9},
+           {"type": "node", "node": "A", "status": "offline"},
+           {"type": "lxc", "node": "B", "status": "running"}, {"type": "lxc", "node": "B", "status": "stopped"},
+           {"type": "qemu", "node": "B", "status": "running", "template": 1},
+           {"type": "storage", "storage": "big", "disk": 1, "maxdisk": 4}]
+    sm = summarize_pve([{"type": "cluster", "name": "C", "quorate": 1}], res, {}, [])
+    assert [n["name"] for n in sm["nodes"]] == ["A", "B"] and sm["online"] == 1, sm
+    assert sm["nodes"][1]["running"] == 1 and sm["nodes"][1]["stopped"] == 1 and sm["guests"] == 2, sm
+    assert sm["pool"] == {"name": "big", "pct": 25} and sm["backup"] is None, sm
     print("ok")
 
 
@@ -253,7 +336,7 @@ if __name__ == "__main__":
     if cmd == "test":
         self_test()
         sys.exit(0)
-    fn = {"mission": mission, "weather": weather, "calendar": calendar}.get(cmd)
+    fn = {"mission": mission, "weather": weather, "calendar": calendar, "proxmox": proxmox}.get(cmd)
     if not fn:
         sys.exit(__doc__)
     print(json.dumps(fn(), ensure_ascii=False))

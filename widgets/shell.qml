@@ -1,4 +1,4 @@
-// Retro Orbit desktop widgets: mission clock, surface conditions (weather), calendar, telemetry.
+// Retro Orbit desktop widgets: mission clock, surface conditions (weather), calendar, telemetry, Proxmox cluster.
 // Also hides Waybar while the focused workspace has no windows (the widgets show the same things).
 // Run: qs -p ~/.config/retro-orbit/widgets   (retro-theme --widgets on starts it at login)
 // Shown on the main monitor (Hyprland monitor 0) only while its workspace has no windows.
@@ -15,6 +15,7 @@ ShellRoot {
     property var weather: ({})
     property var cal: ({ configured: false, days: [], today: [] })
     property var tele: ({})
+    property var pve: ({})
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
@@ -35,6 +36,7 @@ ShellRoot {
     Feed { id: missionFeed; what: "mission"; sink: v => shell.mission = v }
     Feed { id: weatherFeed; what: "weather"; sink: v => shell.weather = v }
     Feed { id: calFeed; what: "calendar"; sink: v => shell.cal = v }
+    Feed { id: pveFeed; what: "proxmox"; sink: v => shell.pve = v }
 
     // telemetry streams one JSON line every 2 s; restart it if it ever exits
     Process {
@@ -58,6 +60,7 @@ ShellRoot {
 
     Timer { interval: 15 * 60 * 1000; running: true; repeat: true; onTriggered: weatherFeed.running = true }
     Timer { interval: 10 * 60 * 1000; running: true; repeat: true; onTriggered: calFeed.running = true }
+    Timer { interval: 30 * 1000; running: shell.workspaceEmpty; repeat: true; triggeredOnStart: true; onTriggered: pveFeed.running = true }
     // a new day: re-read today's agenda right after midnight
     property int day: clock.date.getDate()
     onDayChanged: calFeed.running = true
@@ -74,6 +77,7 @@ ShellRoot {
             property var weather: null
             property var calendar: null
             property var telemetry: null
+            property var proxmox: null
         }
     }
 
@@ -138,5 +142,10 @@ ShellRoot {
         screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
         layout: saved; key: "telemetry"; defaultX: shell.calX; defaultY: 72 + calWin.implicitHeight + shell.grid
         TelemetryCard { t: shell.tele }
+    }
+    Floating {
+        screen: shell.mainScreen; visible: shell.workspaceEmpty; editing: shell.editing; grid: shell.grid
+        layout: saved; key: "proxmox"; defaultX: shell.colX - shell.grid - 432; defaultY: 72
+        ProxmoxCard { p: shell.pve }
     }
 }
