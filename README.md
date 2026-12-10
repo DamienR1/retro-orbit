@@ -80,7 +80,15 @@ switch themes — the bar, wallpaper, terminal, menus, lock/login/boot screens, 
 ### Updating
 
 Run the Part 2 command again. It updates Retro Orbit, keeps your theme, and only asks about extras you
-haven't set up yet. KoolDots updates itself separately (`cd ~/Arch-Hyprland && ./install.sh`, or its own updater).
+haven't set up yet.
+
+Said no to an extra before, or want to see everything that's been added since? Ask about every extra you haven't
+turned on again:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash -s -- --reask
+```
+ KoolDots updates itself separately (`cd ~/Arch-Hyprland && ./install.sh`, or its own updater).
 
 ### Everyday commands
 

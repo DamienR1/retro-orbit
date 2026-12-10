@@ -15,6 +15,7 @@
 #
 # Options (after "bash -s --"):  <theme>   --yes (accept every extra)   --no-extras   --skip-hyprland
 #                                --badge=mk2 (mission badge text; default mk3)
+#                                --reask (ask again about every optional extra you haven't turned on)
 
 set -euo pipefail
 
@@ -23,13 +24,14 @@ HYPR_INSTALLER="${RETRO_HYPR_INSTALLER:-https://github.com/LinuxBeginnings/Arch-
 SRC="$HOME/.local/share/retro-orbit"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 RETRO_DIR="$CFG/retro-orbit"
-THEME=""; YES=0; EXTRAS=1; SKIP_HYPR=0; BADGE=""
+THEME=""; YES=0; EXTRAS=1; SKIP_HYPR=0; BADGE=""; REASK=0
 for a in "$@"; do
   case "$a" in
     --badge=*) BADGE="${a#--badge=}" ;;
     --yes|-y) YES=1 ;;
     --no-extras) EXTRAS=0 ;;
     --skip-hyprland) SKIP_HYPR=1 ;;
+    --reask) REASK=1 ;;
     -*) echo "Unknown option $a"; exit 1 ;;
     *) THEME="$a" ;;
   esac
@@ -49,6 +51,10 @@ ask() {  # ask "question" default(y/n) → 0 for yes
   [ -z "$TTY" ] && return 1          # no keyboard: skip extras (they're listed at the end)
   printf '%s %s %s ' "$(c '??')" "$q" "$hint"; read -r ans <"$TTY" || ans=""
   ans="${ans:-$def}"; [[ "$ans" =~ ^[Yy] ]]
+}
+offered() {  # offered <name> — remember a question was answered (only when it really was asked)
+  [ -n "$TTY" ] || [ "$YES" = 1 ] || return 0
+  touch "$RETRO_DIR/.$1-offered"
 }
 aur() {  # aur <pkg…> — install from the AUR with whichever helper KoolDots set up
   local h=""; command -v yay >/dev/null 2>&1 && h=yay; [ -z "$h" ] && command -v paru >/dev/null 2>&1 && h=paru
@@ -106,7 +112,12 @@ fi
 # ------------------------------------------------------------------ 2. Retro Orbit
 head_ "Step 2 of 3 — Retro Orbit"
 if [ -d "$SRC/.git" ]; then
-  say "Updating Retro Orbit…"; git -C "$SRC" pull --ff-only
+  say "Updating Retro Orbit…"
+  if ! git -C "$SRC" pull --ff-only; then
+    # local edits or rewritten history: start from a fresh copy (the old one is kept aside)
+    warn "Couldn't update the downloaded copy — downloading a fresh one (old copy: $SRC.old)"
+    rm -rf "$SRC.old"; mv "$SRC" "$SRC.old"; git clone --depth 1 "$REPO" "$SRC"
+  fi
 else
   say "Downloading Retro Orbit…"; mkdir -p "$(dirname "$SRC")"; git clone --depth 1 "$REPO" "$SRC"
 fi
@@ -128,6 +139,11 @@ RT="$RETRO_DIR/retro-theme.sh"
 # ------------------------------------------------------------------ 3. extras
 if [ "$EXTRAS" = 1 ]; then
   head_ "Step 3 of 3 — optional extras"
+  if [ "$REASK" = 1 ]; then
+    # ask again about every extra you haven't turned on (ones that are on stay on)
+    rm -f "$RETRO_DIR"/.*-offered
+    say "Asking about every optional extra again."
+  fi
   asked=0
   if [ ! -f "$RETRO_DIR/.login-enabled" ]; then asked=1
     ask "Theme the login screen (SDDM)? (asks for your password)" y && { "$RT" --login <"${TTY:-/dev/null}" || warn "Login screen step failed — retry: retro-theme --login"; }
@@ -136,7 +152,7 @@ if [ "$EXTRAS" = 1 ]; then
     ask "Make GTK/Qt apps (Thunar, settings, …) use the theme colors? (asks for your password)" y && { "$RT" --apps <"${TTY:-/dev/null}" || warn "Apps step failed — retry: retro-theme --apps"; }
   fi
   if [ ! -f "$RETRO_DIR/.boot-enabled" ] && [ ! -f "$RETRO_DIR/.boot-offered" ]; then asked=1
-    touch "$RETRO_DIR/.boot-offered"
+    offered boot
     BOOT_PARTS=""
     if [ -d /boot/grub ] || command -v grub-mkconfig >/dev/null 2>&1; then
       ask "Boot menu: theme the GRUB menu where you pick Linux or Windows?" y && BOOT_PARTS+="grub,"
@@ -161,12 +177,12 @@ if [ "$EXTRAS" = 1 ]; then
   fi
   if [ ! -f "$RETRO_DIR/.snapshots-enabled" ] && [ ! -f "$RETRO_DIR/.snapshots-offered" ] && \
      [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && command -v grub-mkconfig >/dev/null 2>&1; then asked=1
-    touch "$RETRO_DIR/.snapshots-offered"
+    offered snapshots
     ask "System snapshots: save the system before every update, so you can boot the old one from GRUB if it breaks? (asks for your password)" y \
       && { "$RT" --snapshots <"${TTY:-/dev/null}" || warn "Snapshots step failed — retry: retro-theme --snapshots"; }
   fi
   if [ ! -f "$RETRO_DIR/.live-enabled" ] && [ ! -f "$RETRO_DIR/.live-offered" ]; then asked=1
-    touch "$RETRO_DIR/.live-offered"
+    offered live
     if ls /sys/class/power_supply/*/type 2>/dev/null | xargs -r cat | grep -q Battery; then
       STARS_Q="Drifting stars behind the stripes? (plays only on the charger; installs mpvpaper from the AUR)"
     else
@@ -178,7 +194,7 @@ if [ "$EXTRAS" = 1 ]; then
     fi
   fi
   if [ ! -f "$RETRO_DIR/.spotify-enabled" ] && [ ! -f "$RETRO_DIR/.spotify-offered" ]; then asked=1
-    touch "$RETRO_DIR/.spotify-offered"
+    offered spotify
     if ask "Install Spotify with the Retro Orbit theme (Spicetify)?" n; then
       sudo pacman -S --needed --noconfirm spotify-launcher || true
       if ! command -v spicetify >/dev/null 2>&1 && [ ! -x "$HOME/.spicetify/spicetify" ]; then
@@ -190,7 +206,7 @@ if [ "$EXTRAS" = 1 ]; then
   STEAM_HOME=""
   for d in "$HOME/.local/share/Steam" "$HOME/.steam/steam"; do [ -d "$d/steamui" ] && STEAM_HOME="$d" && break; done
   if [ -n "$STEAM_HOME" ] && [ ! -f "$RETRO_DIR/.steam-enabled" ] && [ ! -f "$RETRO_DIR/.steam-offered" ]; then asked=1
-    touch "$RETRO_DIR/.steam-offered"
+    offered steam
     if [ -d /usr/lib/millennium ]; then
       ask "Theme Steam with Retro Orbit (Millennium is installed)?" y && { "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"; }
     elif ask "Theme Steam with Retro Orbit? (installs Millennium, the Steam theme loader; asks for your password)" n; then
@@ -208,7 +224,7 @@ if [ "$EXTRAS" = 1 ]; then
     # already installed: keep it up to date along with Retro Orbit
     curl -fsSL "$ORBIT_FETCH_URL" | bash >/dev/null 2>&1 && say "orbit-fetch: up to date" || warn "orbit-fetch update failed — retry: curl -fsSL $ORBIT_FETCH_URL | bash"
   elif [ ! -f "$RETRO_DIR/.orbit-fetch-offered" ]; then asked=1
-    touch "$RETRO_DIR/.orbit-fetch-offered"
+    offered orbit-fetch
     if ask "Install orbit-fetch (a pixel planet and system info when you open a terminal)?" y; then
       command -v fastfetch >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm fastfetch || true
       if curl -fsSL "$ORBIT_FETCH_URL" | bash; then
