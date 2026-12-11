@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "ascii.js" as A
 
 // Mission clock: elapsed days since the Arch install, big time, date, sol/week/launch tiles
 Card {
@@ -44,5 +45,36 @@ Card {
         Tile { label: "SOL"; value: root.sol + "/" + root.yearDays }
         Tile { label: "WEEK"; value: String(root.isoWeek(root.now)) }
         Tile { label: "LAUNCHED"; value: root.launch ? Qt.formatDate(root.launchDate, "dd MMM") : "—"; lit: true }
+    }
+    // retro face: block-digit time, date, sol / week / launch table
+    frame: Theme.accent
+    badge: "DAY " + pad3(Math.max(1, missionDay))
+    badgeFg: Theme.accent
+    retro: Component {
+        ColumnLayout {
+            spacing: 0
+            RowLayout {
+                spacing: 8
+                Layout.topMargin: 4; Layout.bottomMargin: 10
+                Text {
+                    text: A.big(Qt.formatDateTime(root.now, "hh:mm AP").split(" ")[0])
+                    font.family: Theme.font; font.pixelSize: 26; lineHeight: 25; lineHeightMode: Text.FixedHeight
+                    color: Theme.accent
+                }
+                Mono { text: A.c(root.tc.y, Qt.formatDateTime(root.now, "AP"), true); Layout.alignment: Qt.AlignBottom }
+            }
+            Mono { text: A.c(root.tc.y, Qt.formatDateTime(root.now, "dddd · dd MMMM yyyy").toUpperCase(), true); font.letterSpacing: 1 }
+            Mono {
+                Layout.topMargin: 8
+                text: {
+                    const t = root.tc, bar = A.c(t.m, "│"), cell = s => A.fit(" " + s, 10);
+                    const row = (a, col) => bar + a.map(s => col ? A.c(col, cell(s)) : A.esc(cell(s))).join(bar) + bar;
+                    return A.lines([A.c(t.m, "┌──────────┬──────────┬──────────┐"),
+                        row(["SOL", "WEEK", "LAUNCH"], t.k),
+                        row([root.sol + "/" + root.yearDays, root.isoWeek(root.now), root.launch ? Qt.formatDate(root.launchDate, "MM-dd") : "—"]),
+                        A.c(t.m, "└──────────┴──────────┴──────────┘")]);
+                }
+            }
+        }
     }
 }

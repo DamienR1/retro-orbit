@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "ascii.js" as A
 
 // Month grid with event dots + today's agenda (iCal link via data.py)
 Card {
@@ -107,6 +108,35 @@ Card {
                 spacing: 12
                 Txt { text: modelData.time; font.pixelSize: 13; font.weight: Font.ExtraBold; Layout.preferredWidth: 62; color: index === 0 ? Theme.accentInk : Theme.ink }
                 Txt { text: modelData.title; Layout.fillWidth: true; color: index === 0 ? Theme.accentInk : Theme.ink }
+            }
+        }
+    }
+    // retro face: text month grid, today highlighted, event days in accent, today's agenda
+    frame: Theme.cool
+    badge: Qt.formatDate(shown, "MMMM yyyy").toLowerCase()
+    retro: Component {
+        Mono {
+            text: {
+                const t = root.tc, out = [A.c(t.k, [" mo", " tu", " we", " th", " fr", " sa", " su"].join(" "))];
+                for (let w = 0; w * 7 < root.cells; w++) {
+                    let line = "";
+                    for (let i = 0; i < 7; i++) {
+                        const day = w * 7 + i - root.lead + 1, real = day >= 1 && day <= root.monthDays;
+                        const iso = root.iso(new Date(root.shown.getFullYear(), root.shown.getMonth(), day));
+                        const s = real ? String(day) : "";
+                        line += A.esc((i ? " " : "") + " ".repeat(3 - s.length));
+                        line += !real ? "" : iso === root.todayIso ? A.hl(t.o, t.bg, s)
+                              : root.cal.days.indexOf(iso) !== -1 ? A.c(t.o, s, true) : A.esc(s);
+                    }
+                    out.push(line);
+                }
+                out.push(A.rule(t));
+                const ev = root.cal.today || [];
+                if (!root.cal.configured) out.push(A.c(t.m, "link one: retro-theme --calendar <iCal link>"));
+                else if (root.cal.error) out.push(A.c(t.r, A.fit(root.cal.error, 42)));
+                else if (!ev.length) out.push(A.c(t.k, "today") + "  " + A.c(t.m, "— nothing scheduled —"));
+                else ev.slice(0, 3).forEach((e, i) => out.push((i ? A.esc("       ") : A.c(t.k, "today") + A.esc("  ")) + A.c(t.y, A.fit(e.time, 6)) + A.esc(A.fit(e.title, 29))));
+                return A.lines(out);
             }
         }
     }

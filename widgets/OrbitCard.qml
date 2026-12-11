@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "ascii.js" as A
 import "worldmask.js" as World
 
 // Orbit tracker: the ISS over a dot-matrix world map, its ground track (past faded, next 50 min bright),
@@ -118,4 +119,34 @@ Card {
 
     onIssChanged: map.requestPaint()
     onTrackChanged: map.requestPaint()
+    // retro face: braille world map with the next 50 min of track, the station and home; alt / vel / distance
+    frame: Theme.cool
+    badge: "ISS · " + (!ready ? "ACQUIRING" : iss.visibility === "eclipsed" ? "IN SHADOW" : "IN SUNLIGHT")
+    badgeFg: Theme.panel
+    badgeBg: Theme.accent2
+    retro: Component {
+        Mono {
+            text: {
+                const t = root.tc, nowS = Date.now() / 1000, path = [], marks = [], tr = root.track;
+                // future track, 12 steps between the 10-min points so it reads as a line
+                for (let i = 0; i + 1 < tr.length; i++) {
+                    if (tr[i + 1].t < nowS) continue;
+                    let a = tr[i], b = tr[i + 1], dl = b.lon - a.lon;
+                    if (dl > 180) dl -= 360; else if (dl < -180) dl += 360;
+                    for (let k = 0; k < 12; k++) { const f = k / 12, lon = a.lon + dl * f; path.push({ lat: a.lat + (b.lat - a.lat) * f, lon: ((lon + 540) % 360) - 180 }); }
+                }
+                if (root.ready && root.iss.home) marks.push({ lat: root.iss.home.lat, lon: root.iss.home.lon, color: t.y, ch: "●" });
+                if (root.ready) marks.push({ lat: root.iss.latitude, lon: root.iss.longitude, color: t.o, ch: "●" });
+                const map = A.worldMap(World.rows, t, marks, path, t.o);
+                const bar = " " + A.c(t.m, "│") + " ";
+                const speed = root.ready ? Math.round(root.imperial ? root.iss.velocity * 0.621371 : root.iss.velocity).toLocaleString(Qt.locale("en_US"), "f", 0) + (root.imperial ? " mph" : " km/h") : "—";
+                return A.lines(map.concat([
+                    A.c(t.o, "●") + " iss  " + A.c(t.y, "●") + " " + A.esc(A.fit(root.ready && root.iss.home ? root.iss.home.name.toLowerCase() : "home", 10))
+                        + A.c(t.k, root.ready ? root.latlon(root.iss.latitude, root.iss.longitude) : (root.iss.error || "acquiring signal…")),
+                    A.c(t.m, "╌".repeat(42)),
+                    A.c(t.k, "alt") + " " + (root.ready ? A.esc(root.dist(root.iss.altitude)) : "—") + bar + A.c(t.k, "vel") + " " + A.esc(speed) + bar
+                        + (root.inRange ? A.c(t.o, "overhead") : A.esc(root.ready && root.iss.home ? root.dist(root.iss.home.km) : "—"))]));
+            }
+        }
+    }
 }

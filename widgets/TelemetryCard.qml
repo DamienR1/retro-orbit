@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "ascii.js" as A
 
 // Telemetry: CPU / RAM / temp / disk dials and a scrolling down/up network graph
 Card {
@@ -76,8 +77,25 @@ Card {
 
     onTChanged: {
         if (t.rx === undefined) return;
-        down = down.concat([t.rx]).slice(-60);
-        up = up.concat([t.tx]).slice(-60);
+        down = down.concat([t.rx]).slice(-86);   // 86: the retro braille graph is 43 columns
+        up = up.concat([t.tx]).slice(-86);
         graph.requestPaint();
+    }
+    // retro face: ■ meters and braille down / up graphs
+    frame: Theme.accent
+    badge: nominal ? "SYSTEMS NOMINAL" : "CHECK SYSTEMS"
+    badgeFg: nominal ? Theme.accent2 : Theme.panel
+    badgeBg: nominal ? Theme.panel : Theme.warn
+    retro: Component {
+        Mono {
+            text: {
+                const t = root.tc, has = v => v !== undefined && v !== null;
+                const rows = [["CPU ", root.t.cpu, "%"], ["RAM ", root.t.ram, "%"], ["TEMP", root.t.temp, "°"], ["DISK", root.t.disk, "%"]]
+                    .map(([n, v, u]) => A.c(t.k, n) + " " + A.meter(v, 30, t) + " " + A.esc(A.left(has(v) ? v + u : "—", 4)));
+                return A.lines(rows.concat(["",
+                    A.c(t.k, "↓ down") + " " + A.esc(A.fit(root.ready ? root.bytes(root.t.rx) : "—", 14)) + A.c(t.o, "↑ up") + " " + A.esc(root.ready ? root.bytes(root.t.tx) : "—")],
+                    A.graph(root.down, 86, 3).map(s => A.c(t.k, s)), A.graph(root.up, 86, 1).map(s => A.c(t.o, s))));
+            }
+        }
     }
 }

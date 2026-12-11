@@ -45,7 +45,17 @@ PanelWindow {
         radius: Theme.retro ? 0 : 26 * win.cardScale
         color: Theme.panel
         border.width: Theme.retro ? 1 : 4
-        border.color: Theme.retro ? Theme.cream : Theme.outline
+        border.color: Theme.retro ? (win.cardItem && win.cardItem.useRetro ? win.cardItem.frame : Theme.cream) : Theme.outline
+    }
+    readonly property var cardItem: holder.children.length ? holder.children[0] : null
+    // retro: the card's status tag sits on the top edge, right end (btop style)
+    Rectangle {
+        visible: Theme.retro && !!win.cardItem && !!win.cardItem.badge
+        anchors.right: parent.right; anchors.rightMargin: 12
+        y: face.y - height / 2
+        width: badgeText.implicitWidth + 8; height: badgeText.implicitHeight
+        color: win.cardItem ? win.cardItem.badgeBg : Theme.panel
+        Txt { id: badgeText; x: 4; font.pixelSize: 13; color: win.cardItem ? win.cardItem.badgeFg : Theme.cool; text: win.cardItem ? win.cardItem.badge : "" }
     }
     readonly property var titles: ({ orbit: "¹orbit tracker", proxmox: "²proxmox", clock: "³mission clock", calendar: "⁴calendar",
                                      hermes: "⁵hermes", weather: "⁶weather", telemetry: "⁷telemetry" })

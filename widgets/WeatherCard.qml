@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "ascii.js" as A
 
 // Surface conditions: current weather, hi/lo, wind, humidity, five-day strip (Open-Meteo via data.py)
 Card {
@@ -66,6 +67,58 @@ Card {
                     Txt { text: modelData.icon; font.pixelSize: 26; elide: Text.ElideNone; Layout.alignment: Qt.AlignHCenter }
                     Txt { text: modelData.hi + "°"; font.pixelSize: 14; font.weight: Font.ExtraBold; Layout.alignment: Qt.AlignHCenter }
                 }
+            }
+        }
+    }
+    // retro face: ASCII sky, temperature, conditions, four-day strip
+    readonly property var art: ({
+        sun:    ["   \\   /", "    .-.", " ― (   ) ―", "    `-'", "   /   \\"],
+        partly: ["   \\ | /", " -- .-. --", "   (   ).-.", "  (___(___))", ""],
+        cloud:  ["", "     .--.", "  .-(    ).", " (___.__)__)", ""],
+        fog:    ["", " _ - _ - _ -", "  _ - _ - _", " _ - _ - _ -", ""],
+        rain:   ["     .-.", "    (   ).", "   (___(__)", "    ' ' ' '", "   ' ' ' '"],
+        snow:   ["     .-.", "    (   ).", "   (___(__)", "    *  *  *", "   *  *  *"],
+        storm:  ["     .-.", "    (   ).", "   (___(__)", "    ,/' ,/'", "   /'  /'"]
+    })
+    function sky(label) {
+        const l = (label || "").toLowerCase();
+        return l.indexOf("thunder") >= 0 ? "storm" : l.indexOf("snow") >= 0 ? "snow" : l.indexOf("rain") >= 0 || l.indexOf("drizzle") >= 0 ? "rain"
+             : l.indexOf("fog") >= 0 ? "fog" : l.indexOf("overcast") >= 0 ? "cloud" : l.indexOf("partly") >= 0 ? "partly" : l.indexOf("clear") >= 0 ? "sun" : "cloud";
+    }
+    function skyColor(k) { return k === "sun" || k === "partly" ? tc.y : k === "snow" ? tc.f : tc.k }
+    frame: Theme.accent2
+    badge: (w.city || "weather").toLowerCase()
+    retro: Component {
+        ColumnLayout {
+            spacing: 0
+            Mono {
+                visible: !root.ready
+                text: A.c(root.tc.m, root.w.error || "scanning the skies…")
+                wrapMode: Text.Wrap; Layout.fillWidth: true
+            }
+            RowLayout {
+                visible: root.ready
+                spacing: 18
+                Mono { readonly property string k: root.sky(root.w.label); text: A.lines(root.art[k].map(s => A.c(root.skyColor(k), s))) }
+                ColumnLayout {
+                    spacing: 0
+                    Text {
+                        text: root.w.temp + "°" + ((root.w.wind || "").indexOf("mph") >= 0 ? "F" : "C")
+                        font.family: Theme.font; font.pixelSize: 24; font.weight: Font.ExtraBold; color: Theme.ink
+                    }
+                    Mono {
+                        readonly property var t: root.tc
+                        text: A.lines([A.c(t.k, (root.w.label || "").toLowerCase()) + A.c(t.m, " · feels " + root.w.feels + "°"),
+                            A.c(t.k, "wind") + " " + A.esc(root.w.wind || ""),
+                            A.c(t.k, "hum ") + " " + root.w.humidity + "%  " + A.c(t.k, "hi") + " " + root.w.hi + "° " + A.c(t.k, "lo") + " " + root.w.lo + "°"])
+                    }
+                }
+            }
+            Mono {
+                visible: root.ready
+                Layout.topMargin: 10
+                text: A.lines([A.rule(root.tc), (root.w.forecast || []).slice(0, 4).map(f =>
+                    A.c(root.tc.k, f.day) + " " + A.esc(A.fit(f.hi + "°", 4)) + A.c(root.skyColor(root.sky(f.label)), f.icon)).join(A.esc("  "))])
             }
         }
     }
