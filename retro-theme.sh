@@ -23,7 +23,7 @@
 #   retro-theme --discord      → (re)apply the Discord theme for Vencord / Vesktop (done automatically on switches)
 #   retro-theme --badge mk2|mk3 → which mission badge the wallpapers, lock/login/logout and boot screens show
 #   retro-theme --design retro|new-age → retro (btop / ASCII-art look) or new age (stripes and sticker badges) designs
-#   retro-theme --autohide on|off → hide the bar until the pointer touches the top edge of the screen
+#   retro-theme --autohide on|off → hide the bar while the focused workspace has no windows
 #   retro-theme --animations   → use the Retro Orbit docking window animations
 #   retro-theme --restore-animations → put your previous window animations back
 #   retro-theme --layout [classic|islands|patches|split|btop|panels] → bar layout (menu without a name; also SUPER+ALT+B);
@@ -355,7 +355,7 @@ render_theme_files() {  # every theme → its own entry in each KoolDots picker
     render waybar-btop.jsonc    "$HYPR/waybar/configs/TOP-Retro-Btop"
     render waybar-panels.jsonc  "$HYPR/waybar/configs/TOP-Retro-Panels"
     rm -f "$HYPR/waybar/configs/DUAL-Retro-Split" )   # old name
-  [ -x "$RETRO_DIR/bar-autohide.sh" ] && "$RETRO_DIR/bar-autohide.sh" apply   # auto-hide keeps the bar floating
+  [ -x "$RETRO_DIR/bar-autohide.sh" ] && "$RETRO_DIR/bar-autohide.sh" apply
 }
 
 sounds_apply() {  # sounds_apply on|off — KoolDots' volume/screenshot/error sounds + app event sounds
@@ -384,8 +384,8 @@ pick() {
   if [ -f "$RETRO_DIR/.live-enabled" ]; then menu+="✦ Animate: on (turn off)|__live"$'\n'
   else menu+="✧ Animate: off (turn on)|__live"$'\n'; fi
   menu+="▤ Bar layout…|__layout"$'\n'
-  if [ -f "$RETRO_DIR/.bar-autohide" ]; then menu+="▁ Auto-hide bar: on (turn off)|__autohide"$'\n'
-  else menu+="▔ Auto-hide bar: off (turn on)|__autohide"$'\n'; fi
+  if [ -f "$RETRO_DIR/.bar-autohide" ]; then menu+="▁ Hide bar on empty workspaces: on (turn off)|__autohide"$'\n'
+  else menu+="▔ Hide bar on empty workspaces: off (turn on)|__autohide"$'\n'; fi
   [ -d "$RETRO_DIR/widgets" ] && menu+="▦ Desktop widgets…|__widgets"$'\n'
   if [ -d "$RETRO_DIR/widgets" ]; then
     if [ -f "$RETRO_DIR/.blackout-on" ]; then menu+="◼ Black background behind windows: on (turn off)|__blackout"$'\n'
@@ -984,3 +984,4 @@ command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Or
 [ -n "$LOGIN_NOTE" ] && echo "${LOGIN_NOTE# }"
 [ -n "${BOOT_NOTE:-}" ] && echo "${BOOT_NOTE# }"
 exit 0
+
