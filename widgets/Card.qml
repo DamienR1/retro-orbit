@@ -18,11 +18,13 @@ Item {
     readonly property bool useRetro: Theme.retro && retro !== null
     readonly property var tc: ({ k: "" + Theme.cool, y: "" + Theme.accent2, o: "" + Theme.accent, r: "" + Theme.warn,
                                  m: "" + Theme.outline, f: "" + Theme.ink, bg: "" + Theme.panel })
-    implicitWidth: useRetro ? 364 : cardWidth
-    implicitHeight: useRetro ? (face.item ? face.item.implicitHeight : 0) + 22 + 12 : inner.implicitHeight + pad * 2
+    // retro faces keep the new-age card's size, so both designs share the same default grid spots
+    implicitWidth: cardWidth
+    implicitHeight: Math.max(inner.implicitHeight + pad * 2, useRetro && face.item ? face.item.implicitHeight + 22 + 12 : 0)
     ColumnLayout {
         id: inner
-        visible: !card.useRetro
+        opacity: card.useRetro ? 0 : 1   // still laid out (it sets the size), just not shown or clickable
+        enabled: !card.useRetro
         x: card.pad; y: card.pad
         width: card.cardWidth - 2 * card.pad
         spacing: 12
@@ -32,6 +34,6 @@ Item {
         active: card.useRetro
         sourceComponent: card.retro
         x: 14; y: 22
-        width: 336   // 43 columns of 13 px JetBrains Mono
+        width: card.cardWidth - 28   // at least 43 columns of 13 px JetBrains Mono
     }
 }

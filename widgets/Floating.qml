@@ -2,7 +2,7 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 
-// One widget in its own layer window. While edit mode is on (hold Super):
+// One widget in its own layer window. While edit mode is on (Super+M):
 // left-drag moves it, snapping to the grid; right-drag scales it (60–160%, 5% steps).
 // The frame is rounded up to whole grid squares at every scale, so all four edges sit on
 // grid lines. Position and scale are saved per widget and clamped to the screen.

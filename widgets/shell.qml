@@ -136,15 +136,14 @@ ShellRoot {
         }
     }
 
-    // edit mode: Hyprland calls `edit true` on Super press and `edit false` on release
+    // edit mode: Super+M calls `toggle` (Hyprland keybind); `edit true|false` sets it directly
     property bool editing: false
     readonly property int grid: 24
     IpcHandler {
         target: "widgets"
         function edit(on: bool): void { shell.editing = on }
+        function toggle(): void { shell.editing = !shell.editing }
     }
-    // a lost release event must not leave the grid up forever
-    Timer { running: shell.editing; interval: 20000; onTriggered: shell.editing = false }
 
     // dot grid behind the cards while editing (Background layer, input passes through)
     PanelWindow {
