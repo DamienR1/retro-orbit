@@ -384,8 +384,8 @@ pick() {
   if [ -f "$RETRO_DIR/.live-enabled" ]; then menu+="✦ Animate: on (turn off)|__live"$'\n'
   else menu+="✧ Animate: off (turn on)|__live"$'\n'; fi
   menu+="▤ Bar layout…|__layout"$'\n'
-  if [ -f "$RETRO_DIR/.bar-autohide" ]; then menu+="▁ Hide bar on empty workspaces: on (turn off)|__autohide"$'\n'
-  else menu+="▔ Hide bar on empty workspaces: off (turn on)|__autohide"$'\n'; fi
+  if [ -f "$RETRO_DIR/.bar-autohide" ]; then menu+="▁ Hide bar on empty workspaces: ✓ ON|__autohide"$'\n'
+  else menu+="▔ Hide bar on empty workspaces: ✗ OFF|__autohide"$'\n'; fi
   [ -d "$RETRO_DIR/widgets" ] && menu+="▦ Desktop widgets…|__widgets"$'\n'
   if [ -d "$RETRO_DIR/widgets" ]; then
     if [ -f "$RETRO_DIR/.blackout-on" ]; then menu+="◼ Black background behind windows: on (turn off)|__blackout"$'\n'
