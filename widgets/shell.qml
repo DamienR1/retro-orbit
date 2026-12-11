@@ -1,5 +1,5 @@
 // Retro Orbit desktop widgets: mission clock, surface conditions (weather), calendar, telemetry, Proxmox cluster, Hermes, ISS orbit tracker.
-// Also hides Waybar while the focused workspace has no windows (the widgets show the same things).
+// (Hiding Waybar on empty workspaces is bar-autohide.sh's job: ◐ → Hide bar on empty workspaces.)
 // Also the blackout: the wallpaper fades to black on any monitor whose workspace has windows.
 // Run by widgets/run.sh, which sets RETRO_WIDGETS=1 and/or RETRO_BLACKOUT=1 from the
 // .widgets-on / .blackout-on flags (retro-theme --widgets / --blackout restart it on change).
@@ -59,18 +59,6 @@ ShellRoot {
         onExited: if (shell.widgetsOn) teleRestart.start()
     }
     Timer { id: teleRestart; interval: 5000; onTriggered: teleFeed.running = true }
-
-    // Waybar hides while the focused workspace is empty and comes back with the first window
-    readonly property var focusedWs: Hyprland.focusedWorkspace
-    // (only while at least one card is shown, so the desktop is never left empty)
-    readonly property bool barHidden: widgetsOn && !!focusedWs && focusedWs.toplevels.values.length === 0
-        && ["clock", "weather", "calendar", "telemetry", "proxmox", "hermes", "orbit"].some(k => shown(k))
-    onBarHiddenChanged: barCtl.apply()
-    Process {
-        id: barCtl
-        function apply() { command = [Quickshell.shellPath("bar.sh"), shell.barHidden ? "hidden" : "shown"]; running = true }
-    }
-    Timer { interval: 1500; running: true; onTriggered: barCtl.apply() }   // once Hyprland state is in
 
     Timer { interval: 15 * 60 * 1000; running: shell.widgetsOn; repeat: true; onTriggered: weatherFeed.running = true }
     Timer { interval: 10 * 60 * 1000; running: shell.widgetsOn; repeat: true; onTriggered: calFeed.running = true }
