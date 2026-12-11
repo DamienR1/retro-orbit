@@ -110,6 +110,16 @@ curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh 
 
 ## Reference
 
+### Design (new age / retro)
+
+Two looks share the same nine themes. **New age** is the original: wallpaper stripes, sticker badges, rounded panels.
+**Retro** is a btop / ASCII-art look: an ASCII ringed planet on the theme's darkest shade, square corners, no stripes,
+pixel-art folder and logout icons, an ASCII boot menu, and a badge that is only the 4-point star, MK3 / MK2 and five dots.
+Switch with the top item of the ◐ menu, or `retro-theme --design retro` (back with `--design new-age`).
+Cursors and sound effects are shared. If the boot screens are themed, `retro-theme --design` re-applies them for you.
+The retro files live in `variants/retro/` (and `variants/retro-mk2/`); rebuild them with
+`python3 variants/make_retro.py` and `python3 variants/make_retro.py MK2` (needs rsvg-convert and ImageMagick).
+
 ### Mission badge (MK3 / MK2)
 
 The wallpapers, lock, login and logout screens, boot menu, boot splash and early-boot logo all carry a mission badge.

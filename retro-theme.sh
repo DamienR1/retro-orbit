@@ -22,6 +22,7 @@
 #   retro-theme --steam        → Steam theme (needs Millennium); --restore-steam puts Steam back
 #   retro-theme --discord      → (re)apply the Discord theme for Vencord / Vesktop (done automatically on switches)
 #   retro-theme --badge mk2|mk3 → which mission badge the wallpapers, lock/login/logout and boot screens show
+#   retro-theme --design retro|new-age → retro (btop / ASCII-art look) or new age (stripes and sticker badges) designs
 #   retro-theme --animations   → use the Retro Orbit docking window animations
 #   retro-theme --restore-animations → put your previous window animations back
 #   retro-theme --layout [classic|islands|patches|split] → bar layout (menu without a name; also SUPER+ALT+B)
@@ -368,6 +369,8 @@ pick() {
   local current="" menu="" choice rofi_cfg=()
   [ -f "$STATE" ] && current="$(cat "$STATE")"
   [ -f "$HYPR/rofi/config.rasi" ] && rofi_cfg=(-config "$HYPR/rofi/config.rasi")
+  if [ "$(cat "$RETRO_DIR/design" 2>/dev/null)" = "retro" ]; then menu+="▣ Design: retro (switch to new age)|__design"$'\n'
+  else menu+="◇ Design: new age (switch to retro)|__design"$'\n'; fi
   for t in $(themes); do
     local mark=""; [ "$t" = "$current" ] && mark="👉 "
     menu+="${mark}$(label_of "$t")|$t"$'\n'
@@ -654,6 +657,30 @@ STEAMPY
       exec bash "$RETRO_DIR/retro-theme.sh" --boot
     fi
     exit 0 ;;
+  --design)
+    # retro = btop / ASCII-art look (variants/retro/, laid over the new age files on install); new age = the original
+    cur="$(cat "$RETRO_DIR/design" 2>/dev/null || echo new-age)"
+    want="$(printf '%s' "${2:-}" | tr 'A-Z_ ' 'a-z--')"
+    case "$want" in
+      "") echo "Current design: $cur"; exit 0 ;;
+      toggle) if [ "$cur" = retro ]; then want=new-age; else want=retro; fi ;;
+      retro|new-age) ;;
+      newage) want=new-age ;;
+      *) echo "usage: retro-theme --design retro|new-age|toggle"; exit 1 ;;
+    esac
+    SRC="${RETRO_SRC:-$HOME/.local/share/retro-orbit}"
+    [ -f "$SRC/install.sh" ] || { echo "Retro Orbit's files aren't in $SRC — run the setup command once first."; exit 1; }
+    [ "$want" = new-age ] || [ -d "$SRC/variants/retro" ] || { echo "No retro design files in $SRC/variants/retro — update the repo first."; exit 1; }
+    echo "$want" > "$RETRO_DIR/design"
+    echo "Switching to the ${want/-/ } design…"
+    RETRO_FROM_SETUP=1 bash "$SRC/install.sh" "$(cat "$STATE" 2>/dev/null || echo orbit)" >/dev/null || exit 1
+    command -v notify-send >/dev/null 2>&1 && notify-send "Retro Orbit" "Design: ${want/-/ }" 2>/dev/null
+    echo "Done — wallpapers, menus, lock, login and logout screens now use the ${want/-/ } design."
+    if [ -f "$RETRO_DIR/.boot-enabled" ]; then
+      echo "Now the boot menu and boot splash:"
+      exec bash "$RETRO_DIR/retro-theme.sh" --boot
+    fi
+    exit 0 ;;
   --clock-sync)   # run by KoolDots' 12H/24H toggle (hooked in by the installer)
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
     CLOCK_TIME="$(clock_time)"
@@ -788,6 +815,7 @@ EOF
     exit 0 ;;
   "")        THEME="$(pick)"; [ -z "$THEME" ] && exit 0
              if [ "$THEME" = "__live" ]; then exec "$RETRO_DIR/live-wallpaper.sh" toggle; fi
+             if [ "$THEME" = "__design" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --design toggle; fi
              if [ "$THEME" = "__sounds" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --sounds toggle; fi
              if [ "$THEME" = "__layout" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --layout; fi
              if [ "$THEME" = "__widgets" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --widgets; fi

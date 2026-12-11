@@ -89,6 +89,13 @@ if [ -n "$BADGE" ] && [ "$BADGE" != "mk3" ] && [ -d "$HERE/variants/$BADGE" ]; t
   cp -r "$HERE/variants/$BADGE/." "$RETRO_DIR/"
   say "Mission badge: ${BADGE^^}"
 fi
+# Design: new age (the files above) or retro (btop / ASCII-art look); `retro-theme --design retro` picks it
+DESIGN="$(tr -cd 'a-z-' < "$RETRO_DIR/design" 2>/dev/null || true)"
+if [ "$DESIGN" = "retro" ] && [ -d "$HERE/variants/retro" ]; then
+  cp -r "$HERE/variants/retro/." "$RETRO_DIR/"
+  [ -n "$BADGE" ] && [ -d "$HERE/variants/retro-$BADGE" ] && cp -r "$HERE/variants/retro-$BADGE/." "$RETRO_DIR/"
+  say "Design: retro"
+fi
 chmod +x "$RETRO_DIR/retro-theme.sh"
 mkdir -p "$HOME/.local/bin"
 ln -sf "$RETRO_DIR/retro-theme.sh" "$HOME/.local/bin/retro-theme"
