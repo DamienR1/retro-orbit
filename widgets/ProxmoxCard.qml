@@ -23,9 +23,9 @@ Card {
         property real pct: 0
         property color fill: Theme.accent
         Layout.fillWidth: true
-        implicitHeight: 10; radius: 5
+        implicitHeight: 10; radius: Theme.retro ? 0 : 5
         color: Qt.alpha(Theme.ink, 0.15)
-        Rectangle { width: parent.width * Math.max(0, Math.min(100, parent.pct)) / 100; height: parent.height; radius: 5; color: parent.fill }
+        Rectangle { width: parent.width * Math.max(0, Math.min(100, parent.pct)) / 100; height: parent.height; radius: Theme.retro ? 0 : 5; color: parent.fill }
     }
 
     RowLayout {
@@ -57,9 +57,9 @@ Card {
             readonly property bool lit: index === 0
             Layout.fillWidth: true
             implicitHeight: rows.implicitHeight + 20
-            radius: 16
+            radius: Theme.retro ? 0 : 16
             color: lit ? Theme.accent2 : "transparent"
-            border.width: 3
+            border.width: Theme.retro ? 1 : 3
             border.color: Theme.outline
             ColumnLayout {
                 id: rows
@@ -68,7 +68,7 @@ Card {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    Rectangle { implicitWidth: 12; implicitHeight: 12; radius: 6; color: n.online ? "#3E8E5A" : Theme.warn; border.width: 2; border.color: Theme.outline }
+                    Rectangle { implicitWidth: 12; implicitHeight: 12; radius: Theme.retro ? 0 : 6; color: n.online ? "#3E8E5A" : Theme.warn; border.width: Theme.retro ? 1 : 2; border.color: Theme.outline }
                     Txt { text: n.name; font.pixelSize: 16; font.weight: Font.ExtraBold }
                     Txt { text: n.model; font.pixelSize: 12; color: lit ? Theme.ink : Theme.muted; Layout.fillWidth: true }
                     Txt { text: n.online ? "up " + root.uptime(n.uptime) : "OFFLINE"; font.pixelSize: 12; font.weight: Font.ExtraBold }

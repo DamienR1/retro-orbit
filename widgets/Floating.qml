@@ -36,13 +36,26 @@ PanelWindow {
     implicitWidth: Math.max(grid, Math.ceil(holder.childrenRect.width * cardScale / grid) * grid)
     implicitHeight: Math.max(grid, Math.ceil(holder.childrenRect.height * cardScale / grid) * grid)
 
-    // the sticker face: fills the grid-sized frame
+    // the sticker face: fills the grid-sized frame (retro: a square btop box, a little below the top
+    // so its title can sit on the top edge)
     Rectangle {
+        id: face
         anchors.fill: parent
-        radius: 26 * win.cardScale
+        anchors.topMargin: Theme.retro ? 8 : 0
+        radius: Theme.retro ? 0 : 26 * win.cardScale
         color: Theme.panel
-        border.width: 4
-        border.color: Theme.outline
+        border.width: Theme.retro ? 1 : 4
+        border.color: Theme.retro ? Theme.cream : Theme.outline
+    }
+    readonly property var titles: ({ orbit: "¹orbit tracker", proxmox: "²proxmox", clock: "³mission clock", calendar: "⁴calendar",
+                                     hermes: "⁵hermes", weather: "⁶weather", telemetry: "⁷telemetry" })
+    Rectangle {
+        visible: Theme.retro && !!win.titles[win.key]
+        x: 12; y: face.y - height / 2
+        width: title.implicitWidth + 8; height: title.implicitHeight
+        color: Theme.panel
+        Txt { id: title; x: 4; font.pixelSize: 13; color: Theme.cream; textFormat: Text.StyledText
+              text: { const t = win.titles[win.key] || ""; return "<font color='" + Theme.accent + "'>" + t[0] + "</font>" + t.slice(1); } }
     }
 
     Item {
@@ -56,7 +69,7 @@ PanelWindow {
     Rectangle {
         visible: win.editing
         anchors.fill: parent
-        radius: 26 * win.cardScale
+        radius: Theme.retro ? 0 : 26 * win.cardScale
         color: "transparent"
         border.width: 3
         border.color: Theme.accent

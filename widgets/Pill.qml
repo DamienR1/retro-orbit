@@ -5,7 +5,7 @@ Rectangle {
     property alias text: label.text
     implicitWidth: label.implicitWidth + 24
     implicitHeight: 26
-    radius: 13
-    color: Theme.deep
-    Label { id: label; anchors.centerIn: parent; color: Theme.accent2 }
+    radius: Theme.retro ? 0 : 13
+    color: Theme.retro ? Theme.accent : Theme.deep
+    Label { id: label; anchors.centerIn: parent; color: Theme.retro ? Theme.accentInk : Theme.accent2 }
 }

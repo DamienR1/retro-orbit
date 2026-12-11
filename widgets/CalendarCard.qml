@@ -23,9 +23,9 @@ Card {
         Repeater {
             model: [{ glyph: "\u{f0141}", step: -1 }, { glyph: "\u{f0142}", step: 1 }]
             Rectangle {
-                implicitWidth: 34; implicitHeight: 34; radius: 17
+                implicitWidth: 34; implicitHeight: 34; radius: Theme.retro ? 0 : 17
                 color: nav.containsMouse ? Theme.accent2 : "transparent"
-                border.width: 3; border.color: Theme.outline
+                border.width: Theme.retro ? 1 : 3; border.color: Theme.outline
                 Txt { anchors.centerIn: parent; text: modelData.glyph; font.pixelSize: 18; elide: Text.ElideNone }
                 MouseArea {
                     id: nav
@@ -56,10 +56,10 @@ Card {
                 readonly property bool today: real && dayIso === root.todayIso
                 Layout.fillWidth: true
                 implicitHeight: 36
-                radius: 11
+                radius: Theme.retro ? 0 : 11
                 opacity: real ? 1 : 0
                 color: today ? Theme.accent : "transparent"
-                border.width: today ? 3 : 2
+                border.width: Theme.retro ? 1 : (today ? 3 : 2)
                 border.color: today ? Theme.outline : Qt.alpha(Theme.ink, 0.18)
                 Txt {
                     anchors.centerIn: parent
@@ -70,7 +70,7 @@ Card {
                 }
                 Rectangle {
                     visible: parent.real && root.cal.days.indexOf(parent.dayIso) !== -1
-                    width: 5; height: 5; radius: 3
+                    width: 5; height: 5; radius: Theme.retro ? 0 : 3
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom; anchors.bottomMargin: 5
                     color: parent.today ? Theme.accentInk : Theme.cool
@@ -97,9 +97,9 @@ Card {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 38
-            radius: 13
+            radius: Theme.retro ? 0 : 13
             color: index === 0 ? Theme.accent : "transparent"
-            border.width: 3
+            border.width: Theme.retro ? 1 : 3
             border.color: Theme.outline
             RowLayout {
                 anchors.fill: parent

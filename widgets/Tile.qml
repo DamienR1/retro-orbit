@@ -8,9 +8,9 @@ Rectangle {
     property bool lit: false
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 16
-    radius: 14
+    radius: Theme.retro ? 0 : 14
     color: lit ? Theme.accent2 : "transparent"
-    border.width: 3
+    border.width: Theme.retro ? 1 : 3
     border.color: Theme.outline
     ColumnLayout {
         id: col

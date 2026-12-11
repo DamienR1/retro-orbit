@@ -198,6 +198,15 @@ def templates():
         s = re.sub(r"^RoundCorners=\d+", "RoundCorners=0", s, flags=re.M)
         s = s.replace('text = "Select launch vehicle"', 'text = ""')  # the logo is drawn into background.png
         open(os.path.join(dst, f), "w").write(s)
+    # desktop widgets: btop boxes on the theme background, light text, cool labels (widgets/*.qml check Theme.retro)
+    s = open(os.path.join(src, "widgets-theme.qml")).read()
+    for a, b in (('panel:    "{{LAUNCHER_BG}}"', 'panel:    "{{BG}}"'), ('ink:      "{{LAUNCHER_FG}}"', 'ink:      "{{FG}}"'),
+                 ('outline:  "{{BAR_OUTLINE}}"', 'outline:  "{{MUTED}}"'), ('deep:     "{{INPUT_BG}}"', 'deep:     "{{BG2}}"'),
+                 ('accentInk: "{{ON_ACCENT}}"', 'accentInk: "{{BG}}"'), ('muted:    "{{MUTED}}"', 'muted:    "{{COOL}}"'),
+                 ('property bool retro: false', 'property bool retro: true')):
+        assert a in s, a
+        s = s.replace(a, b)
+    open(os.path.join(dst, "widgets-theme.qml"), "w").write(s)
 
 
 if __name__ == "__main__":

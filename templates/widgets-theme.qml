@@ -19,4 +19,5 @@ Singleton {
     readonly property var stripe: ["{{STRIPE1}}", "{{STRIPE2}}", "{{STRIPE3}}", "{{STRIPE4}}"]
     readonly property string name: "{{LABEL}}"
     readonly property string font: "JetBrainsMono Nerd Font"
+    readonly property bool retro: false   // retro design: square btop boxes, titles in the top border, no stripes
 }

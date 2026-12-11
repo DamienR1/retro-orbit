@@ -24,7 +24,7 @@ Card {
         property string detail
         Layout.fillWidth: true
         spacing: 8
-        Rectangle { implicitWidth: 12; implicitHeight: 12; radius: 6; color: parent.on ? "#3E8E5A" : Theme.warn; border.width: 2; border.color: Theme.outline }
+        Rectangle { implicitWidth: 12; implicitHeight: 12; radius: Theme.retro ? 0 : 6; color: parent.on ? "#3E8E5A" : Theme.warn; border.width: Theme.retro ? 1 : 2; border.color: Theme.outline }
         Txt { text: parent.name; font.pixelSize: 13; font.weight: Font.ExtraBold }
         Txt { text: parent.detail; font.pixelSize: 12; color: Theme.muted; Layout.fillWidth: true; horizontalAlignment: Text.AlignRight }
     }
@@ -52,9 +52,9 @@ Card {
         visible: !!root.h.last
         Layout.fillWidth: true
         implicitHeight: last.implicitHeight + 20
-        radius: 16
+        radius: Theme.retro ? 0 : 16
         color: Theme.accent2
-        border.width: 3
+        border.width: Theme.retro ? 1 : 3
         border.color: Theme.outline
         ColumnLayout {
             id: last
