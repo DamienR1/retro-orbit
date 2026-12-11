@@ -94,12 +94,12 @@ Card {
             Mono {
                 visible: !root.ready
                 text: A.c(root.tc.m, root.w.error || "scanning the skies…")
-                wrapMode: Text.Wrap; Layout.fillWidth: true
+                wrapMode: Text.Wrap; Layout.fillWidth: true; Layout.maximumWidth: 336
             }
             RowLayout {
                 visible: root.ready
                 spacing: 18
-                Mono { readonly property string k: root.sky(root.w.label); text: A.lines(root.art[k].map(s => A.c(root.skyColor(k), s))) }
+                Mono { art: true; readonly property string k: root.sky(root.w.label); text: A.lines(root.art[k].map(s => A.c(root.skyColor(k), s))) }
                 ColumnLayout {
                     spacing: 0
                     Text {

@@ -20,7 +20,22 @@ Item {
                                  m: "" + Theme.outline, f: "" + Theme.ink, bg: "" + Theme.panel })
     // retro faces keep the new-age card's size, so both designs share the same default grid spots
     implicitWidth: cardWidth
-    implicitHeight: Math.max(inner.implicitHeight + pad * 2, useRetro && face.item ? face.item.implicitHeight + 22 + 12 : 0)
+    implicitHeight: Math.max(inner.implicitHeight + pad * 2, useRetro && face.item ? face.item.implicitHeight * faceScale + 22 + 12 : 0)
+    // the retro face is scaled up to fill the new-age card's box (as wide as fits, never below 13 px),
+    // then its lines are spread out (lineK, up to 1.8×) to use the height
+    readonly property real faceRoom: inner.implicitHeight + pad * 2 - 34
+    property real lineK: 1
+    readonly property real faceScale: !face.item ? 1 : Math.max(1, Math.min((cardWidth - 28) / Math.max(1, face.item.implicitWidth),
+                                                                            faceRoom / Math.max(1, face.item.implicitHeight / lineK)))
+    function stretchLines() {
+        if (!face.item) return;
+        // text grows with lineK but gaps don't, so this only ever undershoots and settles in a few passes
+        const k = Math.max(1, Math.min(1.8, lineK * faceRoom / Math.max(1, face.item.implicitHeight * faceScale)));
+        if (Math.abs(k - lineK) > 0.02) lineK = k;
+        const walk = it => { if (it.stretch !== undefined && !it.art) it.stretch = lineK; for (const ch of it.children) walk(ch); };
+        walk(face.item);
+    }
+    onFaceRoomChanged: Qt.callLater(stretchLines)
     ColumnLayout {
         id: inner
         opacity: card.useRetro ? 0 : 1   // still laid out (it sets the size), just not shown or clickable
@@ -33,7 +48,11 @@ Item {
         id: face
         active: card.useRetro
         sourceComponent: card.retro
-        x: 14; y: 22
-        width: card.cardWidth - 28   // at least 43 columns of 13 px JetBrains Mono
+        x: 14 + Math.max(0, (card.cardWidth - 28 - (item ? item.implicitWidth * card.faceScale : 0)) / 2)
+        y: 22 + Math.max(0, (card.faceRoom - (item ? item.implicitHeight * card.faceScale : 0)) / 2)
+        onImplicitHeightChanged: Qt.callLater(card.stretchLines)
+        onLoaded: Qt.callLater(card.stretchLines)
+        scale: card.faceScale
+        transformOrigin: Item.TopLeft
     }
 }

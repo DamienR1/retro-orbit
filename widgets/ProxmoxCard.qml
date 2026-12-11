@@ -113,7 +113,7 @@ Card {
             spacing: 8
             Mono {
                 visible: !root.ready
-                Layout.fillWidth: true; wrapMode: Text.Wrap
+                Layout.fillWidth: true; Layout.maximumWidth: 336; wrapMode: Text.Wrap
                 text: A.c(root.tc.m, root.p.error ? root.p.error
                     : root.p.configured === false ? "link a node: put user@host of a Proxmox node in ~/.config/retro-orbit/proxmox.host (ssh key login)"
                     : "contacting cluster…")

@@ -65,6 +65,7 @@ Card {
             }
             Mono { text: A.c(root.tc.y, Qt.formatDateTime(root.now, "dddd · dd MMMM yyyy").toUpperCase(), true); font.letterSpacing: 1 }
             Mono {
+                art: true
                 Layout.topMargin: 8
                 text: {
                     const t = root.tc, bar = A.c(t.m, "│"), cell = s => A.fit(" " + s, 10);

@@ -125,7 +125,10 @@ Card {
     badgeFg: Theme.panel
     badgeBg: Theme.accent2
     retro: Component {
+        ColumnLayout {
+        spacing: 4
         Mono {
+            art: true
             text: {
                 const t = root.tc, nowS = Date.now() / 1000, path = [], marks = [], tr = root.track;
                 // future track, 12 steps between the 10-min points so it reads as a line
@@ -137,16 +140,21 @@ Card {
                 }
                 if (root.ready && root.iss.home) marks.push({ lat: root.iss.home.lat, lon: root.iss.home.lon, color: t.y, ch: "●" });
                 if (root.ready) marks.push({ lat: root.iss.latitude, lon: root.iss.longitude, color: t.o, ch: "●" });
-                const map = A.worldMap(World.rows, t, marks, path, t.o);
-                const bar = " " + A.c(t.m, "│") + " ";
+                return A.lines(A.worldMap(World.rows, t, marks, path, t.o));
+            }
+        }
+        Mono {
+            text: {
+                const t = root.tc, bar = " " + A.c(t.m, "│") + " ";
                 const speed = root.ready ? Math.round(root.imperial ? root.iss.velocity * 0.621371 : root.iss.velocity).toLocaleString(Qt.locale("en_US"), "f", 0) + (root.imperial ? " mph" : " km/h") : "—";
-                return A.lines(map.concat([
+                return A.lines(([
                     A.c(t.o, "●") + " iss  " + A.c(t.y, "●") + " " + A.esc(A.fit(root.ready && root.iss.home ? root.iss.home.name.toLowerCase() : "home", 10))
                         + A.c(t.k, root.ready ? root.latlon(root.iss.latitude, root.iss.longitude) : (root.iss.error || "acquiring signal…")),
                     A.c(t.m, "╌".repeat(42)),
                     A.c(t.k, "alt") + " " + (root.ready ? A.esc(root.dist(root.iss.altitude)) : "—") + bar + A.c(t.k, "vel") + " " + A.esc(speed) + bar
                         + (root.inRange ? A.c(t.o, "overhead") : A.esc(root.ready && root.iss.home ? root.dist(root.iss.home.km) : "—"))]));
             }
+        }
         }
     }
 }
