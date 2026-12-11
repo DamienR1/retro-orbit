@@ -187,6 +187,23 @@ def pick(n):
     return None
 
 
+def rofi_retro(s):
+    """Rofi as in the canvas mockup: dark panel with a thin cream frame, outlined search line,
+    borderless items, the selection filled with the accent, cool key hints under a dashed rule."""
+    for a, b in (("panel:    {{LAUNCHER_BG}}", "panel:    {{BG}}"), ("ink:      {{LAUNCHER_FG}}", "ink:      {{FG}}"),
+                 ("input:    {{INPUT_BG}}", "input:    {{BG}}"), ("outline:  {{BAR_OUTLINE}}", "outline:  {{MUTED}}"),
+                 ("outline:  {{BAR_BORDER}}", "outline:  {{MUTED}}"), ("sel:      {{MENU_SEL}}", "sel:      {{ACCENT}}"),
+                 ("onsel:    {{MENU_SEL_FG}}", "onsel:    {{BG}}"), ("onorange: {{ON_ACCENT}}", "onorange: {{BG}}"),
+                 ("muted:    {{MUTED}}", "muted:    {{COOL}}"), ('font: "JetBrainsMono Nerd Font Bold 11"', 'font: "JetBrainsMono Nerd Font 11"')):
+        s = s.replace(a, b)
+    s = re.sub(r"(window \{[^}]*?)border: \d+px;(\s*)border-color: @outline;", r"\1border: 1px;\2border-color: @cream;", s)
+    s = re.sub(r"(inputbar \{[^}]*?background-color: @input;)", r"\1\n    border: 1px;\n    border-color: @outline;", s)
+    s = re.sub(r"(\nelement \{[^}]*?)border-color: @outline;", r"\1border-color: transparent;", s)
+    s = re.sub(r"border: 3px 0px 0px 0px;", "border: 1px 0px 0px 0px dash;", s)
+    s = re.sub(r"border: [34]px;", "border: 1px;", s)
+    return s
+
+
 def templates():
     """Square corners and no mission stripe: derived from the new age templates so they stay in step."""
     src, dst = os.path.join(ROOT, "templates"), os.path.join(OUT, "templates")
@@ -197,6 +214,8 @@ def templates():
         s = s.replace("children: [ top, message, listview, footer, stripe ];", "children: [ top, message, listview, footer ];")
         s = re.sub(r"^RoundCorners=\d+", "RoundCorners=0", s, flags=re.M)
         s = s.replace('text = "Select launch vehicle"', 'text = ""')  # the logo is drawn into background.png
+        if f.startswith("rofi"):
+            s = rofi_retro(s)
         open(os.path.join(dst, f), "w").write(s)
     # desktop widgets: btop boxes on the theme background, light text, cool labels (widgets/*.qml check Theme.retro)
     s = open(os.path.join(src, "widgets-theme.qml")).read()

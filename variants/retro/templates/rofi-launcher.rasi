@@ -17,25 +17,25 @@ configuration {
     deep:     {{BG}};
     cream:    {{FG}};
     orange:   {{ACCENT}};
-    onorange: {{ON_ACCENT}};
+    onorange: {{BG}};
     mustard:  {{ACCENT2}};
-    muted:    {{MUTED}};
-    panel:    {{LAUNCHER_BG}};
-    ink:      {{LAUNCHER_FG}};
-    input:    {{INPUT_BG}};
-    outline:  {{BAR_OUTLINE}};
-    sel:      {{MENU_SEL}};
-    onsel:    {{MENU_SEL_FG}};
+    muted:    {{COOL}};
+    panel:    {{BG}};
+    ink:      {{FG}};
+    input:    {{BG}};
+    outline:  {{MUTED}};
+    sel:      {{ACCENT}};
+    onsel:    {{BG}};
 
-    font: "JetBrainsMono Nerd Font Bold 11";
+    font: "JetBrainsMono Nerd Font 11";
     background-color: transparent;
     text-color: @ink;
 }
 
 window {
     width: 820px;
-    border: 4px;
-    border-color: @outline;
+    border: 1px;
+    border-color: @cream;
     border-radius: 0px;
     background-color: @panel;
     padding: 22px;
@@ -57,6 +57,8 @@ top {
 inputbar {
     expand: true;
     background-color: @input;
+    border: 1px;
+    border-color: @outline;
     border-radius: 0px;
     padding: 12px 20px;
     spacing: 12px;
@@ -86,7 +88,7 @@ button {
     width: 100px;
     horizontal-align: 0.5;
     padding: 10px 12px;
-    border: 3px;
+    border: 1px;
     border-color: @outline;
     border-radius: 0px;
     text-color: @ink;
@@ -113,8 +115,8 @@ element {
     orientation: vertical;
     padding: 16px 8px 12px;
     spacing: 10px;
-    border: 3px;
-    border-color: @outline;
+    border: 1px;
+    border-color: transparent;
     border-radius: 0px;
     cursor: pointer;
 }
@@ -129,7 +131,7 @@ element selected.normal,
 element selected.active {
     background-color: @sel;
     text-color: @onsel;
-    border: 4px;
+    border: 1px;
 }
 
 element normal.active,
@@ -163,7 +165,7 @@ textbox {
 footer {
     orientation: horizontal;
     expand: false;
-    border: 3px 0px 0px 0px;
+    border: 1px 0px 0px 0px dash;
     border-color: @outline;
     padding: 12px 0px 0px;
     children: [ textbox-hint ];

@@ -13,15 +13,15 @@ configuration {
     deep:     {{BG}};
     cream:    {{FG}};
     orange:   {{ACCENT}};
-    onorange: {{ON_ACCENT}};
+    onorange: {{BG}};
     red:      {{WARN}};
     mustard:  {{ACCENT2}};
-    panel:    {{LAUNCHER_BG}};
-    ink:      {{LAUNCHER_FG}};
-    input:    {{INPUT_BG}};
-    outline:  {{BAR_BORDER}};
-    sel:      {{MENU_SEL}};
-    onsel:    {{MENU_SEL_FG}};
+    panel:    {{BG}};
+    ink:      {{FG}};
+    input:    {{BG}};
+    outline:  {{MUTED}};
+    sel:      {{ACCENT}};
+    onsel:    {{BG}};
 
     font: "JetBrainsMono Nerd Font 12";
     background-color: transparent;
@@ -30,8 +30,8 @@ configuration {
 
 window {
     width: 520px;
-    border: 3px;
-    border-color: @outline;
+    border: 1px;
+    border-color: @cream;
     border-radius: 0px;
     background-color: @panel;
     padding: 18px;
@@ -44,6 +44,8 @@ mainbox {
 
 inputbar {
     background-color: @input;
+    border: 1px;
+    border-color: @outline;
     border-radius: 0px;
     padding: 10px 16px;
     spacing: 10px;
@@ -71,7 +73,7 @@ listview {
 
 element {
     padding: 8px 14px;
-    border: 3px;
+    border: 1px;
     border-color: transparent;
     border-radius: 0px;
     spacing: 10px;
@@ -92,7 +94,7 @@ element selected.active {
 /* Outline + label highlight, so the selection still shows in pickers that
    clear the row background (e.g. the KoolDots wallpaper picker, SUPER+W). */
 element selected {
-    border: 3px;
+    border: 1px;
     border-color: @sel;
 }
 
