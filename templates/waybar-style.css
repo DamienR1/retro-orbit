@@ -467,7 +467,29 @@ window#waybar.retro-btop > box {
 }
 window#waybar.retro-btop *,
 window#waybar.retro-panels * { font-weight: normal; }
-window#waybar.retro-btop #custom-btop_title { color: @text; font-weight: bold; padding: 0px 10px 0px 0px; }
+/* the sticker bar's text colour is dark (it sits on a light pill), so the dark btop frame uses the theme's light FG */
+window#waybar.retro-btop,
+window#waybar.retro-panels,
+window#waybar.retro-btop label,
+window#waybar.retro-panels label,
+window#waybar.retro-btop #tray,
+window#waybar.retro-panels #tray { color: @text; }
+window#waybar.retro-btop #custom-arch,
+window#waybar.retro-panels #custom-arch { color: @active; }
+window#waybar.retro-btop #workspaces button,
+window#waybar.retro-panels #workspaces button { background-color: transparent; color: @text; box-shadow: none; }
+window#waybar.retro-btop #workspaces button.empty,
+window#waybar.retro-panels #workspaces button.empty { color: alpha(@text, 0.5); }
+window#waybar.retro-btop #workspaces button.active,
+window#waybar.retro-panels #workspaces button.active { background-color: @active; color: @activefg; }
+window#waybar.retro-btop #workspaces button.active label,
+window#waybar.retro-panels #workspaces button.active label,
+window#waybar.retro-btop #custom-retro_theme label,
+window#waybar.retro-panels #custom-retro_theme label { color: @activefg; }
+window#waybar.retro-btop #workspaces button:hover,
+window#waybar.retro-panels #workspaces button:hover { background-color: @muted; color: @text; }
+window#waybar.retro-btop #workspaces button.urgent,
+window#waybar.retro-panels #workspaces button.urgent { background-color: @warn; color: @text; }
 window#waybar.retro-btop #custom-btop_sep { padding: 0px 6px; }
 window#waybar.retro-btop #clock,
 window#waybar.retro-panels #clock { font-weight: bold; letter-spacing: 1px; color: @text; }

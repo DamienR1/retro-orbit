@@ -136,10 +136,6 @@
 },
 
 // ---- retro design bars (TOP-Retro-Btop, TOP-Retro-Panels): btop-style labels and ■ meters ----
-"custom/btop_title": {
-	"format": "¹waybar",
-	"tooltip": false
-},
 "custom/btop_sep": {
 	"format": "<span color='{{MUTED}}'>│</span>",
 	"tooltip": false

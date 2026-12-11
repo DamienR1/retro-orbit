@@ -22,7 +22,6 @@
 "margin-right": 12,
 
 "modules-left": [
-	"custom/btop_title",
 	"custom/arch",
 	"custom/btop_sep",
 	"hyprland/workspaces#rw",
