@@ -7,19 +7,15 @@ install.sh copies variants/retro/ over the installed files when the design is "r
 (retro-theme --design retro), then variants/retro-<badge>/ when that exists.
 Needs rsvg-convert and ImageMagick (magick). Output is committed, so installs need neither.
 """
-import math, os, random, re, shutil, subprocess, sys
+import os, re, shutil, subprocess, sys
 from xml.sax.saxutils import escape
 
 BADGE = (sys.argv[1] if len(sys.argv) > 1 else "MK3").upper()
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "retro" if BADGE == "MK3" else "retro-" + BADGE.lower())
-FONT = "JetBrains Mono"
-CW = 0.6  # JetBrains Mono advance width, in em
-
-# planet ocean / continents per theme, as palette keys (so the red planet stays red)
-PLANET = {"orbit": ("COOL", "ACCENT2"), "expedition": ("COOL", "ACCENT"), "red-planet": ("STRIPE4", "ACCENT2"),
-          "nebula": ("ACCENT", "WARN"), "aurora": ("COOL", "ACCENT"), "earthrise": ("ACCENT", "ACCENT2"),
-          "solar": ("ACCENT2", "ACCENT"), "stardust": ("STRIPE2", "STRIPE4"), "eclipse": ("STRIPE3", "ACCENT")}
+sys.path.insert(0, os.path.join(ROOT, "lib"))
+import ascii_planet as ap  # noqa: E402
+from ascii_planet import FONT, CW, deep, text_rows, planet_svg  # noqa: E402
 
 LOGO = r""" ___ ___ _____ ___  ___     ___  ___ ___ ___ _____
 | _ \ __|_   _| _ \/ _ \   / _ \| _ \ _ )_ _|_   _|
@@ -60,15 +56,7 @@ KEYS = {"lock": "L", "logout": "E", "suspend": "U", "hibernate": "H", "reboot": 
 
 
 def palette(key):
-    p = {}
-    for line in open(os.path.join(ROOT, "themes", key + ".palette")):
-        m = re.match(r'^([A-Z0-9_]+)="?([^"]*)"?', line.strip())
-        if m: p[m[1]] = m[2]
-    return p
-
-
-def deep(hexc):  # the theme's darkest shade: background colour at 45 %
-    return "#" + "".join(f"{round(int(hexc[i:i + 2], 16) * 0.45):02X}" for i in (1, 3, 5))
+    return ap.palette(os.path.join(ROOT, "themes", key + ".palette"))
 
 
 def run(args, data=None):
@@ -83,57 +71,6 @@ def png(svg, path, w, h):
 def svg(w, h, body, bg=None):
     rect = f'<rect width="{w}" height="{h}" fill="{bg}"/>' if bg else ""
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">{rect}{body}</svg>'
-
-
-def text_rows(rows, x, y, size, line, color, weight=400, spacing=0):
-    """ASCII art as SVG text: one <text> per row, spaces kept."""
-    out = []
-    for i, r in enumerate(rows):
-        if r.strip():
-            out.append(f'<text x="{x}" y="{y + size + i * line:.1f}" font-family="{FONT}" font-size="{size}" font-weight="{weight}" '
-                       f'letter-spacing="{spacing}" fill="{color}" xml:space="preserve">{escape(r)}</text>')
-    return "".join(out)
-
-
-def planet(phase, r):
-    """Ringed planet as three ASCII layers (ocean, continents, ring). Same drawing as the canvas mockups."""
-    C, R = math.ceil(r * 4.4), math.ceil(r * 2.06)
-    cx, cy, asp, t, ramp = C / 2, R / 2, 0.55, -0.32, " .:-=+*#%@"
-    L = (-0.55, -0.5, 0.67)
-    sea, land, ring = [], [], []
-    for y in range(R):
-        a1 = a2 = a3 = ""
-        for x in range(C):
-            u, v = (x - cx) / r, (y - cy) / (r * asp)
-            ru, rv = u * math.cos(t) + v * math.sin(t), -u * math.sin(t) + v * math.cos(t)
-            rr = math.hypot(ru, rv / 0.26)
-            in_ring = 1.3 < rr < 1.95 and not (1.6 < rr < 1.67)
-            d = u * u + v * v
-            c1 = c2 = c3 = " "
-            if in_ring and (rv > 0 or d >= 1):  # front half of the ring crosses the planet
-                a = math.atan2(rv / 0.26, ru) - phase * 2.6 / rr
-                g = math.sin(a * 14 + rr * 9) + 0.6 * math.sin(a * 5 - rr * 4)
-                c3 = "%" if g > 0.9 else ("=" if rr < 1.6 else "-") if g > -0.1 else ("-" if rr < 1.6 else ".")
-            elif d < 1:
-                z = math.sqrt(1 - d)
-                sh = max(0.0, u * L[0] + v * L[1] + z * L[2])
-                lon, lat = math.atan2(u, z) + phase, math.asin(max(-1.0, min(1.0, v)))
-                f = (math.sin(3 * lon + 1.5 * math.sin(2 * lat)) * math.cos(1.5 * lat)
-                     + 0.5 * math.sin(7 * lon + 3 * lat + 1.3) + 0.25 * math.sin(13 * lon - 5 * lat + 0.7))
-                lvl = 1 + math.floor(sh * 9)
-                if f > 0.45: c2 = ramp[max(2, min(9, lvl + 1))]   # continents
-                else: c1 = ramp[max(1, min(6, lvl - 1))]          # ocean, lighter so land stands out
-            a1 += c1; a2 += c2; a3 += c3
-        sea.append(a1.rstrip()); land.append(a2.rstrip()); ring.append(a3.rstrip())
-    return sea, land, ring, C, R
-
-
-def planet_svg(p, key, x, y, size, line, r, layers=("sea", "land", "ring"), phase=0.4):
-    sea, land, ring, C, R = planet(phase, r)
-    sc, lc = (p[k] for k in PLANET.get(key, PLANET["orbit"]))
-    parts = {"sea": text_rows(sea, x, y, size, line, sc), "land": text_rows(land, x, y, size, line, lc),
-             "ring": text_rows(ring, x, y, size, line, p["FG"])}
-    return "".join(parts[k] for k in layers), C * size * CW, R * line
 
 
 def star(cx, cy, size, color):
@@ -166,28 +103,14 @@ def frame(x, y, w, h, color, title="", tcolor=None, size=16, fill="none"):
 
 
 # ---------------------------------------------------------------- per-theme assets
-def wallpaper_body(p, key):
-    body, w, h = planet_svg(p, key, 0, 0, 11, 12, 34)
-    return f'<g transform="translate({(1920 - w) / 2:.0f} {(1080 - h) / 2:.0f})">{body}</g>'
-
-
 def build(key):
     p = palette(key); F = p["FILE"]; D = deep(p["BG"])
     pr = lambda *a: os.path.join(OUT, *a)
     badge_only = BADGE != "MK3"
     if not badge_only:
         # wallpaper: ringed planet on the darkest shade
-        png(svg(1920, 1080, wallpaper_body(p, key), D), pr("wallpapers", key + ".png"), 1920, 1080)
-        # drifting stars: flat bg, two scrolling ASCII star layers, planet on top
-        rnd = random.Random(key)
-        lay = lambda n, chars, color, size: "".join(
-            f'<text x="{rnd.uniform(0, 3840):.0f}" y="{rnd.uniform(20, 1070):.0f}" font-family="{FONT}" font-size="{size}" fill="{color}">{rnd.choice(chars)}</text>'
-            for _ in range(n))
-        lv = pr("wallpapers", "live", key)
-        png(svg(1920, 1080, "", D), os.path.join(lv, "bg.png"), 1920, 1080)
-        png(svg(3840, 1080, lay(160, ".·", p["MUTED"], 14)), os.path.join(lv, "far.png"), 3840, 1080)
-        png(svg(3840, 1080, lay(70, "+*.", p["FG"], 14)), os.path.join(lv, "near.png"), 3840, 1080)
-        png(svg(1920, 1080, wallpaper_body(p, key)), os.path.join(lv, "fg.png"), 1920, 1080)
+        png(ap.wallpaper_svg(p, key), pr("wallpapers", key + ".png"), 1920, 1080)
+        # the animated wallpaper is built on the computer from lib/ascii_planet.py (live-wallpaper.sh)
         # logout: flat darkest shade + btop-box buttons with pixel icons
         wl = pr("wlogout", F)
         png(svg(1920, 1080, "", D), os.path.join(wl, "bg.png"), 1920, 1080)

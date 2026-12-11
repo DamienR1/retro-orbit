@@ -67,7 +67,7 @@ It runs in three steps and asks before anything optional:
 | Apps | Thunar, settings and other GTK/Qt apps use the theme colors | your password |
 | Boot screens | Pick any of: themed GRUB menu, animated Plymouth boot splash, badge boot logo; they follow theme switches | GRUB, your password |
 | System snapshots | Saves the system before and after every pacman update (keeps 10); boot an older one from the GRUB menu if an update breaks something. Your `/home` is never touched. See [System snapshots](#system-snapshots) | btrfs root, GRUB, your password |
-| Drifting stars | Slowly moving stars behind the stripes, only while charging | installs `mpvpaper` (AUR) |
+| Animate | Drifting stars behind the stripes (new age) or the turning ASCII planet (retro), only while charging | installs `mpvpaper` (AUR) |
 | Spotify | Installs Spotify + Spicetify with the Retro Orbit look | open Spotify once, then `retro-theme --spotify` |
 | Starship prompt | The shell prompt in the theme's colors (open a new terminal afterwards) | installs `starship`, your password |
 | Desktop widgets | Clock, weather, calendar, telemetry, Proxmox, ISS and Hermes cards on empty workspaces; see [Desktop widgets](#desktop-widgets) | installs `quickshell`, your password |
@@ -99,7 +99,7 @@ curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh 
 | `retro-theme` / the ◐ button | Pick a theme from a menu |
 | `retro-theme aurora` | Switch straight to a theme |
 | `retro-theme --list` | List themes |
-| `retro-theme --live on` / `off` | Drifting stars on/off (only plays on the charger) |
+| `retro-theme --live on` / `off` | Animated wallpaper on/off: stars (new age) or planet (retro); only plays on the charger |
 | `retro-theme --fuel test` | Hear the low-battery and docking alerts |
 | `retro-theme --discord` | (Re)apply the Discord theme (Vencord / Vesktop) |
 | `retro-theme --spotify` | Theme Spotify (after installing Spicetify) |
@@ -116,6 +116,8 @@ Two looks share the same nine themes. **New age** is the original: wallpaper str
 **Retro** is a btop / ASCII-art look: an ASCII ringed planet on the theme's darkest shade, square corners, no stripes,
 pixel-art folder and logout icons, an ASCII boot menu, and a badge that is only the 4-point star, MK3 / MK2 and five dots.
 Switch with the top item of the ◐ menu, or `retro-theme --design retro` (back with `--design new-age`).
+Each design has its own bar layouts (SUPER+ALT+B shows only the current design's): new age has Classic, Islands,
+Patches and Split; retro has **btop** (one framed bar with ■ meters) and **Panels** (three square boxes).
 Cursors and sound effects are shared. If the boot screens are themed, `retro-theme --design` re-applies them for you.
 The retro files live in `variants/retro/` (and `variants/retro-mk2/`); rebuild them with
 `python3 variants/make_retro.py` and `python3 variants/make_retro.py MK2` (needs rsvg-convert and ImageMagick).
@@ -129,7 +131,7 @@ once afterwards. To make another set, run `python3 variants/make.py MK4` in the 
 
 ### Bar layouts
 
-Pick one with **SUPER + ALT + B** or ◐ → **Bar layout…** (it stays put when you switch themes), or run `retro-theme --layout islands` (`classic`, `islands`, `patches`, `split`). Every layout works with all nine themes.
+Pick one with **SUPER + ALT + B** or ◐ → **Bar layout…** (it stays put when you switch themes), or run `retro-theme --layout islands` (`classic`, `islands`, `patches`, `split` on new age; `btop`, `panels` on retro). Every layout works with all nine themes.
 
 | Layout | Look |
 |---|---|
@@ -294,7 +296,8 @@ When you switch everything at once, the palette also goes to wallust as a color 
 ### Drifting stars and docking animations
 
 - **Drifting stars** (optional, off by default): the stars slowly drift behind the stripes.
-  Turn it on from the ◐ menu (*Drifting stars*) or with `retro-theme --live on`.
+  Turn it on from the ◐ menu (*Animate*) or with `retro-theme --live on`. On the retro design the same setting
+  turns the ASCII planet instead (one full turn, built once per theme with python3, rsvg-convert and ffmpeg).
   It only plays while the charger is plugged in and stops by itself on battery.
   Each theme's loop is built once on your computer (a minute or two) and needs `mpvpaper`
   (from the AUR: `yay -S mpvpaper`). Turn it off with `retro-theme --live off`.

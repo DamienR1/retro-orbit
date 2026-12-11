@@ -135,4 +135,67 @@
 	"format": "{name}"
 },
 
+// ---- retro design bars (TOP-Retro-Btop, TOP-Retro-Panels): btop-style labels and ■ meters ----
+"custom/btop_title": {
+	"format": "¹waybar",
+	"tooltip": false
+},
+"custom/btop_sep": {
+	"format": "<span color='{{MUTED}}'>│</span>",
+	"tooltip": false
+},
+"clock#btop": {
+	"format": "<span color='{{MUTED}}'>─┤ </span>{:L%a %d %b · {{CLOCK_TIME}}}<span color='{{MUTED}}'> ├─</span>",
+	"tooltip-format": "<span size='larger'>{:%Y %B}</span>\n<tt>{calendar}</tt>",
+	"calendar-weeks-pos": "right",
+	"today-format": "<span color='{{ACCENT}}' weight='ultrabold'>{}</span>",
+	"format-calendar": "<span weight='normal'>{}</span>",
+	"on-scroll": { "calendar": 1 }
+},
+"network#btop": {
+	"interval": 2,
+	"format": "<span color='{{COOL}}'>net</span> offline",
+	"format-wifi": "<span color='{{COOL}}'>net</span> ↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
+	"format-ethernet": "<span color='{{COOL}}'>net</span> ↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
+	"tooltip-format-wifi": "{essid} {signalStrength}%\n{ipaddr}",
+	"tooltip-format-ethernet": "{ifname} {ipaddr}"
+},
+"cpu#btop": {
+	"interval": 2,
+	"format": "<span color='{{COOL}}'>cpu</span> {icon} {usage:>2}%",
+	"format-icons": ["<span color='{{MUTED}}'>■■■■■</span>", "<span color='{{ACCENT}}'>■</span><span color='{{MUTED}}'>■■■■</span>", "<span color='{{ACCENT}}'>■■</span><span color='{{MUTED}}'>■■■</span>", "<span color='{{ACCENT}}'>■■■</span><span color='{{MUTED}}'>■■</span>", "<span color='{{ACCENT}}'>■■■■</span><span color='{{MUTED}}'>■</span>", "<span color='{{ACCENT}}'>■■■■■</span>"],
+	"on-click-right": "kitty --title btop sh -c 'btop'"
+},
+"memory#btop": {
+	"interval": 5,
+	"format": "<span color='{{COOL}}'>mem</span> {icon} {percentage:>2}%",
+	"format-icons": ["<span color='{{MUTED}}'>■■■■■</span>", "<span color='{{ACCENT}}'>■</span><span color='{{MUTED}}'>■■■■</span>", "<span color='{{ACCENT}}'>■■</span><span color='{{MUTED}}'>■■■</span>", "<span color='{{ACCENT}}'>■■■</span><span color='{{MUTED}}'>■■</span>", "<span color='{{ACCENT}}'>■■■■</span><span color='{{MUTED}}'>■</span>", "<span color='{{ACCENT}}'>■■■■■</span>"],
+	"tooltip-format": "{used:0.1f}G of {total:0.1f}G"
+},
+"temperature#btop": {
+	"interval": 10,
+	"hwmon-path": ["/sys/class/hwmon/hwmon1/temp1_input", "/sys/class/thermal/thermal_zone0/temp"],
+	"critical-threshold": 82,
+	"format": "<span color='{{COOL}}'>tmp</span> {temperatureC}°",
+	"format-critical": "<span color='{{WARN}}'>tmp {temperatureC}°</span>"
+},
+"disk#btop": {
+	"interval": 30,
+	"path": "/",
+	"format": "<span color='{{COOL}}'>dsk</span> {percentage_used}%",
+	"on-click-right": "baobab"
+},
+"pulseaudio#btop": {
+	"format": "<span color='{{COOL}}'>vol</span> {volume}%",
+	"format-muted": "<span color='{{COOL}}'>vol</span> <span color='{{MUTED}}'>mute</span>",
+	"on-click": "pavucontrol",
+	"scroll-step": 5
+},
+"battery#btop": {
+	"interval": 30,
+	"states": { "warning": 30, "critical": 15 },
+	"format": "<span color='{{COOL}}'>bat</span> {icon} {capacity}%",
+	"format-icons": ["<span color='{{MUTED}}'>■■■■■</span>", "<span color='{{ACCENT}}'>■</span><span color='{{MUTED}}'>■■■■</span>", "<span color='{{ACCENT}}'>■■</span><span color='{{MUTED}}'>■■■</span>", "<span color='{{ACCENT}}'>■■■</span><span color='{{MUTED}}'>■■</span>", "<span color='{{ACCENT}}'>■■■■</span><span color='{{MUTED}}'>■</span>", "<span color='{{ACCENT}}'>■■■■■</span>"]
+},
+
 }

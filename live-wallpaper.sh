@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Retro Orbit — drifting-star live wallpaper (optional, off by default)
+# Retro Orbit — animated wallpaper (optional, off by default): drifting stars on the new age design,
+# the turning ASCII planet on the retro design
 #
 #   live-wallpaper.sh on       → turn it on (laptops: only while the charger is plugged in; desktops: always)
 #   live-wallpaper.sh off      → turn it off (back to the still wallpaper)
@@ -7,7 +8,7 @@
 #   live-wallpaper.sh status
 #   live-wallpaper.sh sync     → start/stop/switch the video to match the setting, charger and theme
 #   live-wallpaper.sh daemon   → (runs at login) checks the charger every few seconds
-#   live-wallpaper.sh render [theme] → build a theme's star loop now
+#   live-wallpaper.sh render [theme] → build a theme's loop now (for the current design)
 #
 # The video plays on top of the normal wallpaper (same as KoolDots' video wallpapers),
 # so stopping it simply shows the still wallpaper again. Each theme's loop is built once
@@ -54,13 +55,18 @@ on_charger() {
 }
 
 theme() { cat "$STATE" 2>/dev/null || echo orbit; }
+# retro design: the ASCII planet turns; new age: stars drift. The loop's name carries the design.
+retro() { [ "$(cat "$RETRO_DIR/design" 2>/dev/null)" = retro ]; }
+loop_name() { if retro; then echo "$1-ascii"; else echo "$1"; fi; }
+what() { if retro; then echo "Planet animation"; else echo "Drifting stars"; fi; }
 running() { pgrep -f "mpvpaper.*retro-orbit/live/" >/dev/null 2>&1; }
 running_theme() { pgrep -af "mpvpaper.*retro-orbit/live/" 2>/dev/null | sed -n 's|.*retro-orbit/live/\([a-z-]*\)-v[0-9]*\.mp4.*|\1|p' | head -n1; }
 stop() { pkill -f "mpvpaper.*retro-orbit/live/" 2>/dev/null || true; }
 
 render() {  # render <theme>
-  local t="$1" L="$RETRO_DIR/wallpapers/live/$1" out="$CACHE/$1-v$VER.mp4" tmp
+  local t="$1" L="$RETRO_DIR/wallpapers/live/$1" out="$CACHE/$(loop_name "$1")-v$VER.mp4" tmp
   [ -f "$out" ] && return 0
+  if retro; then render_ascii "$t" "$out"; return; fi
   [ -f "$L/bg.png" ] || { echo "No star layers for '$t'"; return 1; }
   command -v ffmpeg >/dev/null 2>&1 || { note "Drifting stars need ffmpeg: sudo pacman -S ffmpeg"; return 1; }
   mkdir -p "$CACHE"; tmp="$CACHE/.$t.$$.mp4"
@@ -76,19 +82,33 @@ render() {  # render <theme>
     && mv -f "$tmp" "$out" || { rm -f "$tmp"; return 1; }
 }
 
+render_ascii() {  # render_ascii <theme> <out>: one full turn of the ASCII planet, 160 frames at 120 ms
+  local t="$1" out="$2" frames tmp
+  command -v ffmpeg >/dev/null 2>&1 || { note "The planet animation needs ffmpeg: sudo pacman -S ffmpeg"; return 1; }
+  command -v rsvg-convert >/dev/null 2>&1 || { note "The planet animation needs rsvg-convert: sudo pacman -S librsvg"; return 1; }
+  [ -f "$RETRO_DIR/themes/$t.palette" ] || { echo "No theme '$t'"; return 1; }
+  mkdir -p "$CACHE"; frames="$(mktemp -d "$CACHE/.frames.XXXXXX")"; tmp="$CACHE/.$t.$$.mp4"
+  nice -n 10 python3 "$RETRO_DIR/lib/ascii_planet_loop.py" "$RETRO_DIR/themes/$t.palette" "$t" "$frames" 160 \
+    && nice -n 10 ffmpeg -v error -y -framerate 25/3 -i "$frames/%04d.png" -c:v libx264 -preset veryfast -crf 22 \
+         -tune stillimage -pix_fmt yuv420p -movflags +faststart "$tmp" \
+    && mv -f "$tmp" "$out"
+  local rc=$?; rm -rf "$frames" "$tmp"; return $rc
+}
+
 start() {  # start <theme>
   local t="$1"
   if ! command -v mpvpaper >/dev/null 2>&1; then
     local h=yay; command -v yay >/dev/null 2>&1 || { command -v paru >/dev/null 2>&1 && h=paru; }
-    note "Drifting stars need mpvpaper (from the AUR). Install it with:  $h -S mpvpaper"; return 1
+    note "$(what) needs mpvpaper (from the AUR). Install it with:  $h -S mpvpaper"; return 1
   fi
-  if [ ! -f "$CACHE/$t-v$VER.mp4" ]; then
-    note "Building the drifting-star loop for this theme (a minute or two, only the first time)…"
-    render "$t" || { note "Couldn't build the star loop for $t"; return 1; }
+  local f="$CACHE/$(loop_name "$t")-v$VER.mp4"
+  if [ ! -f "$f" ]; then
+    note "Building the $(what | tr 'A-Z' 'a-z') loop for this theme (a minute or two, only the first time)…"
+    render "$t" || { note "Couldn't build the loop for $t"; return 1; }
   fi
   stop
   # 8>&- 9>&-: the player must not inherit (and so hold) the script's locks
-  setsid -f mpvpaper -p -o "no-audio loop hwdec=auto load-scripts=no video-sync=display-resample" '*' "$CACHE/$t-v$VER.mp4" >/dev/null 2>&1 8>&- 9>&-
+  setsid -f mpvpaper -p -o "no-audio loop hwdec=auto load-scripts=no video-sync=display-resample" '*' "$f" >/dev/null 2>&1 8>&- 9>&-
 }
 
 sync() {
@@ -96,7 +116,7 @@ sync() {
   flock -w 2 9 || return 0          # another sync is busy (e.g. building a loop)
   if [ -f "$FLAG" ] && on_charger; then
     local t; t="$(theme)"
-    if ! running || [ "$(running_theme)" != "$t" ]; then start "$t"; fi
+    if ! running || [ "$(running_theme)" != "$(loop_name "$t")" ]; then start "$t"; fi
   else
     running && stop
   fi
@@ -105,12 +125,12 @@ sync() {
 
 case "${1:-status}" in
   on)     touch "$FLAG"; startup_add
-          on_charger && note "Drifting stars on." || note "Drifting stars on — they start when the charger is plugged in."
+          on_charger && note "$(what) on." || note "$(what) on — it starts when the charger is plugged in."
           sync; [ -n "${WAYLAND_DISPLAY:-}" ] && daemon_start ;;
-  off)    rm -f "$FLAG"; startup_remove; stop; daemon_stop; note "Drifting stars off." ;;
+  off)    rm -f "$FLAG"; startup_remove; stop; daemon_stop; note "$(what) off." ;;
   toggle) if [ -f "$FLAG" ]; then "$0" off; else "$0" on; fi ;;
   sync)   sync ;;
-  render) render "${2:-$(theme)}" && echo "Built $CACHE/${2:-$(theme)}-v$VER.mp4" ;;
+  render) render "${2:-$(theme)}" && echo "Built $CACHE/$(loop_name "${2:-$(theme)}")-v$VER.mp4" ;;
   status) printf 'setting: %s  charger: %s  playing: %s\n' \
             "$([ -f "$FLAG" ] && echo on || echo off)" "$(on_charger && echo yes || echo no)" \
             "$(running && running_theme || echo no)" ;;

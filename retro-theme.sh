@@ -15,7 +15,7 @@
 #   retro-theme --snapshots    → snapshot the system before/after every pacman update, bootable from GRUB (btrfs; asks for your password)
 #   retro-theme --apps         → one-time setup so GTK/Qt apps use the Retro colors (asks for your password)
 #   retro-theme --restore-apps → put the original notification, GTK and Qt styling back
-#   retro-theme --live on|off  → slowly drifting stars behind the stripes (only plays on the charger)
+#   retro-theme --live on|off  → animate the wallpaper: drifting stars (new age) or the turning ASCII planet (retro); only on the charger
 #   retro-theme --fuel test|off|on → low-battery "fuel" alerts and the charger "docked" chime
 #   retro-theme --spotify      → theme the Spotify desktop app with Spicetify (follows theme switches)
 #   retro-theme --restore-spotify / --restore-discord → put those apps back to their own look
@@ -25,7 +25,8 @@
 #   retro-theme --design retro|new-age → retro (btop / ASCII-art look) or new age (stripes and sticker badges) designs
 #   retro-theme --animations   → use the Retro Orbit docking window animations
 #   retro-theme --restore-animations → put your previous window animations back
-#   retro-theme --layout [classic|islands|patches|split] → bar layout (menu without a name; also SUPER+ALT+B)
+#   retro-theme --layout [classic|islands|patches|split|btop|panels] → bar layout (menu without a name; also SUPER+ALT+B);
+#                                btop and panels belong to the retro design, the others to new age
 #   retro-theme --kooldots-tools on|off → KoolDots' own theme tools (wallpaper picker, rainbow borders, …); off by default
 #   retro-theme --sounds on|off|toggle → system sound effects (volume, screenshot, login chime); fuel alerts still sound
 #   retro-theme --opacity solid|default → every window 100% opaque, or back to KoolDots' see-through look
@@ -350,6 +351,8 @@ render_theme_files() {  # every theme → its own entry in each KoolDots picker
     render waybar-islands.jsonc "$HYPR/waybar/configs/TOP-Retro-Islands"
     render waybar-patches.jsonc "$HYPR/waybar/configs/TOP-Retro-Patches"
     render waybar-split.jsonc   "$HYPR/waybar/configs/TOP-Retro-Split"
+    render waybar-btop.jsonc    "$HYPR/waybar/configs/TOP-Retro-Btop"
+    render waybar-panels.jsonc  "$HYPR/waybar/configs/TOP-Retro-Panels"
     rm -f "$HYPR/waybar/configs/DUAL-Retro-Split" )   # old name
 }
 
@@ -375,8 +378,9 @@ pick() {
     local mark=""; [ "$t" = "$current" ] && mark="👉 "
     menu+="${mark}$(label_of "$t")|$t"$'\n'
   done
-  if [ -f "$RETRO_DIR/.live-enabled" ]; then menu+="✦ Drifting stars: on (turn off)|__live"$'\n'
-  else menu+="✧ Drifting stars: off (turn on)|__live"$'\n'; fi
+  # Animate: drifting stars on new age, the turning ASCII planet on retro (live-wallpaper.sh picks)
+  if [ -f "$RETRO_DIR/.live-enabled" ]; then menu+="✦ Animate: on (turn off)|__live"$'\n'
+  else menu+="✧ Animate: off (turn on)|__live"$'\n'; fi
   menu+="▤ Bar layout…|__layout"$'\n'
   [ -d "$RETRO_DIR/widgets" ] && menu+="▦ Desktop widgets…|__widgets"$'\n'
   if [ -d "$RETRO_DIR/widgets" ]; then
@@ -691,7 +695,8 @@ STEAMPY
       case "$2" in
         classic|orbit) set_layout TOP-Retro-Orbit ;; islands) set_layout TOP-Retro-Islands ;;
         patches) set_layout TOP-Retro-Patches ;; split) set_layout TOP-Retro-Split ;;
-        *) echo "usage: retro-theme --layout [classic|islands|patches|split]"; exit 1 ;;
+        btop) set_layout TOP-Retro-Btop ;; panels) set_layout TOP-Retro-Panels ;;
+        *) echo "usage: retro-theme --layout [classic|islands|patches|split] (new age) or [btop|panels] (retro)"; exit 1 ;;
       esac
     else
       pick_layout
@@ -834,10 +839,12 @@ NAME="$THEME"; source "$PALETTE"
 CLOCK_TIME="$(clock_time)"
 render waybar-modules.jsonc "$HYPR/waybar/ModulesRetro"
 # Keep whichever Retro layout you picked (SUPER+ALT+B / ◐ → Bar layout); anything else switches to the classic one
+# A layout from the other design (after `--design`) switches to this design's default (classic / btop)
 case "$(readlink "$HYPR/waybar/config" 2>/dev/null)" in
   */configs/DUAL-Retro-Split) ln -sf "$HYPR/waybar/configs/TOP-Retro-Split" "$HYPR/waybar/config" ;;
-  */configs/*Retro-*) ;;
-  *) ln -sf "$HYPR/waybar/configs/TOP-Retro-Orbit" "$HYPR/waybar/config" ;;
+  */configs/*Retro-*) layout_fits "$(basename "$(readlink "$HYPR/waybar/config")")" \
+                        || ln -sf "$HYPR/waybar/configs/$(default_layout)" "$HYPR/waybar/config" ;;
+  *) ln -sf "$HYPR/waybar/configs/$(default_layout)" "$HYPR/waybar/config" ;;
 esac
 ln -sf "$HYPR/waybar/style/$FILE.css"         "$HYPR/waybar/style.css"
 

@@ -228,7 +228,7 @@ fi
 
 "$RETRO_DIR/retro-theme.sh" --render >/dev/null
 say "Added to the KoolDots pickers:"
-say "  Waybar layout (SUPER+ALT+B):  TOP-Retro-Orbit, TOP-Retro-Islands, TOP-Retro-Patches, TOP-Retro-Split"
+say "  Waybar layout (SUPER+ALT+B):  new age: Orbit, Islands, Patches, Split · retro: Btop, Panels"
 say "  Waybar style  (SUPER+CTRL+B): Retro-Orbit, -Expedition, -Red-Planet, -Nebula, -Aurora, -Earthrise, -Solar, -Stardust, -Eclipse"
 say "  Rofi theme    (SUPER+CTRL+R): all nine"
 say "  Kitty theme   (SUPER+CTRL+K): all nine"
@@ -264,8 +264,8 @@ if [ ! -f "$RETRO_DIR/.spotify-enabled" ]; then
   say "Optional: theme the Spotify desktop app (needs Spicetify):  retro-theme --spotify"
 fi
 say "Discord: Vesktop / Vencord get the Retro Orbit theme automatically (Settings → Themes)"
-say "Optional: slowly drifting stars behind the stripes (plays only on the charger):"
-say "  ◐ menu → Drifting stars, or: retro-theme --live on"
+say "Optional: animate the wallpaper — drifting stars (new age) or the turning ASCII planet (retro); plays only on the charger:"
+say "  ◐ menu → Animate, or: retro-theme --live on"
 fi
 say "Switch everything at once: the ◐ button at the right end of the bar, or: retro-theme red-planet"
 say "(open a new terminal first so the retro-theme command is found)"
