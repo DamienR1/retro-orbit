@@ -148,6 +148,11 @@ apply_apps() {  # notifications, GTK and Qt colors (palette must be loaded); no 
     save_original "$CFG_HOME/swaync/style.css" swaync-style.css
     render swaync.css "$CFG_HOME/swaync/style.css"
   fi
+  # notification icons (KoolDots' Volume.sh / Brightness.sh): theme-coloured, same file names; the originals are kept once
+  if [ -d "$CFG_HOME/swaync/icons" ]; then
+    [ -d "$RETRO_DIR/originals/swaync-icons" ] || cp -r "$CFG_HOME/swaync/icons" "$RETRO_DIR/originals/swaync-icons"
+    python3 "$RETRO_DIR/lib/notify_icons.py" "$RETRO_DIR/themes/$THEME.palette" "$(design)" "$CFG_HOME/swaync/icons" 2>/dev/null || true
+  fi
   # GTK 3 + 4 colors
   local v
   for v in gtk-3.0 gtk-4.0; do
@@ -504,6 +509,7 @@ case "${1:-}" in
     O="$RETRO_DIR/originals"
     put_back() { if [ -f "$O/$2" ]; then cp -f "$O/$2" "$1"; elif [ -e "$O/$2.none" ]; then rm -f "$1"; fi; }
     put_back "$CFG_HOME/swaync/style.css" swaync-style.css
+    [ -d "$O/swaync-icons" ] && cp -f "$O/swaync-icons/"* "$CFG_HOME/swaync/icons/"
     put_back "$CFG_HOME/gtk-3.0/gtk.css" gtk-3.0-gtk.css
     put_back "$CFG_HOME/gtk-4.0/gtk.css" gtk-4.0-gtk.css
     put_back "$CFG_HOME/gtk-3.0/settings.ini" gtk-3.0-settings.ini
