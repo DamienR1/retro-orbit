@@ -23,6 +23,7 @@
 #   retro-theme --discord      → (re)apply the Discord theme for Vencord / Vesktop (done automatically on switches)
 #   retro-theme --badge mk2|mk3 → which mission badge the wallpapers, lock/login/logout and boot screens show
 #   retro-theme --design retro|new-age → retro (btop / ASCII-art look) or new age (stripes and sticker badges) designs
+#   retro-theme --autohide on|off → hide the bar until the pointer touches the top edge of the screen
 #   retro-theme --animations   → use the Retro Orbit docking window animations
 #   retro-theme --restore-animations → put your previous window animations back
 #   retro-theme --layout [classic|islands|patches|split|btop|panels] → bar layout (menu without a name; also SUPER+ALT+B);
@@ -354,6 +355,7 @@ render_theme_files() {  # every theme → its own entry in each KoolDots picker
     render waybar-btop.jsonc    "$HYPR/waybar/configs/TOP-Retro-Btop"
     render waybar-panels.jsonc  "$HYPR/waybar/configs/TOP-Retro-Panels"
     rm -f "$HYPR/waybar/configs/DUAL-Retro-Split" )   # old name
+  [ -x "$RETRO_DIR/bar-autohide.sh" ] && "$RETRO_DIR/bar-autohide.sh" apply   # auto-hide keeps the bar floating
 }
 
 sounds_apply() {  # sounds_apply on|off — KoolDots' volume/screenshot/error sounds + app event sounds
@@ -382,6 +384,8 @@ pick() {
   if [ -f "$RETRO_DIR/.live-enabled" ]; then menu+="✦ Animate: on (turn off)|__live"$'\n'
   else menu+="✧ Animate: off (turn on)|__live"$'\n'; fi
   menu+="▤ Bar layout…|__layout"$'\n'
+  if [ -f "$RETRO_DIR/.bar-autohide" ]; then menu+="▁ Auto-hide bar: on (turn off)|__autohide"$'\n'
+  else menu+="▔ Auto-hide bar: off (turn on)|__autohide"$'\n'; fi
   [ -d "$RETRO_DIR/widgets" ] && menu+="▦ Desktop widgets…|__widgets"$'\n'
   if [ -d "$RETRO_DIR/widgets" ]; then
     if [ -f "$RETRO_DIR/.blackout-on" ]; then menu+="◼ Black background behind windows: on (turn off)|__blackout"$'\n'
@@ -685,6 +689,9 @@ STEAMPY
       exec bash "$RETRO_DIR/retro-theme.sh" --boot
     fi
     exit 0 ;;
+  --autohide)
+    case "${2:-toggle}" in on|off|toggle|status) exec "$RETRO_DIR/bar-autohide.sh" "${2:-toggle}" ;;
+      *) echo "usage: retro-theme --autohide on|off|toggle|status"; exit 1 ;; esac ;;
   --clock-sync)   # run by KoolDots' 12H/24H toggle (hooked in by the installer)
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
     CLOCK_TIME="$(clock_time)"
@@ -823,6 +830,7 @@ EOF
              if [ "$THEME" = "__design" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --design toggle; fi
              if [ "$THEME" = "__sounds" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --sounds toggle; fi
              if [ "$THEME" = "__layout" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --layout; fi
+             if [ "$THEME" = "__autohide" ]; then exec "$RETRO_DIR/bar-autohide.sh" toggle; fi
              if [ "$THEME" = "__widgets" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --widgets; fi
              if [ "$THEME" = "__blackout" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --blackout toggle; fi ;;
   *)         THEME="$1" ;;

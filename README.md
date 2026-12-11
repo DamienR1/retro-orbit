@@ -99,6 +99,7 @@ curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh 
 | `retro-theme` / the ◐ button | Pick a theme from a menu |
 | `retro-theme aurora` | Switch straight to a theme |
 | `retro-theme --list` | List themes |
+| `retro-theme --autohide on` / `off` | Hide the bar until the pointer touches the top edge (also ◐ → Auto-hide bar) |
 | `retro-theme --live on` / `off` | Animated wallpaper on/off: stars (new age) or planet (retro); only plays on the charger |
 | `retro-theme --fuel test` | Hear the low-battery and docking alerts |
 | `retro-theme --discord` | (Re)apply the Discord theme (Vencord / Vesktop) |
