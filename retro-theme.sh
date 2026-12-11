@@ -830,7 +830,7 @@ EOF
              if [ "$THEME" = "__design" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --design toggle; fi
              if [ "$THEME" = "__sounds" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --sounds toggle; fi
              if [ "$THEME" = "__layout" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --layout; fi
-             if [ "$THEME" = "__autohide" ]; then exec "$RETRO_DIR/bar-autohide.sh" toggle; fi
+             if [ "$THEME" = "__autohide" ]; then exec setsid -f "$RETRO_DIR/bar-autohide.sh" toggle; fi   # own session: it restarts the bar that launched it
              if [ "$THEME" = "__widgets" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --widgets; fi
              if [ "$THEME" = "__blackout" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --blackout toggle; fi ;;
   *)         THEME="$1" ;;

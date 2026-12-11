@@ -23,8 +23,8 @@ startup_add() {
   sed -i "0,/^local startup_commands = {/s||local startup_commands = {\n$ENTRY|" "$USTART"
 }
 startup_remove() { [ -f "$USTART" ] && sed -i '/bar-autohide\.sh daemon/d' "$USTART"; return 0; }
-daemon_start() { pgrep -f 'retro-orbit/bar-autohide.sh daemon' >/dev/null 2>&1 || setsid -f "$0" daemon >/dev/null 2>&1 </dev/null || true; }
-daemon_stop() { pkill -f 'retro-orbit/bar-autohide.sh daemon' 2>/dev/null || true; }
+daemon_start() { pgrep -f '^(/usr/bin/)?bash .*retro-orbit/bar-autohide.sh daemon' >/dev/null 2>&1 || setsid -f "$0" daemon >/dev/null 2>&1 </dev/null || true; }
+daemon_stop() { pkill -f '^(/usr/bin/)?bash .*retro-orbit/bar-autohide.sh daemon' 2>/dev/null || true; }
 
 note() { command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "$1" 2>/dev/null; echo "$1"; }
 
@@ -47,7 +47,9 @@ daemon() {
   while [ -f "$FLAG" ]; do
     local p; p="$(pgrep -x waybar | head -n1)"
     if [ -z "$p" ]; then sleep 1; continue; fi
-    if [ "$p" != "$pid" ]; then pid="$p"; shown=1; fi          # a fresh bar starts visible
+    # a new bar (theme switch, Refresh.sh) always starts visible; Hyprland can't tell us whether
+    # waybar is hidden (its layer stays listed), so the state is tracked here
+    if [ "$p" != "$pid" ]; then pid="$p"; shown=1; fi
     # monitor tops (x, width, y) every ~5 s
     if [ $((n % 25)) -eq 0 ]; then
       mons="$(hyprctl -j monitors 2>/dev/null | python3 -c 'import json,sys; [print(m["x"], round(m["width"] / m["scale"]), m["y"]) for m in json.load(sys.stdin)]' 2>/dev/null)"
@@ -68,13 +70,16 @@ daemon() {
 }
 
 case "${1:-status}" in
-  on)     touch "$FLAG"; startup_add; exclusive false; restart_bar; sleep 1
+  # Start the watcher and say so *before* restarting the bar: from the ◐ menu this script is a child of
+  # waybar, and restarting waybar ends it. The watcher runs in its own session and follows the new bar.
+  on)     touch "$FLAG"; startup_add; exclusive false
           [ -n "${WAYLAND_DISPLAY:-}" ] && daemon_start
-          note "Bar auto-hide on — touch the top edge of the screen to show it." ;;
-  off)    rm -f "$FLAG"; startup_remove; daemon_stop; exclusive true; restart_bar; note "Bar auto-hide off." ;;
+          note "Bar auto-hide on — touch the top edge of the screen to show it."
+          restart_bar ;;
+  off)    rm -f "$FLAG"; startup_remove; daemon_stop; exclusive true; note "Bar auto-hide off."; restart_bar ;;
   toggle) if [ -f "$FLAG" ]; then "$0" off; else "$0" on; fi ;;
   apply)  [ -f "$FLAG" ] && exclusive false || true ;;   # after configs are re-rendered
   daemon) daemon ;;
-  status) echo "auto-hide: $([ -f "$FLAG" ] && echo on || echo off)  watcher: $(pgrep -f 'retro-orbit/bar-autohide.sh daemon' >/dev/null && echo running || echo stopped)" ;;
+  status) echo "auto-hide: $([ -f "$FLAG" ] && echo on || echo off)  watcher: $(pgrep -f '^(/usr/bin/)?bash .*retro-orbit/bar-autohide.sh daemon' >/dev/null && echo running || echo stopped)" ;;
   *) sed -n '3,6p' "$0"; exit 1 ;;
 esac

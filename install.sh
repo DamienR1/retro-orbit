@@ -78,7 +78,7 @@ cp "$HERE/live-wallpaper.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/live-wallpaper.
 cp "$HERE/fuel-alerts.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/fuel-alerts.sh"
 cp "$HERE/launcher.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/launcher.sh"
 cp "$HERE/clipboard.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/clipboard.sh"
-cp "$HERE/bar-autohide.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/bar-autohide.sh"
+cp --remove-destination "$HERE/bar-autohide.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/bar-autohide.sh"   # new file: a running watcher keeps reading the old one
 rm -rf "$RETRO_DIR/widgets"; cp -r "$HERE/widgets" "$RETRO_DIR/"   # desktop widgets (retro-theme --widgets on)
 rm -rf "$RETRO_DIR/wallpapers/live"; cp -r "$HERE/wallpapers/live" "$RETRO_DIR/wallpapers/"
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/retro-orbit/live"   # rebuild star loops from the new layers
