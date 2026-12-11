@@ -58,7 +58,7 @@ Card {
                 Layout.topMargin: 4; Layout.bottomMargin: 10
                 Text {
                     text: A.big(Qt.formatDateTime(root.now, "hh:mm AP").split(" ")[0])
-                    font.family: Theme.font; font.pixelSize: 26; lineHeight: 25; lineHeightMode: Text.FixedHeight
+                    font.family: Theme.font; font.pixelSize: 20; lineHeight: 19; lineHeightMode: Text.FixedHeight
                     color: Theme.accent
                 }
                 Mono { text: A.c(root.tc.y, Qt.formatDateTime(root.now, "AP"), true); Layout.alignment: Qt.AlignBottom }
@@ -68,12 +68,12 @@ Card {
                 art: true
                 Layout.topMargin: 8
                 text: {
-                    const t = root.tc, bar = A.c(t.m, "│"), cell = s => A.fit(" " + s, 10);
+                    const t = root.tc, bar = A.c(t.m, "│"), cell = s => A.fit(" " + s, 8);
                     const row = (a, col) => bar + a.map(s => col ? A.c(col, cell(s)) : A.esc(cell(s))).join(bar) + bar;
-                    return A.lines([A.c(t.m, "┌──────────┬──────────┬──────────┐"),
-                        row(["SOL", "WEEK", "LAUNCH"], t.k),
+                    return A.lines([A.c(t.m, "┌────────┬────────┬────────┐"),
+                        row(["SOL", "WEEK", "LAUNCH"].map(s => s.slice(0, 7)), t.k),
                         row([root.sol + "/" + root.yearDays, root.isoWeek(root.now), root.launch ? Qt.formatDate(root.launchDate, "MM-dd") : "—"]),
-                        A.c(t.m, "└──────────┴──────────┴──────────┘")]);
+                        A.c(t.m, "└────────┴────────┴────────┘")]);
                 }
             }
         }

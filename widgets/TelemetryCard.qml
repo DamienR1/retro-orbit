@@ -93,14 +93,14 @@ Card {
             text: {
                 const t = root.tc, has = v => v !== undefined && v !== null;
                 const rows = [["CPU ", root.t.cpu, "%"], ["RAM ", root.t.ram, "%"], ["TEMP", root.t.temp, "°"], ["DISK", root.t.disk, "%"]]
-                    .map(([n, v, u]) => A.c(t.k, n) + " " + A.meter(v, 30, t) + " " + A.esc(A.left(has(v) ? v + u : "—", 4)));
+                    .map(([n, v, u]) => A.c(t.k, n) + " " + A.meter(v, 18, t) + " " + A.esc(A.left(has(v) ? v + u : "—", 4)));
                 return A.lines(rows.concat(["",
-                    A.c(t.k, "↓ down") + " " + A.esc(A.fit(root.ready ? root.bytes(root.t.rx) : "—", 14)) + A.c(t.o, "↑ up") + " " + A.esc(root.ready ? root.bytes(root.t.tx) : "—")]));
+                    A.c(t.k, "↓") + " " + A.esc(A.fit(root.ready ? root.bytes(root.t.rx) : "—", 12)) + A.c(t.o, "↑") + " " + A.esc(root.ready ? root.bytes(root.t.tx) : "—")]));
             }
         }
         Mono {
             art: true
-            text: A.lines(A.graph(root.down, 86, 3).map(s => A.c(root.tc.k, s)).concat(A.graph(root.up, 86, 1).map(s => A.c(root.tc.o, s))))
+            text: A.lines(A.graph(root.down, 56, 3).map(s => A.c(root.tc.k, s)).concat(A.graph(root.up, 56, 1).map(s => A.c(root.tc.o, s))))
         }
         }
     }

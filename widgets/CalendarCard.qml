@@ -130,12 +130,13 @@ Card {
                     }
                     out.push(line);
                 }
-                out.push(A.rule(t));
+                out.push(A.rule(t, 27));
                 const ev = root.cal.today || [];
-                if (!root.cal.configured) out.push(A.c(t.m, "link one: retro-theme --calendar <iCal link>"));
-                else if (root.cal.error) out.push(A.c(t.r, A.fit(root.cal.error, 42)));
-                else if (!ev.length) out.push(A.c(t.k, "today") + "  " + A.c(t.m, "— nothing scheduled —"));
-                else ev.slice(0, 3).forEach((e, i) => out.push((i ? A.esc("       ") : A.c(t.k, "today") + A.esc("  ")) + A.c(t.y, A.fit(e.time, 6)) + A.esc(A.fit(e.title, 29))));
+                out.push(A.c(t.k, "today"));
+                if (!root.cal.configured) out.push(A.c(t.m, "link a calendar:"), A.c(t.m, "retro-theme --calendar <url>"));
+                else if (root.cal.error) out.push(A.c(t.r, A.fit(root.cal.error, 27)));
+                else if (!ev.length) out.push(A.c(t.m, "— nothing scheduled —"));
+                else ev.slice(0, 3).forEach(e => out.push(A.c(t.y, A.fit(e.time, 6)) + A.esc(A.fit(e.title, 21))));
                 return A.lines(out);
             }
         }

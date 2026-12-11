@@ -25,7 +25,7 @@ Item {
     // then its lines are spread out (lineK, up to 1.8×) to use the height
     readonly property real faceRoom: inner.implicitHeight + pad * 2 - 34
     property real lineK: 1
-    readonly property real faceScale: !face.item ? 1 : Math.max(1, Math.min((cardWidth - 28) / Math.max(1, face.item.implicitWidth),
+    readonly property real faceScale: !face.item ? 1 : Math.max(1, Math.min(1.8, (cardWidth - 28) / Math.max(1, face.item.implicitWidth),
                                                                             faceRoom / Math.max(1, face.item.implicitHeight / lineK)))
     function stretchLines() {
         if (!face.item) return;

@@ -11,7 +11,7 @@ function lines(a) { return a.join("<br>") }
 // pad or cut to exactly n characters
 function fit(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + "…" : s + " ".repeat(n - s.length) }
 function left(s, n) { s = String(s); return " ".repeat(Math.max(0, n - s.length)) + s }
-function rule(t, n) { return c(t.m, "─".repeat(n || 42)) }
+function rule(t, n) { return c(t.m, "─".repeat(n || 28)) }
 
 // ■ meter, w blocks: cool → accent2 → accent → warn as it fills, outline for the rest
 function meter(p, w, t) {

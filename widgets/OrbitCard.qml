@@ -150,9 +150,9 @@ Card {
                 return A.lines(([
                     A.c(t.o, "●") + " iss  " + A.c(t.y, "●") + " " + A.esc(A.fit(root.ready && root.iss.home ? root.iss.home.name.toLowerCase() : "home", 10))
                         + A.c(t.k, root.ready ? root.latlon(root.iss.latitude, root.iss.longitude) : (root.iss.error || "acquiring signal…")),
-                    A.c(t.m, "╌".repeat(42)),
-                    A.c(t.k, "alt") + " " + (root.ready ? A.esc(root.dist(root.iss.altitude)) : "—") + bar + A.c(t.k, "vel") + " " + A.esc(speed) + bar
-                        + (root.inRange ? A.c(t.o, "overhead") : A.esc(root.ready && root.iss.home ? root.dist(root.iss.home.km) : "—"))]));
+                    A.c(t.m, "╌".repeat(36)),
+                    A.c(t.k, "alt") + " " + (root.ready ? A.esc(root.dist(root.iss.altitude)) : "—") + bar + A.c(t.k, "vel") + " " + A.esc(speed),
+                    A.c(t.k, "dist") + " " + (root.inRange ? A.c(t.o, "overhead") : A.esc(root.ready && root.iss.home ? root.dist(root.iss.home.km) : "—"))]));
             }
         }
         }

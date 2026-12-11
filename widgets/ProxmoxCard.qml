@@ -113,7 +113,7 @@ Card {
             spacing: 8
             Mono {
                 visible: !root.ready
-                Layout.fillWidth: true; Layout.maximumWidth: 336; wrapMode: Text.Wrap
+                Layout.fillWidth: true; Layout.maximumWidth: 224; wrapMode: Text.Wrap
                 text: A.c(root.tc.m, root.p.error ? root.p.error
                     : root.p.configured === false ? "link a node: put user@host of a Proxmox node in ~/.config/retro-orbit/proxmox.host (ssh key login)"
                     : "contacting cluster…")
@@ -125,14 +125,14 @@ Card {
                     readonly property var n: modelData
                     text: {
                         const t = root.tc, pct = v => A.esc(A.left(Math.round(v) + "%", 4));
-                        const head = A.c(n.online ? t.y : t.r, "●") + " " + A.c(t.f, A.fit(n.name, 9), true)
-                            + (n.online ? A.c(t.k, "up") + " " + A.esc(A.fit(root.uptime(n.uptime), 9)) + A.c(t.k, "run") + " " + n.running
-                                          + (n.stopped ? A.c(t.m, " · " + n.stopped + " off") : "")
+                        const head = A.c(n.online ? t.y : t.r, "●") + " " + A.c(t.f, A.fit(n.name, 7), true)
+                            + (n.online ? A.c(t.k, "up") + " " + A.esc(A.fit(root.uptime(n.uptime), 8)) + A.c(t.k, "run") + " " + n.running
+                                          + (n.stopped ? A.c(t.m, "+" + n.stopped) : "")
                                         : A.c(t.r, "OFFLINE"));
                         if (!n.online) return head;
                         const mem = n.maxmem ? 100 * n.mem / n.maxmem : 0;
-                        return A.lines([head, A.esc("  ") + A.c(t.k, "cpu") + " " + A.meter(n.cpu, 10, t) + " " + pct(n.cpu)
-                            + A.esc("  ") + A.c(t.k, "ram") + " " + A.meter(mem, 10, t) + " " + pct(mem)]);
+                        return A.lines([head, A.esc("  ") + A.c(t.k, "cpu") + " " + A.meter(n.cpu, 16, t) + " " + pct(n.cpu),
+                            A.esc("  ") + A.c(t.k, "ram") + " " + A.meter(mem, 16, t) + " " + pct(mem)]);
                     }
                 }
             }
@@ -142,8 +142,8 @@ Card {
                     if (!root.ready) return "";
                     const t = root.tc, b = root.p.backup, bar = " " + A.c(t.m, "│") + " ";
                     return A.lines([A.rule(t), A.c(t.k, "guests") + " " + root.p.guestsRunning + "/" + root.p.guests
-                        + bar + A.c(t.k, "disk") + " " + (root.p.pool ? root.p.pool.pct + "%" : "—")
-                        + bar + A.c(t.k, "backup") + " " + (b ? A.c(b.ok ? t.y : t.r, b.ok ? "OK" : "FAIL") + " " + Qt.formatTime(new Date(b.start * 1000), "HH:mm") : "—")]);
+                        + bar + A.c(t.k, "disk") + " " + (root.p.pool ? root.p.pool.pct + "%" : "—"),
+                        A.c(t.k, "backup") + " " + (b ? A.c(b.ok ? t.y : t.r, b.ok ? "OK" : "FAIL") + " " + Qt.formatTime(new Date(b.start * 1000), "HH:mm") : "—")]);
                 }
             }
         }

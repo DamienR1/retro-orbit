@@ -99,14 +99,14 @@ Card {
                 const t = root.tc, h = root.h, dot = on => A.c(on ? t.y : t.r, "●") + " ";
                 const o = h.ollama, plat = h.platforms && h.platforms.length ? h.platforms.join(", ") : "";
                 const out = [
-                    dot(root.up) + A.esc(A.fit("gateway", 10)) + A.c(t.f, A.fit(root.up ? "running" : (h.gateway || "…"), 13)) + A.c(t.m, A.fit(plat, 17)),
-                    dot(!!o) + A.esc(A.fit("ollama", 10)) + (!o ? A.c(t.r, "not answering")
-                        : o.loaded.length ? A.c(t.f, A.fit(o.loaded[0].replace(":latest", ""), 13)) + A.c(t.m, "loaded")
-                        : A.c(t.f, A.fit("v" + o.version, 13)) + A.c(t.m, "idle")),
-                    A.rule(t)];
-                if (h.last) { const ago = root.ago(h.last.at); out.push(A.c(t.k, "last ") + " " + A.esc(A.fit(h.last.title, 35 - ago.length)) + " " + A.c(t.m, ago)); }
+                    dot(root.up) + A.esc(A.fit("gateway", 9)) + A.c(t.f, A.fit(root.up ? "running" : (h.gateway || "…"), 17))];
+                if (plat) out.push(A.esc("  ") + A.c(t.m, A.fit(plat, 26)));
+                out.push(dot(!!o) + A.esc(A.fit("ollama", 9)) + (!o ? A.c(t.r, "not answering")
+                        : o.loaded.length ? A.c(t.f, A.fit(o.loaded[0].replace(":latest", ""), 12)) + A.c(t.m, "loaded")
+                        : A.c(t.f, A.fit("v" + o.version, 12)) + A.c(t.m, "idle")), A.rule(t));
+                if (h.last) out.push(A.c(t.k, "last ") + " " + A.c(t.m, root.ago(h.last.at)), A.esc(A.fit(h.last.title, 28)));
                 out.push(A.c(t.k, "today") + " " + (h.today ? h.today.sessions + (h.today.sessions === 1 ? " chat" : " chats") + " · " + root.count(h.today.tokens) + " tokens" : "—"));
-                out.push(A.c(t.k, "next ") + " " + (h.next ? A.esc(A.fit(h.next.name, 28)) + " " + A.c(h.next.lastOk ? t.y : t.r, Qt.formatTime(new Date(h.next.at * 1000), "HH:mm")) : A.c(t.m, "none")));
+                out.push(A.c(t.k, "next ") + " " + (h.next ? A.esc(A.fit(h.next.name, 16)) + " " + A.c(h.next.lastOk ? t.y : t.r, Qt.formatTime(new Date(h.next.at * 1000), "HH:mm")) : A.c(t.m, "none")));
                 return A.lines(out);
             }
         }

@@ -94,7 +94,7 @@ Card {
             Mono {
                 visible: !root.ready
                 text: A.c(root.tc.m, root.w.error || "scanning the skies…")
-                wrapMode: Text.Wrap; Layout.fillWidth: true; Layout.maximumWidth: 336
+                wrapMode: Text.Wrap; Layout.fillWidth: true; Layout.maximumWidth: 224
             }
             RowLayout {
                 visible: root.ready
@@ -108,17 +108,22 @@ Card {
                     }
                     Mono {
                         readonly property var t: root.tc
-                        text: A.lines([A.c(t.k, (root.w.label || "").toLowerCase()) + A.c(t.m, " · feels " + root.w.feels + "°"),
-                            A.c(t.k, "wind") + " " + A.esc(root.w.wind || ""),
-                            A.c(t.k, "hum ") + " " + root.w.humidity + "%  " + A.c(t.k, "hi") + " " + root.w.hi + "° " + A.c(t.k, "lo") + " " + root.w.lo + "°"])
+                        text: A.lines([A.c(t.k, A.fit((root.w.label || "").toLowerCase(), 14)),
+                            A.c(t.k, "feels") + " " + root.w.feels + "°",
+                            A.c(t.k, "wind ") + " " + A.esc(A.fit(root.w.wind || "", 10)),
+                            A.c(t.k, "hum  ") + " " + root.w.humidity + "%",
+                            A.c(t.k, "hi") + " " + root.w.hi + "° " + A.c(t.k, "lo") + " " + root.w.lo + "°"])
                     }
                 }
             }
             Mono {
                 visible: root.ready
                 Layout.topMargin: 10
-                text: A.lines([A.rule(root.tc), (root.w.forecast || []).slice(0, 4).map(f =>
-                    A.c(root.tc.k, f.day) + " " + A.esc(A.fit(f.hi + "°", 4)) + A.c(root.skyColor(root.sky(f.label)), f.icon)).join(A.esc("  "))])
+                text: {
+                    const days = (root.w.forecast || []).slice(0, 4).map(f =>
+                        A.c(root.tc.k, f.day) + " " + A.esc(A.fit(f.hi + "°", 4)) + A.c(root.skyColor(root.sky(f.label)), f.icon));
+                    return A.lines([A.rule(root.tc), days.slice(0, 2).join(A.esc("     ")), days.slice(2).join(A.esc("     "))]);
+                }
             }
         }
     }
