@@ -204,6 +204,36 @@ def rofi_retro(s):
     return s
 
 
+RETRO_SWAYNC = """
+/* ---------- retro: btop boxes (added by variants/make_retro.py) ---------- */
+* { font-weight: normal; }
+.summary { font-weight: bold; }
+.notification { background-color: {{BG}}; background-image: none; color: {{FG}}; border: 1px solid {{COOL}}; padding: 4px 10px 4px 6px; }
+.critical .notification, .notification.critical { border-color: {{WARN}}; }
+.notification-default-action, .notification-default-action:hover, .summary { color: {{FG}}; }
+.body { color: {{COOL}}; }
+.time { color: {{ACCENT2}}; }
+.notification-content .image { background: transparent; border: 1px solid {{MUTED}}; padding: 5px; }
+/* the level as a row of blocks, like btop's meters */
+progressbar trough { min-height: 10px; border: none; background-color: transparent;
+  background-image: repeating-linear-gradient(to right, {{MUTED}} 0px, {{MUTED}} 8px, transparent 8px, transparent 11px); }
+progressbar progress { min-height: 10px; background-color: transparent;
+  background-image: repeating-linear-gradient(to right, {{ACCENT}} 0px, {{ACCENT}} 8px, transparent 8px, transparent 11px); }
+.close-button { background: transparent; color: {{COOL}}; border: 1px solid {{MUTED}}; }
+.close-button:hover { background: {{WARN}}; color: {{BG}}; }
+.notification-action, .notification-action:first-child, .notification-action:last-child { background: transparent; color: {{ACCENT}}; border: 1px solid {{MUTED}}; }
+.notification-action:hover { background: {{ACCENT}}; color: {{BG}}; }
+.control-center { background: {{BG}}; color: {{FG}}; border: 1px solid {{FG}}; }
+.widget-title>button { background: transparent; color: {{ACCENT}}; border: 1px solid {{MUTED}}; }
+.widget-title>button:hover { background: {{WARN}}; color: {{BG}}; }
+"""
+
+
+def swaync_retro(s):
+    """Notifications as in the canvas mockup: square 1px boxes on the theme background, block level bar."""
+    return re.sub(r"border: [34]px solid", "border: 1px solid", s) + RETRO_SWAYNC
+
+
 def templates():
     """Square corners and no mission stripe: derived from the new age templates so they stay in step."""
     src, dst = os.path.join(ROOT, "templates"), os.path.join(OUT, "templates")
@@ -216,6 +246,8 @@ def templates():
         s = s.replace('text = "Select launch vehicle"', 'text = ""')  # the logo is drawn into background.png
         if f.startswith("rofi"):
             s = rofi_retro(s)
+        if f == "swaync.css":
+            s = swaync_retro(s)
         open(os.path.join(dst, f), "w").write(s)
     # desktop widgets: btop boxes on the theme background, light text, cool labels (widgets/*.qml check Theme.retro)
     s = open(os.path.join(src, "widgets-theme.qml")).read()
