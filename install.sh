@@ -86,17 +86,11 @@ rm -rf "$RETRO_DIR/wallpapers/live"; cp -r "$HERE/wallpapers/live" "$RETRO_DIR/w
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/retro-orbit/live"   # loops built by older versions; premade ones ship in wallpapers/live
 rm -rf "$RETRO_DIR/systemd"; cp -r "$HERE/systemd" "$RETRO_DIR/"
 rm -rf "$RETRO_DIR/boot" "$RETRO_DIR/extras"; cp -r "$HERE/boot" "$HERE/extras" "$RETRO_DIR/"
-# Mission badge: MK3 by default; `retro-theme --badge mk2` (or setup's --badge) picks another set
-BADGE="$(tr -cd 'a-z0-9' 2>/dev/null < "$RETRO_DIR/badge" || true)"
-if [ -n "$BADGE" ] && [ "$BADGE" != "mk3" ] && [ -d "$HERE/variants/$BADGE" ]; then
-  cp -r "$HERE/variants/$BADGE/." "$RETRO_DIR/"
-  say "Mission badge: ${BADGE^^}"
-fi
+rm -f "$RETRO_DIR/badge"   # the MK2/MK3 choice is gone: every screen shows the ORBIT badge
 # Design: new age (the files above) or retro (btop / ASCII-art look); `retro-theme --design retro` picks it
 DESIGN="$(tr -cd 'a-z-' 2>/dev/null < "$RETRO_DIR/design" || true)"
 if [ "$DESIGN" = "retro" ] && [ -d "$HERE/variants/retro" ]; then
   cp -r "$HERE/variants/retro/." "$RETRO_DIR/"
-  [ -n "$BADGE" ] && [ -d "$HERE/variants/retro-$BADGE" ] && cp -r "$HERE/variants/retro-$BADGE/." "$RETRO_DIR/"
   say "Design: retro"
 fi
 chmod +x "$RETRO_DIR/retro-theme.sh"

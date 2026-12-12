@@ -1,7 +1,7 @@
 # Retro Orbit — a space-age Hyprland rice
 
 A complete space-age desktop for Arch Linux: sticker-style top bar, starfield wallpapers with sweeping
-stripes and an MK3 mission badge, matching lock, login, logout and boot screens, notifications, apps,
+stripes and an ORBIT mission badge, matching lock, login, logout and boot screens, notifications, apps,
 cursors, folder icons, sounds, window animations — and nine color themes you switch with one click.
 
 Retro Orbit is the whole desktop: it ships its own Hyprland config (Lua), keybinds, bar, menus and helper
@@ -48,13 +48,15 @@ Reboot into the new system and log in on the text console as your user.
 curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash
 ```
 
-Prefer checkboxes? The installer shows menus for the theme, design, bar layout, badge and every extra,
+Prefer checkboxes? The installer shows menus for the theme, design, bar layout and every extra,
 then a review screen, and runs the same setup with your answers (works on a bare console too):
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/installer.sh)
 ```
 
+Its **apps** step offers optional programs (browsers, Discord, Obsidian, Steam, media and file tools, Docker,
+Tailscale, Ollama, …) from `apps.list`; add a line there to offer another one.
 Your answers are saved in `~/.config/retro-orbit/install-picks`.
 
 `setup.sh` on its own runs in three steps and asks before anything optional:
@@ -118,20 +120,19 @@ curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh 
 
 Two looks share the same nine themes. **New age** is the original: wallpaper stripes, sticker badges, rounded panels.
 **Retro** is a btop / ASCII-art look: an ASCII ringed planet on the theme's darkest shade, square corners, no stripes,
-pixel-art folder and logout icons, an ASCII boot menu, and a badge that is only the 4-point star, MK3 / MK2 and five dots.
+pixel-art folder and logout icons, an ASCII boot menu, and a badge that is only the 4-point star, ORBIT and five dots.
 Switch with the top item of the ◐ menu, or `retro-theme --design retro` (back with `--design new-age`).
 Each design has its own bar layouts (SUPER+ALT+B shows only the current design's): new age has Classic, Islands,
 Patches and Split; retro has **btop** (one framed bar with ■ meters) and **Panels** (three square boxes).
 Cursors and sound effects are shared. If the boot screens are themed, `retro-theme --design` re-applies them for you.
-The retro files live in `variants/retro/` (and `variants/retro-mk2/`); rebuild them with
-`python3 variants/make_retro.py` and `python3 variants/make_retro.py MK2` (needs rsvg-convert and ImageMagick).
+The retro files live in `variants/retro/`; rebuild them with `python3 variants/make_retro.py`
+(needs rsvg-convert and ImageMagick).
 
-### Mission badge (MK3 / MK2)
+### Mission badge
 
-The wallpapers, lock, login and logout screens, boot menu, boot splash and early-boot logo all carry a mission badge.
-It says **MK3** by default. Switch a computer to **MK2** with `retro-theme --badge mk2` (back with `--badge mk3`),
-or install with it: `… setup.sh | bash -s -- --badge=mk2`. If the boot screens are themed, run `retro-theme --boot`
-once afterwards. To make another set, run `python3 variants/make.py MK4` in the repo.
+The wallpapers, lock, login and logout screens, boot menu, boot splash and early-boot logo all carry a mission
+badge that says **ORBIT**. To rebuild the new age badge images after editing them, run `python3 variants/make.py`
+in the repo and copy `variants/orbit/` over the repo.
 
 ### Bar layouts
 
@@ -237,7 +238,7 @@ It updates JaKooLit's `simple_sddm_2` theme settings to match: the current Retro
 There are three separate boot pieces. Setup asks about each one; they need your password, because they change boot settings.
 
 - **Boot menu (`grub`):** The current theme's wallpaper (dimmed), "Select launch vehicle", boot entries with the selected one in a sticker pill, a "Launch in N s" countdown and key hints.
-- **Boot splash (`splash`):** A big MK3 badge, a rocket launching along a dotted trail, countdown dots and "Launching…" while Linux starts (Plymouth). If the system ever asks for a password at boot, it appears in a sticker pill.
+- **Boot splash (`splash`):** A big ORBIT badge, a rocket launching along a dotted trail, countdown dots and "Launching…" while Linux starts (Plymouth). If the system ever asks for a password at boot, it appears in a sticker pill.
 - **Boot logo (`logo`):** Your mission badge instead of the Arch logo at the very start (only on systems whose kernel images show a logo).
 
 To pick them by hand, list the ones you want:

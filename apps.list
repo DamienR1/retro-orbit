@@ -1,0 +1,27 @@
+# Optional apps offered by installer.sh (step "apps") and installed by setup.sh --picks.
+# key | menu label | Arch repo packages | AUR packages | checked by default (1/0) | services to enable
+# Steam turns on the multilib repo first. Docker also adds you to the docker group (log out and back in).
+brave      | Brave browser                       |                          | brave-bin                | 0 |
+discord    | Discord                             | discord                  |                          | 0 |
+obsidian   | Obsidian notes                      | obsidian                 |                          | 0 |
+steam      | Steam                               | steam                    |                          | 0 |
+mpv        | mpv video player                    | mpv mpv-mpris            |                          | 1 |
+loupe      | Loupe image viewer                  | loupe                    |                          | 1 |
+mousepad   | Mousepad text editor                | mousepad                 |                          | 1 |
+xarchiver  | Xarchiver + Thunar archive menu     | xarchiver thunar-archive-plugin |                   | 1 |
+swappy     | Swappy screenshot editor            | swappy                   |                          | 1 |
+qalculate  | Qalculate! calculator               | qalculate-gtk            |                          | 1 |
+sysmon     | GNOME System Monitor                | gnome-system-monitor     |                          | 0 |
+impression | Impression USB image writer         | impression               |                          | 0 |
+yazi       | Yazi terminal file manager          | yazi                     |                          | 0 |
+fzf        | fzf fuzzy finder                    | fzf                      |                          | 1 |
+lsd        | lsd (ls with icons)                 | lsd                      |                          | 1 |
+ytdlp      | yt-dlp video downloader             | yt-dlp                   |                          | 0 |
+lnav       | lnav log viewer                     | lnav                     |                          | 0 |
+inxi       | inxi system info                    | inxi                     |                          | 0 |
+github     | GitHub CLI (gh)                     | github-cli               |                          | 0 |
+node       | Node.js + npm                       | nodejs npm               |                          | 0 |
+docker     | Docker + Compose                    | docker docker-compose    |                          | 0 | docker.service
+tailscale  | Tailscale VPN                       | tailscale                |                          | 0 | tailscaled.service
+ollama     | Ollama (local AI models)            | ollama                   |                          | 0 | ollama.service
+pokemon    | Pokémon colorscripts                |                          | pokemon-colorscripts-git | 0 |

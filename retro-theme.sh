@@ -21,7 +21,6 @@
 #   retro-theme --restore-spotify / --restore-discord → put those apps back to their own look
 #   retro-theme --steam        → Steam theme (needs Millennium); --restore-steam puts Steam back
 #   retro-theme --discord      → (re)apply the Discord theme for Vencord / Vesktop (done automatically on switches)
-#   retro-theme --badge mk2|mk3 → which mission badge the wallpapers, lock/login/logout and boot screens show
 #   retro-theme --design retro|new-age → retro (btop / ASCII-art look) or new age (stripes and sticker badges) designs
 #   retro-theme --autohide on|off → hide the bar while the focused workspace has no windows
 #   retro-theme --animations   → use the Retro Orbit docking window animations
@@ -426,8 +425,8 @@ case "${1:-}" in
       sudo systemctl start --no-block retro-orbit-boot.service 2>/dev/null || true
       echo "$parts" > "$RETRO_DIR/boot-parts"
       touch "$RETRO_DIR/.boot-enabled"
-      cat "$RETRO_DIR/badge" 2>/dev/null > "$RETRO_DIR/.boot-badge" || echo mk3 > "$RETRO_DIR/.boot-badge"
-      echo "Boot screens done (badge: $(tr 'a-z' 'A-Z' < "$RETRO_DIR/.boot-badge")). You'll see them at the next reboot."
+      echo orbit > "$RETRO_DIR/.boot-badge"
+      echo "Boot screens done. You'll see them at the next reboot."
     else
       exit 1
     fi
@@ -624,23 +623,6 @@ STEAMPY
     for d in $(steam_dirs); do rm -rf "$d/millennium/themes/$STEAM_THEME" "$d/steamui/skins/$STEAM_THEME"; done
     rm -f "$RETRO_DIR/.steam-enabled" "$RETRO_DIR/steam-theme.before"; touch "$RETRO_DIR/.steam-skip"
     echo "Retro Orbit Steam theme removed; Steam is back to its previous theme."; exit 0 ;;
-  --badge)
-    want="$(printf '%s' "${2:-}" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')"
-    SRC="${RETRO_SRC:-$HOME/.local/share/retro-orbit}"
-    if [ -z "$want" ]; then echo "Current badge: $(cat "$RETRO_DIR/badge" 2>/dev/null || echo mk3)"; exit 0; fi
-    if [ "$want" != "mk3" ] && [ ! -d "$SRC/variants/$want" ]; then
-      echo "No '$want' badge set. Available: mk3 $(for d in "$SRC"/variants/*/; do [ -d "$d" ] && basename "$d"; done | tr '\n' ' ')"; exit 1
-    fi
-    [ -f "$SRC/install.sh" ] || { echo "Retro Orbit's files aren't in $SRC — run the setup command once first."; exit 1; }
-    echo "$want" > "$RETRO_DIR/badge"
-    echo "Switching the mission badge to ${want^^}…"
-    RETRO_FROM_SETUP=1 bash "$SRC/install.sh" "$(cat "$STATE" 2>/dev/null || echo orbit)" >/dev/null || exit 1
-    echo "Done — wallpapers, lock, login and logout screens now show ${want^^}."
-    if [ -f "$RETRO_DIR/.boot-enabled" ]; then
-      echo "Now the boot menu and boot splash:"
-      exec bash "$RETRO_DIR/retro-theme.sh" --boot
-    fi
-    exit 0 ;;
   --design)
     # retro = btop / ASCII-art look (variants/retro/, laid over the new age files on install); new age = the original
     cur="$(cat "$RETRO_DIR/design" 2>/dev/null || echo new-age)"

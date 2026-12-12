@@ -2,12 +2,12 @@
 made from them: logout, boot menu, drifting-star layer; plus the boot splash badge and the
 early-boot logo).
 
-    python3 variants/make.py MK2      → variants/mk2/  (same layout as the repo; overlaid on install)
+    python3 variants/make.py          → variants/orbit/ (same layout as the repo; copy it over the repo to rebuild)
 """
 import os, subprocess, sys
 from PIL import Image, ImageEnhance
 
-badge = sys.argv[1] if len(sys.argv) > 1 else "MK2"
+badge = sys.argv[1] if len(sys.argv) > 1 else "ORBIT"
 os.environ["RETRO_BADGE"] = badge
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 OUT = os.path.join(HERE, badge.lower())
@@ -42,7 +42,7 @@ for key, t in wall.THEMES.items():
 <circle cx="150" cy="150" r="128" fill="{t['badge']}"/>
 <g clip-path="url(#c)"><circle cx="150" cy="350" r="134" fill="{s[1]}"/><circle cx="150" cy="350" r="118" fill="{s[2]}"/><circle cx="150" cy="350" r="102" fill="{s[3]}"/></g>
 <path d="M150 58 l9 22 l22 9 l-22 9 l-9 22 l-9 -22 l-22 -9 l22 -9 Z" fill="{t['ink']}"/>
-<text x="150" y="176" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="56" letter-spacing="4" fill="{t['ink']}">{badge}</text>
+<text x="150" y="176" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="{56 if len(badge) <= 3 else 48}" letter-spacing="4" fill="{t['ink']}">{badge}</text>
 </svg>"""
     d = os.path.join(OUT, "boot", "plymouth", FILE)
     png(svg, os.path.join(d, "badge.png"), 300, 300)

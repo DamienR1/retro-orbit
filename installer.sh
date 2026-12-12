@@ -6,7 +6,8 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SETUP_URL="https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh"
+RAW="https://raw.githubusercontent.com/DamienR1/retro-orbit/main"
+SETUP_URL="$RAW/setup.sh"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 RETRO_DIR="$CFG/retro-orbit"
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
@@ -53,7 +54,7 @@ itemhelp_color = (WHITE,BLUE,OFF)
 EOF
 export DIALOGRC="$RC"
 
-STEPS=(pre-flight theme design desktop system apps install)
+STEPS=(pre-flight theme design desktop system extras apps install)
 step_title() { printf 'RETRO ORBIT ── installer ── step %s/%s: %s' "$(( $1 + 1 ))" "${#STEPS[@]}" "${STEPS[$1]}"; }
 # d <step> <dialog args…> → the choice on stdout; returns dialog's status (0 next, 1 back, 255 esc)
 d() { local s="$1"; shift
@@ -77,7 +78,15 @@ declare -A PICK=(
   [login]=1 [apps]=1 [grub]="$([ "$GRUB" = yes ] && echo 1 || echo 0)" [splash]=1 [logo]=0 [snapshots]="$SNAP_OK"
   [starship]=1 [fetch]=1 [spotify]=0 [steam]=0
 )
-THEME=orbit; DESIGN=retro; BADGE=mk3; LAYOUT=btop
+THEME=orbit; DESIGN=retro; LAYOUT=btop
+# the app catalog (apps.list in the repo): key | label | repo pkgs | AUR pkgs | default | services
+APPS="$HERE/apps.list"
+[ -f "$APPS" ] || { APPS="$(mktemp)"; curl -fsSL "$RAW/apps.list" -o "$APPS" || : > "$APPS"; }
+APP_KEYS=""
+while IFS='|' read -r key label _ _ def _; do
+  key="$(echo $key)"; case "$key" in ''|'#'*) continue ;; esac
+  APP_KEYS+="$key "; PICK[app_$key]="$(echo $def)"; LABEL[app_$key]="$(echo $label)"
+done < "$APPS"
 [ -f "$RETRO_DIR/current" ] && THEME="$(cat "$RETRO_DIR/current")"
 
 set_checks() {  # set_checks "<keys in the list>" "<checked keys>"
@@ -124,10 +133,7 @@ while :; do
     fi
     items=(); for ((j=0; j<${#L[@]}; j+=2)); do items+=("${L[j]}" "${L[j+1]}" "$([ "${L[j]}" = "$LAYOUT" ] && echo on || echo off)"); done
     r="$(d $i --title " bar layout " --radiolist "Bar layout (SUPER+ALT+B changes it later):" 13 64 $(( ${#L[@]} / 2 )) "${items[@]}")" || continue
-    LAYOUT="$r"
-    r="$(d $i --title " badge " --radiolist "Mission badge on wallpapers, lock, login and boot screens:" 10 64 2 \
-      mk3 "MK3" "$([ $BADGE = mk3 ] && echo on || echo off)" mk2 "MK2" "$([ $BADGE = mk2 ] && echo on || echo off)")" || continue
-    BADGE="$r"; i=$((i+1)) ;;
+    LAYOUT="$r"; i=$((i+1)) ;;
   desktop)
     K="widgets live anim solid autohide clock24 sounds fuel"
     r="$(d $i --separate-output --title " desktop " --checklist "SPACE checks / unchecks:" 17 76 8 \
@@ -151,22 +157,31 @@ while :; do
       snapshots "btrfs snapshot before every update$([ "$SNAP_OK" = 1 ] || echo ' - needs btrfs + GRUB')" "$(on snapshots)")" \
       || { i=$((i-1)); continue; }
     set_checks "$K" "$r"; i=$((i+1)) ;;
-  apps)
+  extras)
     K="starship fetch spotify steam"
-    r="$(d $i --separate-output --title " apps " --checklist "SPACE checks / unchecks:" 13 78 4 \
+    r="$(d $i --separate-output --title " extras " --checklist "SPACE checks / unchecks:" 13 78 4 \
       starship "starship shell prompt in theme colors" "$(on starship)" \
       fetch    "orbit-fetch: pixel planet + system info in new terminals" "$(on fetch)" \
       spotify  "Spotify + Spicetify theme" "$(on spotify)" \
-      steam    "Steam theme via Millennium (if Steam is installed)" "$(on steam)")" || { i=$((i-1)); continue; }
+      steam    "Steam theme via Millennium (once Steam has run)" "$(on steam)")" || { i=$((i-1)); continue; }
     set_checks "$K" "$r"; i=$((i+1)) ;;
+  apps)
+    [ -n "$APP_KEYS" ] || { i=$((i+1)); continue; }
+    items=(); for k in $APP_KEYS; do items+=("$k" "${LABEL[app_$k]}" "$(on app_$k)"); done
+    K=""; for k in $APP_KEYS; do K+="app_$k "; done
+    r="$(d $i --separate-output --title " apps " --checklist "Apps to install (SPACE checks / unchecks; the list scrolls):" 22 70 14 "${items[@]}")" \
+      || { i=$((i-1)); continue; }
+    set_checks "$K" "$(for k in $r; do echo "app_$k"; done)"; i=$((i+1)) ;;
   install)
     yes_list=""; no_list=""
+    app_list=""; for a in $APP_KEYS; do [ "${PICK[app_$a]}" = 1 ] && app_list+="${LABEL[app_$a]%% (*} · "; done
+    app_list="${app_list% · }"
     for k in widgets live anim solid autohide clock24 sounds fuel login apps grub splash logo snapshots starship fetch spotify steam; do
       [ "${PICK[$k]}" = 1 ] && yes_list+="${LABEL[$k]} · " || no_list+="${LABEL[$k]} · "; done
     yes_list="${yes_list% · }"; no_list="${no_list% · }"
     d $i --title " review " --yes-label "Install" --no-label "Back" --yesno \
 "  theme ....... \Zb$THEME\Zn
-  design ...... $DESIGN  ·  bar: $LAYOUT  ·  badge: ${BADGE^^}
+  design ...... $DESIGN  ·  bar: $LAYOUT
 
   \Z3[■] on:\Zn
 $(echo "$yes_list" | fold -s -w 60 | sed 's/^/    /')
@@ -174,8 +189,11 @@ $(echo "$yes_list" | fold -s -w 60 | sed 's/^/    /')
   [ ] off:
 $(echo "$no_list" | fold -s -w 60 | sed 's/^/    /')
 
+  \Z3apps:\Zn
+$(echo "${app_list:-none}" | fold -s -w 60 | sed 's/^/    /')
+
   Install now? It takes a few minutes; sudo asks for your
-  password once. Everything can be changed later with retro-theme." 22 70 && break || i=$((i-1)) ;;
+  password once. Everything can be changed later with retro-theme." 26 70 && break || i=$((i-1)) ;;
   esac
 done
 clear
@@ -184,7 +202,7 @@ mkdir -p "$RETRO_DIR"
 PICKS="$RETRO_DIR/install-picks"
 { echo "layout=$LAYOUT"; for k in "${!PICK[@]}"; do echo "$k=${PICK[$k]}"; done; } | sort > "$PICKS"
 if [ "$DRY" = 1 ]; then
-  echo "theme=$THEME design=$DESIGN badge=$BADGE"; cat "$PICKS"; exit 0
+  echo "theme=$THEME design=$DESIGN"; cat "$PICKS"; exit 0
 fi
 echo "$DESIGN" > "$RETRO_DIR/design"   # install.sh reads it
 
@@ -193,4 +211,4 @@ if [ ! -f "$SETUP" ]; then
   SETUP="$(mktemp)"; curl -fsSL "$SETUP_URL" -o "$SETUP"
 fi
 rm -f "$RC"
-exec bash "$SETUP" --picks="$PICKS" --badge="$BADGE" "$THEME"
+exec bash "$SETUP" --picks="$PICKS" "$THEME"

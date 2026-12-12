@@ -15,7 +15,6 @@
 # you haven't set up yet.
 #
 # Options (after "bash -s --"):  <theme>   --yes (accept every extra)   --no-extras   --skip-hyprland
-#                                --badge=mk2 (mission badge text; default mk3)
 #                                --reask (ask again about every optional extra you haven't turned on)
 
 set -euo pipefail
@@ -25,10 +24,9 @@ SDDM_THEME_REPO="${RETRO_SDDM_THEME:-https://github.com/JaKooLit/simple-sddm-2.g
 SRC="$HOME/.local/share/retro-orbit"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 RETRO_DIR="$CFG/retro-orbit"
-THEME=""; YES=0; EXTRAS=1; SKIP_HYPR=0; BADGE=""; REASK=0; PICKS=""
+THEME=""; YES=0; EXTRAS=1; SKIP_HYPR=0; REASK=0; PICKS=""
 for a in "$@"; do
   case "$a" in
-    --badge=*) BADGE="${a#--badge=}" ;;
     --picks=*) PICKS="${a#--picks=}" ;;   # answers from installer.sh: one key=1|0 per line
     --yes|-y) YES=1 ;;
     --no-extras) EXTRAS=0 ;;
@@ -96,6 +94,8 @@ PKGS=(
   python python-gobject librsvg ffmpeg libnotify jq imagemagick
   ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji papirus-icon-theme adw-gtk-theme nwg-look nwg-displays
   zsh starship fastfetch
+  # opened by bar modules: audio visualizer, CPU / memory and GPU monitors
+  cava btop nvtop
 )
 if [ "$SKIP_HYPR" = 0 ]; then
   head_ "Step 1 of 3 — Hyprland and packages"
@@ -152,7 +152,6 @@ if [ -z "$THEME" ]; then
   fi
   THEME="${THEME:-orbit}"
 fi
-if [ -n "$BADGE" ]; then mkdir -p "$RETRO_DIR"; printf '%s\n' "$BADGE" | tr 'A-Z' 'a-z' > "$RETRO_DIR/badge"; fi
 ( cd "$SRC" && RETRO_FROM_SETUP=1 bash ./install.sh "$THEME" )
 RT="$RETRO_DIR/retro-theme.sh"
 pk() { pick "$1" && echo 0 || echo $?; }   # pick's answer as text, safe under set -e
@@ -168,6 +167,31 @@ if [ -n "$PICKS" ]; then
 fi
 # Step 1 installed SDDM and its theme, so the login screen is part of the base install
 [ -f "$RETRO_DIR/.login-enabled" ] || ! ask login "Theme the login screen (SDDM)?" y || "$RT" --login <"${TTY:-/dev/null}" || warn "Login screen step failed — retry: retro-theme --login"
+
+# Apps picked in installer.sh (apps.list: key | label | repo pkgs | AUR pkgs | default | services)
+if [ -n "$PICKS" ] && [ -f "$SRC/apps.list" ]; then
+  REPO_PKGS=(); AUR_PKGS=(); SERVICES=(); WANT_STEAM=0
+  while IFS='|' read -r key _ rp ap _ sv; do
+    key="$(echo $key)"; case "$key" in ''|'#'*) continue ;; esac
+    [ "$(pk "app_$key")" = 0 ] || continue
+    REPO_PKGS+=($rp); AUR_PKGS+=($ap); SERVICES+=($sv)
+    [ "$key" = steam ] && WANT_STEAM=1
+  done < "$SRC/apps.list"
+  if [ $(( ${#REPO_PKGS[@]} + ${#AUR_PKGS[@]} )) -gt 0 ]; then
+    head_ "Apps you picked"
+    if [ "$WANT_STEAM" = 1 ] && ! grep -q '^\[multilib\]' /etc/pacman.conf; then
+      say "Steam needs the multilib repo — turning it on in /etc/pacman.conf"
+      sudo sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+      sudo pacman -Sy
+    fi
+    [ ${#REPO_PKGS[@]} -gt 0 ] && { sudo pacman -S --needed --noconfirm "${REPO_PKGS[@]}" || warn "Some apps didn't install: ${REPO_PKGS[*]}"; }
+    [ ${#AUR_PKGS[@]} -gt 0 ] && { aur "${AUR_PKGS[@]}" || warn "Some AUR apps didn't install: ${AUR_PKGS[*]}"; }
+    for sv in "${SERVICES[@]}"; do sudo systemctl enable --now "$sv" >/dev/null 2>&1 || warn "Couldn't start $sv"; done
+    if printf '%s\n' "${SERVICES[@]}" | grep -qx docker.service; then
+      sudo usermod -aG docker "$USER" && say "Docker: you're in the docker group after you log out and back in."
+    fi
+  fi
+fi
 
 # ------------------------------------------------------------------ 3. extras
 if [ "$EXTRAS" = 1 ]; then
@@ -200,10 +224,10 @@ if [ "$EXTRAS" = 1 ]; then
       say "Boot screens: left as they are."
     fi
   fi
-  # boot screens were set up with a different badge (or before badges were tracked): refresh them
+  # boot screens still show the old MK2 / MK3 badge: refresh them to ORBIT
   if [ -f "$RETRO_DIR/.boot-enabled" ] && \
-     [ "$(cat "$RETRO_DIR/badge" 2>/dev/null || echo mk3)" != "$(cat "$RETRO_DIR/.boot-badge" 2>/dev/null || echo unknown)" ]; then asked=1
-    ask "Update your boot screens to the $(tr 'a-z' 'A-Z' < "$RETRO_DIR/badge" 2>/dev/null || echo MK3) badge? (asks for your password, ~1 min)" y && { "$RT" --boot <"${TTY:-/dev/null}" || warn "Boot step failed — retry: retro-theme --boot"; }
+     [ "$(cat "$RETRO_DIR/.boot-badge" 2>/dev/null)" != orbit ]; then asked=1
+    ask "Update your boot screens to the ORBIT badge? (asks for your password, ~1 min)" y && { "$RT" --boot <"${TTY:-/dev/null}" || warn "Boot step failed — retry: retro-theme --boot"; }
   fi
   if [ ! -f "$RETRO_DIR/.snapshots-enabled" ] && [ ! -f "$RETRO_DIR/.snapshots-offered" ] && \
      [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && command -v grub-mkconfig >/dev/null 2>&1; then asked=1

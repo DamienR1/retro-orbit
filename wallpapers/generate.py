@@ -1,4 +1,4 @@
-"""Retro Orbit wallpapers: starfield + topo contours + sweeping stripes + MK3 badge.
+"""Retro Orbit wallpapers: starfield + topo contours + sweeping stripes + ORBIT badge.
 Regenerate:  python3 generate.py . && for n in orbit expedition red-planet; do rsvg-convert -w 1920 -h 1080 $n.svg -o $n.png; done
 """
 import sys
@@ -8,7 +8,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 W, H = 1920, 1080
-BADGE = __import__("os").environ.get("RETRO_BADGE", "MK3")   # text on the mission badge
+BADGE = __import__("os").environ.get("RETRO_BADGE", "ORBIT")   # text on the mission badge
 
 THEMES = {
     "orbit": dict(
@@ -104,7 +104,7 @@ def badge_svg(t, cx=1490, cy=322, r=118):
     star = (f'<path d="M {cx} {cy - 78} l 7 18 l 18 7 l -18 7 l -7 18 l -7 -18 l -18 -7 l 18 -7 Z" '
             f'fill="{t["ink"]}"/>')
     dots = "".join(f'<circle cx="{cx + dx}" cy="{cy + 36}" r="2.6" fill="{t["ink"]}"/>' for dx in (-48, -24, 0, 24, 48))
-    fs = 44 if len(t["name"]) <= 4 else (26 if len(t["name"]) <= 8 else 20)
+    fs = 44 if len(t["name"]) <= 4 else (40 if len(t["name"]) <= 5 else (26 if len(t["name"]) <= 8 else 20))
     return f"""
 <clipPath id="bclip"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>
 <circle cx="{cx}" cy="{cy}" r="{r + 14}" fill="{t['ring']}"/>

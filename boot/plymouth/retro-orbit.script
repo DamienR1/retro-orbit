@@ -1,5 +1,5 @@
 // Retro Orbit — Plymouth boot splash
-// MK3 badge in the middle, a rocket launching along the dotted trail, countdown dots.
+// ORBIT badge in the middle, a rocket launching along the dotted trail, countdown dots.
 // Artwork is drawn for 1080p and scaled to the screen.
 
 sw = Window.GetWidth();
@@ -14,7 +14,7 @@ bg_image = Image("bg.png");
 bg_sprite = Sprite(bg_image.Scale(sw, sh));
 bg_sprite.SetPosition(0, 0, -100);
 
-// ---- MK3 badge
+// ---- ORBIT badge
 badge_image = Image("badge.png");
 bw = badge_image.GetWidth() * s;
 bh = badge_image.GetHeight() * s;

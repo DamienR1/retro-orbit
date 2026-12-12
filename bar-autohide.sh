@@ -43,6 +43,8 @@ daemon() {
     if [ -z "$p" ]; then sleep 1; continue; fi
     # a new bar (theme switch, refresh.sh) starts visible; Hyprland can't report waybar's own hidden state
     if [ "$p" != "$pid" ]; then pid="$p"; shown=1; fi
+    # a just-started waybar drops SIGUSR1 until its bars exist, which would invert the hidden state for good
+    if [ "$(ps -o etimes= -p "$pid" 2>/dev/null | tr -d ' ')" -lt 2 ] 2>/dev/null; then sleep 0.5; continue; fi
     if empty_workspace; then want=0; else want=1; fi
     if [ "$want" != "$shown" ]; then kill -USR1 "$pid" 2>/dev/null && shown="$want"; fi
     sleep 0.3

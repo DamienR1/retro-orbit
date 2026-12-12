@@ -87,7 +87,7 @@ def plymouth(key, p, t):
 <circle cx="150" cy="150" r="128" fill="{t['badge']}"/>
 <g clip-path="url(#c)"><circle cx="150" cy="350" r="134" fill="{s[1]}"/><circle cx="150" cy="350" r="118" fill="{s[2]}"/><circle cx="150" cy="350" r="102" fill="{s[3]}"/></g>
 <path d="M150 58 l9 22 l22 9 l-22 9 l-9 22 l-9 -22 l-22 -9 l22 -9 Z" fill="{t['ink']}"/>
-<text x="150" y="176" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="56" letter-spacing="4" fill="{t['ink']}">MK3</text>
+<text x="150" y="176" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="48" letter-spacing="4" fill="{t['ink']}">ORBIT</text>
 </svg>"""
     svg_png(badge, os.path.join(out, "badge.png"), 300, 300)
     # early-boot splash (replaces the Arch logo the kernel image shows before Plymouth):

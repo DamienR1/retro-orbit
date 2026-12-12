@@ -1,18 +1,17 @@
 """Build the "retro" design: the btop / ASCII-art look, as an overlay on the new age files.
 
-    python3 variants/make_retro.py        → variants/retro/      (MK3 badge, every file)
-    python3 variants/make_retro.py MK2    → variants/retro-mk2/  (only the files that carry the badge)
+    python3 variants/make_retro.py        → variants/retro/      (ORBIT badge, every file)
 
 install.sh copies variants/retro/ over the installed files when the design is "retro"
-(retro-theme --design retro), then variants/retro-<badge>/ when that exists.
+(retro-theme --design retro).
 Needs rsvg-convert and ImageMagick (magick). Output is committed, so installs need neither.
 """
 import os, re, shutil, subprocess, sys
 from xml.sax.saxutils import escape
 
-BADGE = (sys.argv[1] if len(sys.argv) > 1 else "MK3").upper()
+BADGE = (sys.argv[1] if len(sys.argv) > 1 else "ORBIT").upper()
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-OUT = os.path.join(HERE, "retro" if BADGE == "MK3" else "retro-" + BADGE.lower())
+OUT = os.path.join(HERE, "retro" if BADGE == "ORBIT" else "retro-" + BADGE.lower())
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 import ascii_planet as ap  # noqa: E402
 from ascii_planet import FONT, CW, deep, text_rows, planet_svg  # noqa: E402
@@ -106,7 +105,7 @@ def frame(x, y, w, h, color, title="", tcolor=None, size=16, fill="none"):
 def build(key):
     p = palette(key); F = p["FILE"]; D = deep(p["BG"])
     pr = lambda *a: os.path.join(OUT, *a)
-    badge_only = BADGE != "MK3"
+    badge_only = BADGE != "ORBIT"
     if not badge_only:
         # wallpaper: ringed planet on the darkest shade
         png(ap.wallpaper_svg(p, key), pr("wallpapers", key + ".png"), 1920, 1080)
@@ -165,7 +164,7 @@ def build(key):
         tmp = pr("extras", "homarr", "_tmp.png")
         png(svg(2560, 1440, hb, D), tmp, 2560, 1440)
         run(["magick", tmp, "-quality", "88", pr("extras", "homarr", f"homarr-{key}.jpg")]); os.remove(tmp)
-    # badge-bearing files (MK3 and MK2 sets)
+    # badge-bearing files
     os.makedirs(pr("extras", "badges"), exist_ok=True)
     open(pr("extras", "badges", f"badge-{key}.svg"), "w").write(badge_svg(p, 220, 220) + "\n")
     pl = pr("boot", "plymouth", F)
@@ -265,4 +264,4 @@ if __name__ == "__main__":
     if os.path.isdir(OUT): shutil.rmtree(OUT)
     keys = sorted(f[:-8] for f in os.listdir(os.path.join(ROOT, "themes")) if f.endswith(".palette"))
     for k in keys: build(k)
-    if BADGE == "MK3": templates()
+    if BADGE == "ORBIT": templates()
