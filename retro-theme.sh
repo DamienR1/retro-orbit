@@ -100,10 +100,14 @@ PY
   mkdir -p "$HYPR/generated"
   printf -- '-- Retro Orbit theme colors (written by retro-theme)\nhl.config({ %s })\n' "$borders" > "$HYPR/generated/colors.lua"
   command -v hyprctl >/dev/null 2>&1 && hyprctl eval "hl.config({ $borders })" >/dev/null 2>&1 || true
-  command -v swaync-client >/dev/null 2>&1 && swaync-client --reload-css >/dev/null 2>&1 || true
+  swaync_cmd --reload-css
 }
 
 CFG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+# swaync-client blocks (D-Bus tries to start swaync) when no swaync is running, e.g. setup.sh on a TTY
+[ -n "${WAYLAND_DISPLAY:-}" ] || notify-send() { :; }   # no session (setup on a TTY): nothing to show it on
+swaync_cmd() { pgrep -x swaync >/dev/null 2>&1 && timeout 3 swaync-client "$@" >/dev/null 2>&1; return 0; }
 
 save_original() {  # save_original <file> <name>  — keep the first non-Retro version once
   local f="$1" dst="$RETRO_DIR/originals/$2"
@@ -213,7 +217,7 @@ apply_extras() {  # cursor, folder icons, sounds (palette must be loaded)
   local sw="$CFG_HOME/swaync/config.json"
   if [ -f "$sw" ] && command -v python3 >/dev/null && ! grep -q 'retro-orbit-beep' "$sw"; then
     save_original "$sw" swaync-config.json
-    python3 - "$sw" "$RETRO_DIR/extras/notify-sound.sh" <<'PY' && { command -v swaync-client >/dev/null && swaync-client -R >/dev/null 2>&1; true; }
+    python3 - "$sw" "$RETRO_DIR/extras/notify-sound.sh" <<'PY' && swaync_cmd -R
 import json, sys
 path, hook = sys.argv[1], sys.argv[2]
 d = json.load(open(path))
@@ -497,7 +501,7 @@ case "${1:-}" in
     fi
     rm -f "$RETRO_DIR/.apps-enabled"
     touch "$RETRO_DIR/.apps-skip"
-    command -v swaync-client >/dev/null && { swaync-client -R; swaync-client --reload-css; } >/dev/null 2>&1
+    swaync_cmd -R; swaync_cmd --reload-css
     echo "Original notification, GTK, Qt, cursor, icon and sound settings restored"
     exit 0 ;;
   --restore-login)
