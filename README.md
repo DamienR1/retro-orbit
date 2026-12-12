@@ -243,7 +243,7 @@ It updates JaKooLit's `simple_sddm_2` theme settings to match: the current Retro
 There are three separate boot pieces. Setup asks about each one; they need your password, because they change boot settings.
 
 - **Boot menu (`grub`):** The current theme's wallpaper (dimmed), "Select launch vehicle", boot entries with the selected one in a sticker pill, a "Launch in N s" countdown and key hints.
-- **Boot splash (`splash`):** A big ORBIT badge, a rocket launching along a dotted trail, countdown dots and "Launching…" while Linux starts (Plymouth). If the system ever asks for a password at boot, it appears in a sticker pill.
+- **Boot splash (`splash`):** The retro star in the middle of the theme's darkest shade, pulsing with a soft accent glow, and a row of loading squares that fill one by one while Linux starts (Plymouth; images from `python3 boot/splash.py`). If the system ever asks for a password at boot, it appears in a sticker pill.
 - **Boot logo (`logo`):** Your mission badge instead of the Arch logo at the very start (only on systems whose kernel images show a logo).
 
 To pick them by hand, list the ones you want:

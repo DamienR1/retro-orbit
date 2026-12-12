@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=Retro Orbit
-Description=Retro Orbit mission splash: ORBIT badge, a launching rocket and countdown dots
+Description=Retro Orbit: a pulsing star and loading squares
 ModuleName=script
 
 [script]
