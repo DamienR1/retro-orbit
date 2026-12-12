@@ -4,6 +4,10 @@ root|󰀻  Apps|$RD/launcher.sh
 root|󰏘  Appearance|@appearance
 root|󰔡  Toggles|@toggles
 root|󰄀  Capture|@capture
+root|󰔛  Tools|@tools
+root|󰏗  Install|@install
+root|󰆴  Remove|@remove
+root|󰚰  Update|retro-orbit update
 root|󰒓  Setup|@setup
 root|󰐥  System|@system
 appearance|Theme…|retro-orbit theme pick
@@ -23,14 +27,28 @@ toggles|Hide bar on empty workspaces|retro-orbit toggle autohide
 toggles|Sound effects|retro-orbit toggle sounds
 toggles|Desktop widgets|retro-orbit toggle widgets
 toggles|Animated wallpaper|retro-orbit toggle live
+toggles|Screensaver|retro-orbit toggle screensaver
 capture|Area|retro-orbit capture area
 capture|Window|retro-orbit capture window
 capture|Whole screen|retro-orbit capture now
 capture|Whole screen in 5 s|retro-orbit capture in5
+capture|Text from an area (copy it)|retro-orbit capture text
+capture|Record an area (again: stop)|retro-orbit capture record area
+capture|Record the screen (again: stop)|retro-orbit capture record screen
+tools|Set a reminder…|retro-orbit reminder
+tools|Waiting reminders|retro-orbit reminder list
+tools|Clear reminders|retro-orbit reminder clear
+tools|Time, battery and weather|retro-orbit notice
+install|Apps and AI tools…|retro-orbit app install
+install|Web app…|retro-orbit app web
+remove|Apps and AI tools…|retro-orbit app remove
+remove|Web app…|retro-orbit app web-remove
 setup|Keybinds|$BIN/keyhints.sh
 setup|Edit my settings (user.lua)|kitty -e ${EDITOR:-nano} $HOME/.config/hypr/user.lua
 setup|Edit monitors (monitors.lua)|kitty -e ${EDITOR:-nano} $HOME/.config/hypr/monitors.lua
 setup|Clipboard history|$RD/clipboard.sh
+system|Update everything|retro-orbit update
+system|Screensaver|retro-orbit system screensaver
 system|Lock|retro-orbit system lock
 system|Log out|retro-orbit system logout
 system|Reboot|retro-orbit system reboot

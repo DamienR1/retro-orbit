@@ -66,20 +66,21 @@ d() { local s="$1"; shift
 on() { [ "${PICK[$1]}" = 1 ] && echo on || echo off; }
 declare -A LABEL=([widgets]="widgets" [live]="animated wallpaper" [anim]="animations" [solid]="solid windows" [autohide]="auto-hide bar"
   [clock24]="24-hour clock" [sounds]="UI sounds" [fuel]="battery alerts" [login]="login screen" [apps]="GTK/Qt apps" [grub]="GRUB menu"
-  [splash]="boot splash" [logo]="boot logo" [snapshots]="snapshots" [starship]="starship" [fetch]="orbit-fetch" [pokefetch]="pokéfetch" [spotify]="Spicetify" [vencord]="Vencord" [steam]="Millennium")
+  [splash]="boot splash" [logo]="boot logo" [nvidia]="NVIDIA driver" [snapshots]="snapshots" [starship]="starship" [fetch]="orbit-fetch" [pokefetch]="pokéfetch" [spotify]="Spicetify" [vencord]="Vencord" [steam]="Millennium")
 
 # ---- pre-flight: what this PC has decides which options make sense
 NET="no"; curl -fsI --max-time 5 https://archlinux.org >/dev/null 2>&1 && NET="yes"
 FREE="$(df -h --output=avail "$HOME" | tail -1 | tr -d ' ')"
 FS="$(findmnt -no FSTYPE / 2>/dev/null || echo ?)"
 GRUB="no"; { [ -d /boot/grub ] || command -v grub-mkconfig >/dev/null 2>&1; } && GRUB="yes"
+GPU=""; for v in /sys/bus/pci/devices/*/vendor; do [ "$(cat "$v")" = 0x10de ] && case "$(cat "${v%vendor}class")" in 0x03*) GPU=nvidia ;; esac; done
 BAT="no"; ls /sys/class/power_supply/*/type 2>/dev/null | xargs -r cat | grep -q Battery && BAT="yes"
 HYPR="not yet (setup installs it)"; command -v Hyprland >/dev/null 2>&1 && HYPR="$(Hyprland --version 2>/dev/null | head -1 | cut -c1-40)"
 SNAP_OK=0; [ "$FS" = btrfs ] && [ "$GRUB" = yes ] && SNAP_OK=1
 
 declare -A PICK=(
   [widgets]=1 [live]=0 [anim]=1 [solid]=1 [autohide]=0 [clock24]=1 [sounds]=1 [fuel]="$([ "$BAT" = yes ] && echo 1 || echo 0)"
-  [login]=1 [apps]=1 [grub]="$([ "$GRUB" = yes ] && echo 1 || echo 0)" [splash]=1 [logo]=0 [snapshots]="$SNAP_OK"
+  [login]=1 [apps]=1 [grub]="$([ "$GRUB" = yes ] && echo 1 || echo 0)" [splash]=1 [logo]=0 [snapshots]="$SNAP_OK" [nvidia]="$([ "$GPU" = nvidia ] && echo 1 || echo 0)"
   [starship]=1 [fetch]=1 [pokefetch]=0 [spotify]=0 [vencord]=0 [steam]=0
 )
 THEME=orbit; DESIGN=retro; LAYOUT=btop; FETCH=orbit
@@ -115,6 +116,7 @@ while :; do
   root filesystem . $FS $([ "$SNAP_OK" = 1 ] && echo '(snapshots possible)')
   GRUB ............ $GRUB
   battery ......... $BAT
+  NVIDIA GPU ...... $([ "$GPU" = nvidia ] && echo yes || echo no)
   Hyprland ........ $HYPR
 
   Setup installs Hyprland and about 60 packages from the Arch
@@ -156,14 +158,14 @@ while :; do
       fuel     "low-battery alerts + charger chime" "$(on fuel)")" || { i=$((i-1)); continue; }
     set_checks "$K" "$r"; i=$((i+1)) ;;
   system)
-    K="login apps grub splash logo snapshots"
-    r="$(d $i --separate-output --title " system (needs your password) " --checklist "SPACE checks / unchecks:" 15 78 6 \
+    K="login apps grub splash logo snapshots"; NV=(); [ "$GPU" = nvidia ] && { K+=" nvidia"; NV=(nvidia "NVIDIA driver (nvidia-open) + Hyprland settings" "$(on nvidia)"); }
+    r="$(d $i --separate-output --title " system (needs your password) " --checklist "SPACE checks / unchecks:" 16 78 7 \
       login     "login screen (SDDM) in your theme" "$(on login)" \
       apps      "GTK / Qt apps (Thunar, settings) in theme colors" "$(on apps)" \
       grub      "boot menu (GRUB)$([ "$GRUB" = yes ] || echo ' - not found here')" "$(on grub)" \
       splash    "boot splash animation (Plymouth)" "$(on splash)" \
       logo      "mission badge instead of the Arch logo at boot" "$(on logo)" \
-      snapshots "btrfs snapshot before every update$([ "$SNAP_OK" = 1 ] || echo ' - needs btrfs + GRUB')" "$(on snapshots)")" \
+      snapshots "btrfs snapshot before every update$([ "$SNAP_OK" = 1 ] || echo ' - needs btrfs + GRUB')" "$(on snapshots)" "${NV[@]}")" \
       || { i=$((i-1)); continue; }
     set_checks "$K" "$r"; i=$((i+1)) ;;
   extras)

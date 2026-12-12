@@ -37,8 +37,18 @@ say "Backups go to $BACKUP"
 # ------------------------------------------------------------------
 # Hyprland config: a config that isn't ours (KoolDots or any other) is backed up, then replaced
 # ------------------------------------------------------------------
+FRESH=0; [ -f "$RETRO_DIR/current" ] || FRESH=1   # no theme applied yet: a first install
+KEEP_MONITORS=""
 if [ -d "$HYPR" ] && [ ! -f "$HYPR/retro/settings.lua" ]; then
   backup "$HYPR"
+  # Keep the monitor layout: KoolDots keeps yours in UserConfigs/monitors.lua (its own monitors.lua is generated)
+  for m in "$HYPR/UserConfigs/monitors.lua" "$HYPR/monitors.lua"; do
+    grep -q 'hl.monitor(' "$m" 2>/dev/null || continue
+    KEEP_MONITORS="$(mktemp)"
+    { echo "-- Your monitors, carried over from your previous config ($m). install.sh never overwrites this file."
+      grep -v '^[[:space:]]*mirror = "0",\?$' "$m"; } > "$KEEP_MONITORS"   # KoolDots writes mirror = "0" for "no mirror"
+    break
+  done
   if [ -f "$HYPR/hyprlock.conf" ] && ! ours "$HYPR/hyprlock.conf"; then
     cp -f "$HYPR/hyprlock.conf" "$RETRO_DIR/hyprlock.conf.orig"   # retro-theme --restore-lock
   fi
@@ -49,7 +59,13 @@ mkdir -p "$HYPR/retro" "$HYPR/generated" "$HYPR/rofi/themes" "$HYPR/waybar/confi
 cp -f "$HERE/hypr/hyprland.lua" "$HERE/hypr/hypridle.conf" "$HYPR/"
 cp -f "$HERE"/hypr/retro/*.lua "$HYPR/retro/"
 cp -f "$HERE/hypr/rofi/config.rasi" "$HYPR/rofi/"
+[ -n "$KEEP_MONITORS" ] && { mv "$KEEP_MONITORS" "$HYPR/monitors.lua"; say "Kept your monitor layout in $HYPR/monitors.lua"; }
 for f in monitors.lua user.lua; do [ -f "$HYPR/$f" ] || cp "$HERE/hypr/$f" "$HYPR/$f"; done   # yours, never overwritten
+# A first install starts current: older installs' migrations (retro-orbit update) don't apply to it
+if [ "$FRESH" = 1 ] && [ -d "$HERE/migrations" ]; then
+  MIG_DONE="${XDG_STATE_HOME:-$HOME/.local/state}/retro-orbit/migrations"; mkdir -p "$MIG_DONE"
+  for m in "$HERE"/migrations/*.sh; do [ -e "$m" ] && touch "$MIG_DONE/$(basename "$m")"; done
+fi
 
 # kitty.conf: ours (a Retro Orbit one is kept, with your edits); anything else is backed up first
 if ! ours "$CFG/kitty/kitty.conf"; then
@@ -74,7 +90,7 @@ cp -r "$HERE/themes" "$HERE/templates" "$HERE/zsh" "$HERE/wlogout" "$RETRO_DIR/"
 cp "$HERE"/wallpapers/*.png "$RETRO_DIR/wallpapers/"
 rm -rf "$RETRO_DIR/lib"; cp -r "$HERE/lib" "$RETRO_DIR/"
 rm -rf "$RETRO_DIR/bin"; cp -r "$HERE/bin" "$RETRO_DIR/"; chmod +x "$RETRO_DIR"/bin/*.sh "$RETRO_DIR/bin/retro-orbit"
-cp "$HERE/menu.tsv" "$HERE/VERSION" "$RETRO_DIR/"   # the SUPER+SPACE menu, and the version retro-orbit reports
+cp "$HERE/menu.tsv" "$HERE/webapps.list" "$HERE/VERSION" "$RETRO_DIR/"   # the SUPER+SPACE menu, web apps it offers, the version
 rm -rf "$RETRO_DIR/animations"; cp -r "$HERE/animations" "$RETRO_DIR/"
 cp "$HERE/retro-theme.sh" "$HERE/sddm-apply.sh" "$HERE/boot-apply.sh" "$HERE/boot-sync.sh" "$HERE/snapshots-apply.sh" "$RETRO_DIR/"
 cp "$HERE/live-wallpaper.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/live-wallpaper.sh"

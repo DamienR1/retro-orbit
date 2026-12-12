@@ -1,0 +1,5 @@
+# Web apps offered by retro-orbit (menu → Install → Web app). One per line: name | URL | icon
+# icon: an icon name from the icon theme, or empty to fetch the site's own icon.
+Proxmox MK1      | https://192.168.1.201:8006    |
+Home Assistant   | http://192.168.1.117:8123     |
+Homarr           | https://mkcluster.com         |

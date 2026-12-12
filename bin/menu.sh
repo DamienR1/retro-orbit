@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Retro Orbit — the one menu (SUPER+SPACE, bar ◐ button). Entries come from menu.tsv.
-#   menu.sh [route]      → open at a route: root, appearance, toggles, capture, setup, system
+#   menu.sh [route]      → open at a route: root, appearance, toggles, capture, tools, install, remove, setup, system
 RD="${RETRO_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/retro-orbit}"
 RT="$RD/retro-theme.sh"; BIN="$RD/bin"
 export RD RT BIN PATH="$BIN:$PATH"   # menu commands use these; retro-orbit also works before ~/.local/bin is on PATH

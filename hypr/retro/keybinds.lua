@@ -71,6 +71,11 @@ bind("SUPER + SHIFT + Print", exec(BIN .. "/screenshot.sh area"))
 bind("ALT + Print", exec(BIN .. "/screenshot.sh window"))
 bind("SUPER + CTRL + Print", exec(BIN .. "/screenshot.sh in5"))
 bind("SUPER + SHIFT + S", exec(BIN .. "/screenshot.sh area"))
+-- daily tools (bin/tools.sh)
+bind("SUPER + ALT + O", exec(BIN .. "/tools.sh ocr"))
+bind("SUPER + CTRL + ALT + Print", exec(BIN .. "/tools.sh record area"))
+bind("SUPER + CTRL + R", exec(BIN .. "/tools.sh reminder"))
+bind("SUPER + ALT + N", exec(BIN .. "/tools.sh notice"))
 
 -- media keys (work on the lock screen too)
 local locked = { locked = true, repeating = true }
