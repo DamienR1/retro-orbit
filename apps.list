@@ -1,10 +1,15 @@
 # Optional apps offered by installer.sh (step "apps") and installed by setup.sh --picks.
 # key | menu label | Arch repo packages | AUR packages | checked by default (1/0) | services to enable
 # Steam turns on the multilib repo first. Docker also adds you to the docker group (log out and back in).
+# An app with neither package column runs extras/apps/<key>.sh instead (its own repo or installer).
+firefox    | Firefox browser                     | firefox                  |                          | 0 |
+chrome     | Google Chrome                       |                          | google-chrome            | 0 |
 brave      | Brave browser                       |                          | brave-bin                | 0 |
 discord    | Discord                             | discord                  |                          | 0 |
 obsidian   | Obsidian notes                      | obsidian                 |                          | 0 |
 steam      | Steam                               | steam                    |                          | 0 |
+spotify    | Spotify                             | spotify-launcher         |                          | 0 |
+signalrgb  | SignalRGB (RGB lighting)            |                          |                          | 0 |
 mpv        | mpv video player                    | mpv mpv-mpris            |                          | 1 |
 loupe      | Loupe image viewer                  | loupe                    |                          | 1 |
 mousepad   | Mousepad text editor                | mousepad                 |                          | 1 |
@@ -24,4 +29,6 @@ node       | Node.js + npm                       | nodejs npm               |   
 docker     | Docker + Compose                    | docker docker-compose    |                          | 0 | docker.service
 tailscale  | Tailscale VPN                       | tailscale                |                          | 0 | tailscaled.service
 ollama     | Ollama (local AI models)            | ollama                   |                          | 0 | ollama.service
+hermes     | Hermes Agent (Nous Research)        |                          |                          | 0 |
+craft      | Craft Anything (community AUR pkg)  |                          | craft-anything-bin       | 0 |
 pokemon    | Pokémon colorscripts                |                          | pokemon-colorscripts-git | 0 |

@@ -170,14 +170,15 @@ fi
 
 # Apps picked in installer.sh (apps.list: key | label | repo pkgs | AUR pkgs | default | services)
 if [ -n "$PICKS" ] && [ -f "$SRC/apps.list" ]; then
-  REPO_PKGS=(); AUR_PKGS=(); SERVICES=(); WANT_STEAM=0
+  REPO_PKGS=(); AUR_PKGS=(); SERVICES=(); SCRIPTS=(); WANT_STEAM=0
   while IFS='|' read -r key _ rp ap _ sv; do
     key="$(echo $key)"; case "$key" in ''|'#'*) continue ;; esac
     [ "$(pk "app_$key")" = 0 ] || continue
     REPO_PKGS+=($rp); AUR_PKGS+=($ap); SERVICES+=($sv)
+    [ -z "$(echo $rp $ap)" ] && [ -f "$SRC/extras/apps/$key.sh" ] && SCRIPTS+=("$SRC/extras/apps/$key.sh")
     [ "$key" = steam ] && WANT_STEAM=1
   done < "$SRC/apps.list"
-  if [ $(( ${#REPO_PKGS[@]} + ${#AUR_PKGS[@]} )) -gt 0 ]; then
+  if [ $(( ${#REPO_PKGS[@]} + ${#AUR_PKGS[@]} + ${#SCRIPTS[@]} )) -gt 0 ]; then
     head_ "Apps you picked"
     if [ "$WANT_STEAM" = 1 ] && ! grep -q '^\[multilib\]' /etc/pacman.conf; then
       say "Steam needs the multilib repo — turning it on in /etc/pacman.conf"
@@ -186,6 +187,7 @@ if [ -n "$PICKS" ] && [ -f "$SRC/apps.list" ]; then
     fi
     [ ${#REPO_PKGS[@]} -gt 0 ] && { sudo pacman -S --needed --noconfirm "${REPO_PKGS[@]}" || warn "Some apps didn't install: ${REPO_PKGS[*]}"; }
     [ ${#AUR_PKGS[@]} -gt 0 ] && { aur "${AUR_PKGS[@]}" || warn "Some AUR apps didn't install: ${AUR_PKGS[*]}"; }
+    for sc in "${SCRIPTS[@]}"; do bash "$sc" <"${TTY:-/dev/null}" || warn "$(basename "$sc" .sh) didn't install — retry: bash $sc"; done
     for sv in "${SERVICES[@]}"; do sudo systemctl enable --now "$sv" >/dev/null 2>&1 || warn "Couldn't start $sv"; done
     if printf '%s\n' "${SERVICES[@]}" | grep -qx docker.service; then
       sudo usermod -aG docker "$USER" && say "Docker: you're in the docker group after you log out and back in."
