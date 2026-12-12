@@ -28,7 +28,5 @@ github     | GitHub CLI (gh)                     | github-cli               |   
 node       | Node.js + npm                       | nodejs npm               |                          | 0 |
 docker     | Docker + Compose                    | docker docker-compose    |                          | 0 | docker.service
 tailscale  | Tailscale VPN                       | tailscale                |                          | 0 | tailscaled.service
-ollama     | Ollama (local AI models)            | ollama                   |                          | 0 | ollama.service
-hermes     | Hermes Agent (Nous Research)        |                          |                          | 0 |
 craft      | Craft Anything (community AUR pkg)  |                          | craft-anything-bin       | 0 |
 pokemon    | Pokémon colorscripts                |                          | pokemon-colorscripts-git | 0 |

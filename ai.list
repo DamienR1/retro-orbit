@@ -1,0 +1,13 @@
+# AI tools offered by installer.sh (step "ai") and installed by setup.sh --picks. Same columns as apps.list:
+# key | menu label | Arch repo packages | AUR packages | checked by default (1/0) | services to enable
+# An entry with neither package column runs extras/apps/<key>.sh. No tool here asks for an API key during
+# setup: each one signs in or asks for its provider the first time you run it.
+ollama     | Ollama: run AI models locally (GPU build auto)  |               |            | 0 |
+model      | qwen3:8b starter model for Ollama (~5 GB)       |               |            | 0 |
+hermes     | Hermes Agent (pick Ollama or a cloud provider)  |               |            | 0 |
+herdr      | herdr: persistent terminals for driving agents  |               |            | 0 |
+claude     | Claude Code (Anthropic)                         |               |            | 0 |
+codex      | Codex CLI (OpenAI)                              | openai-codex  |            | 0 |
+gemini     | Gemini CLI (Google)                             | gemini-cli    |            | 0 |
+opencode   | opencode (any provider, local Ollama too)       | opencode      |            | 0 |
+aider      | aider (any provider; community AUR pkg)         |               | aider-chat | 0 |

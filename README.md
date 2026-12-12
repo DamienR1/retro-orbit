@@ -56,7 +56,10 @@ bash <(curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/in
 ```
 
 Its **apps** step offers optional programs (browsers, Discord, Obsidian, Steam, media and file tools, Docker,
-Tailscale, Ollama, …) from `apps.list`; add a line there to offer another one.
+Tailscale, …) from `apps.list`, and its **ai** step offers AI tools from `ai.list`: Ollama (CUDA / ROCm build
+picked for your GPU) with an optional starter model, Hermes Agent, herdr, Claude Code, Codex CLI, Gemini CLI,
+opencode and aider. None of them asks for an API key during setup; each signs in the first time you run it.
+Add a line to either file to offer another one.
 Your answers are saved in `~/.config/retro-orbit/install-picks`.
 
 `setup.sh` on its own runs in three steps and asks before anything optional:

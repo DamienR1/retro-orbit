@@ -54,7 +54,7 @@ itemhelp_color = (WHITE,BLUE,OFF)
 EOF
 export DIALOGRC="$RC"
 
-STEPS=(pre-flight theme design desktop system extras apps install)
+STEPS=(pre-flight theme design desktop system extras apps ai install)
 step_title() { printf 'RETRO ORBIT ── installer ── step %s/%s: %s' "$(( $1 + 1 ))" "${#STEPS[@]}" "${STEPS[$1]}"; }
 # d <step> <dialog args…> → the choice on stdout; returns dialog's status (0 next, 1 back, 255 esc)
 d() { local s="$1"; shift
@@ -79,14 +79,19 @@ declare -A PICK=(
   [starship]=1 [fetch]=1 [spotify]=0 [steam]=0
 )
 THEME=orbit; DESIGN=retro; LAYOUT=btop
-# the app catalog (apps.list in the repo): key | label | repo pkgs | AUR pkgs | default | services
-APPS="$HERE/apps.list"
-[ -f "$APPS" ] || { APPS="$(mktemp)"; curl -fsSL "$RAW/apps.list" -o "$APPS" || : > "$APPS"; }
-APP_KEYS=""
-while IFS='|' read -r key label _ _ def _; do
-  key="$(echo $key)"; case "$key" in ''|'#'*) continue ;; esac
-  APP_KEYS+="$key "; PICK[app_$key]="$(echo $def)"; LABEL[app_$key]="$(echo $label)"
-done < "$APPS"
+# catalogs from the repo (apps.list, ai.list): key | label | repo pkgs | AUR pkgs | default | services
+load_list() {  # load_list <file> <prefix> → keys on stdout; fills PICK / LABEL
+  local f="$HERE/$1" key label def
+  [ -f "$f" ] || { f="$(mktemp)"; curl -fsSL "$RAW/$1" -o "$f" || : > "$f"; }
+  while IFS='|' read -r key label _ _ def _; do
+    key="$(echo $key)"; case "$key" in ''|'#'*) continue ;; esac
+    echo "$key"; echo "PICK[$2_$key]=$(echo $def)" >&3; printf 'LABEL[%s_%s]=%q\n' "$2" "$key" "$(echo $label)" >&3
+  done < "$f"
+}
+LISTS="$(mktemp)"
+APP_KEYS="$(load_list apps.list app 3>>"$LISTS" | tr '\n' ' ')"
+AI_KEYS="$(load_list ai.list ai 3>>"$LISTS" | tr '\n' ' ')"
+source "$LISTS"; rm -f "$LISTS"
 [ -f "$RETRO_DIR/current" ] && THEME="$(cat "$RETRO_DIR/current")"
 
 set_checks() {  # set_checks "<keys in the list>" "<checked keys>"
@@ -172,9 +177,19 @@ while :; do
     r="$(d $i --separate-output --title " apps " --checklist "Apps to install (SPACE checks / unchecks; the list scrolls):" 22 70 14 "${items[@]}")" \
       || { i=$((i-1)); continue; }
     set_checks "$K" "$(for k in $r; do echo "app_$k"; done)"; i=$((i+1)) ;;
+  ai)
+    [ -n "$AI_KEYS" ] || { i=$((i+1)); continue; }
+    items=(); for k in $AI_KEYS; do items+=("$k" "${LABEL[ai_$k]}" "$(on ai_$k)"); done
+    K=""; for k in $AI_KEYS; do K+="ai_$k "; done
+    r="$(d $i --separate-output --title " ai tools " --checklist \
+"Local models and coding agents. Nothing asks for an API key now:
+each tool signs in or picks its provider the first time you run it." 20 76 9 "${items[@]}")" \
+      || { i=$((i-1)); continue; }
+    set_checks "$K" "$(for k in $r; do echo "ai_$k"; done)"; i=$((i+1)) ;;
   install)
     yes_list=""; no_list=""
     app_list=""; for a in $APP_KEYS; do [ "${PICK[app_$a]}" = 1 ] && app_list+="${LABEL[app_$a]%% (*} · "; done
+    for a in $AI_KEYS; do [ "${PICK[ai_$a]}" = 1 ] && app_list+="${LABEL[ai_$a]%%[:(]*} · "; done
     app_list="${app_list% · }"
     for k in widgets live anim solid autohide clock24 sounds fuel login apps grub splash logo snapshots starship fetch spotify steam; do
       [ "${PICK[$k]}" = 1 ] && yes_list+="${LABEL[$k]} · " || no_list+="${LABEL[$k]} · "; done
@@ -189,7 +204,7 @@ $(echo "$yes_list" | fold -s -w 60 | sed 's/^/    /')
   [ ] off:
 $(echo "$no_list" | fold -s -w 60 | sed 's/^/    /')
 
-  \Z3apps:\Zn
+  \Z3apps + ai:\Zn
 $(echo "${app_list:-none}" | fold -s -w 60 | sed 's/^/    /')
 
   Install now? It takes a few minutes; sudo asks for your

@@ -168,18 +168,19 @@ fi
 # Step 1 installed SDDM and its theme, so the login screen is part of the base install
 [ -f "$RETRO_DIR/.login-enabled" ] || ! ask login "Theme the login screen (SDDM)?" y || "$RT" --login <"${TTY:-/dev/null}" || warn "Login screen step failed — retry: retro-theme --login"
 
-# Apps picked in installer.sh (apps.list: key | label | repo pkgs | AUR pkgs | default | services)
+# Apps and AI tools picked in installer.sh (apps.list / ai.list: key | label | repo pkgs | AUR pkgs | default | services)
 if [ -n "$PICKS" ] && [ -f "$SRC/apps.list" ]; then
   REPO_PKGS=(); AUR_PKGS=(); SERVICES=(); SCRIPTS=(); WANT_STEAM=0
-  while IFS='|' read -r key _ rp ap _ sv; do
+  while IFS='|' read -r list key _ rp ap _ sv; do
     key="$(echo $key)"; case "$key" in ''|'#'*) continue ;; esac
-    [ "$(pk "app_$key")" = 0 ] || continue
+    [ "$(pk "${list}_$key")" = 0 ] || continue
     REPO_PKGS+=($rp); AUR_PKGS+=($ap); SERVICES+=($sv)
     [ -z "$(echo $rp $ap)" ] && [ -f "$SRC/extras/apps/$key.sh" ] && SCRIPTS+=("$SRC/extras/apps/$key.sh")
     [ "$key" = steam ] && WANT_STEAM=1
-  done < "$SRC/apps.list"
+  done < <(for list in app ai; do f="$SRC/apps.list"; [ $list = ai ] && f="$SRC/ai.list"
+            [ -f "$f" ] && sed "s/^/$list|/" "$f"; done)
   if [ $(( ${#REPO_PKGS[@]} + ${#AUR_PKGS[@]} + ${#SCRIPTS[@]} )) -gt 0 ]; then
-    head_ "Apps you picked"
+    head_ "Apps and AI tools you picked"
     if [ "$WANT_STEAM" = 1 ] && ! grep -q '^\[multilib\]' /etc/pacman.conf; then
       say "Steam needs the multilib repo — turning it on in /etc/pacman.conf"
       sudo sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
