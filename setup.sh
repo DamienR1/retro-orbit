@@ -8,7 +8,7 @@
 #   1. Installs Hyprland and everything the rice uses (pacman + a few AUR packages), the SDDM login
 #      screen, and turns on the login manager. No questions, no KoolDots.
 #   2. Installs / updates Retro Orbit and applies your theme and themes the login screen.
-#   3. Offers each optional extra (apps, boot screens, drifting stars, Spotify, Steam, orbit-fetch,
+#   3. Offers each optional extra (apps, boot screens, drifting stars, Spotify, Discord, Steam, orbit-fetch / pokéfetch,
 #      starship prompt, desktop widgets).
 #
 # Running it again updates Retro Orbit and keeps your current theme; it only asks about extras
@@ -262,17 +262,31 @@ if [ "$EXTRAS" = 1 ]; then
   fi
   STEAM_HOME=""
   for d in "$HOME/.local/share/Steam" "$HOME/.steam/steam"; do [ -d "$d/steamui" ] && STEAM_HOME="$d" && break; done
-  if [ -n "$STEAM_HOME" ] && [ ! -f "$RETRO_DIR/.steam-enabled" ] && [ ! -f "$RETRO_DIR/.steam-offered" ]; then asked=1
+  if { [ -n "$STEAM_HOME" ] || command -v steam >/dev/null 2>&1; } && [ ! -f "$RETRO_DIR/.steam-enabled" ] && [ ! -f "$RETRO_DIR/.steam-offered" ]; then asked=1
     offered steam
     if [ -d /usr/lib/millennium ]; then
       ask steam "Theme Steam with Retro Orbit (Millennium is installed)?" y && { "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"; }
     elif ask steam "Theme Steam with Retro Orbit? (installs Millennium, the Steam theme loader; asks for your password)" n; then
       sudo pacman -S --needed --noconfirm jq >/dev/null 2>&1 || true
       if curl -fsSL https://raw.githubusercontent.com/SteamClientHomebrew/Millennium/main/scripts/install.sh | bash <"${TTY:-/dev/null}"; then
-        "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"
+        if [ -n "$STEAM_HOME" ]; then "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"
+        else say "Millennium installed. Open Steam once, sign in, quit it, then run:  retro-theme --steam"; fi
       else
         warn "Millennium install failed — see https://docs.steambrew.app, then run: retro-theme --steam"
       fi
+    fi
+  fi
+  # Vencord: Discord client mod that loads the Retro Orbit Discord theme (needs Discord)
+  if command -v discord >/dev/null 2>&1 && [ ! -f "$RETRO_DIR/.vencord-offered" ]; then asked=1
+    offered vencord
+    if ask vencord "Theme Discord with Retro Orbit? (installs Vencord into Discord; asks for your password)" n; then
+      vtmp="$(mktemp)"
+      if curl -fsSL https://vencord.dev/install.sh -o "$vtmp" && printf 'y\n' | sh "$vtmp" -install -branch auto; then
+        say "Vencord installed. Open Discord once, quit it, then run:  retro-theme --discord"
+      else
+        warn "Vencord install failed — retry: sh -c \"\$(curl -sS https://vencord.dev/install.sh)\""
+      fi
+      rm -f "$vtmp"
     fi
   fi
   # starship: the shell prompt in the theme's colors (install.sh already hooked it into ~/.zshrc)
@@ -312,6 +326,18 @@ if [ "$EXTRAS" = 1 ]; then
         say "orbit-fetch installed: open a new terminal to see a planet."
       else
         warn "orbit-fetch install failed — retry: curl -fsSL $ORBIT_FETCH_URL | bash"
+      fi
+    fi
+  fi
+  # pokéfetch: a random Pokémon next to fastfetch's system info when a terminal opens (instead of orbit-fetch)
+  if ! grep -q 'retro-orbit: pokefetch' "$HOME/.zshrc" 2>/dev/null && [ ! -f "$RETRO_DIR/.pokefetch-offered" ]; then asked=1
+    offered pokefetch
+    if ask pokefetch "Show a random Pokémon and system info when a terminal opens (pokéfetch)?" n; then
+      if command -v pokemon-colorscripts >/dev/null 2>&1 || aur pokemon-colorscripts-git; then
+        printf '\n[[ $- == *i* ]] && command -v pokemon-colorscripts >/dev/null && pokemon-colorscripts --no-title -s -r | fastfetch --logo-type file-raw --logo-height 10 --logo-width 5 --logo -   # retro-orbit: pokefetch\n' >> "$HOME/.zshrc"
+        say "pokéfetch on: open a new terminal to see a Pokémon."
+      else
+        warn "pokemon-colorscripts didn't install — retry: yay -S pokemon-colorscripts-git"
       fi
     fi
   fi

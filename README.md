@@ -59,7 +59,9 @@ Its **apps** step offers optional programs (browsers, Discord, Obsidian, Steam, 
 Tailscale, …) from `apps.list`, and its **ai** step offers AI tools from `ai.list`: Ollama (CUDA / ROCm build
 picked for your GPU) with an optional starter model, Hermes Agent, herdr, Claude Code, Codex CLI, Gemini CLI,
 opencode and aider. None of them asks for an API key during setup; each signs in the first time you run it.
-Add a line to either file to offer another one.
+Add a line to either file to offer another one. The **extras** step comes after the app steps: the terminal
+greeting (orbit-fetch, pokéfetch or nothing), starship, and the app themes Spicetify, Vencord and Millennium,
+which require Spotify, Discord and Steam respectively.
 Your answers are saved in `~/.config/retro-orbit/install-picks`.
 
 `setup.sh` on its own runs in three steps and asks before anything optional:

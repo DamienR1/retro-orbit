@@ -19,42 +19,46 @@ if ! command -v dialog >/dev/null 2>&1; then
   sudo pacman -S --needed --noconfirm dialog
 fi
 
-# Retro colors: cream on navy, orange accents (the 8 colors a Linux TTY has)
-RC="$(mktemp)"; trap 'rm -f "$RC"' EXIT
+# Dark neutral: white on black, orange (#E8742C) titles and highlights. The terminal's red slots are
+# recolored to that orange while the installer runs and put back when it exits.
+orange_on()  { if [ "${TERM:-}" = linux ]; then printf '\033]P1E8742C\033]P9E8742C'; else printf '\033]4;1;#E8742C\007\033]4;9;#E8742C\007'; fi; }
+orange_off() { if [ "${TERM:-}" = linux ]; then printf '\033]R'; else printf '\033]104;1;9\007'; fi; }
+orange_on
+RC="$(mktemp)"; trap 'rm -f "$RC"; orange_off' EXIT
 cat > "$RC" <<'EOF'
 use_shadow = OFF
 use_colors = ON
-screen_color = (YELLOW,BLUE,ON)
-dialog_color = (WHITE,BLUE,OFF)
-title_color = (YELLOW,BLUE,ON)
-border_color = (YELLOW,BLUE,OFF)
-border2_color = (YELLOW,BLUE,OFF)
-button_active_color = (WHITE,RED,ON)
-button_inactive_color = (WHITE,BLUE,OFF)
-button_key_active_color = (WHITE,RED,ON)
-button_key_inactive_color = (YELLOW,BLUE,ON)
-button_label_active_color = (WHITE,RED,ON)
-button_label_inactive_color = (WHITE,BLUE,ON)
-menubox_color = (WHITE,BLUE,OFF)
-menubox_border_color = (YELLOW,BLUE,OFF)
-menubox_border2_color = (YELLOW,BLUE,OFF)
-item_color = (WHITE,BLUE,OFF)
-item_selected_color = (WHITE,RED,ON)
-tag_color = (YELLOW,BLUE,ON)
-tag_selected_color = (WHITE,RED,ON)
-tag_key_color = (YELLOW,BLUE,ON)
-tag_key_selected_color = (WHITE,RED,ON)
-check_color = (YELLOW,BLUE,ON)
-check_selected_color = (WHITE,RED,ON)
-inputbox_color = (WHITE,BLUE,OFF)
-inputbox_border_color = (YELLOW,BLUE,OFF)
-uarrow_color = (YELLOW,BLUE,ON)
-darrow_color = (YELLOW,BLUE,ON)
-itemhelp_color = (WHITE,BLUE,OFF)
+screen_color = (WHITE,BLACK,OFF)
+dialog_color = (WHITE,BLACK,OFF)
+title_color = (RED,BLACK,ON)
+border_color = (WHITE,BLACK,OFF)
+border2_color = (WHITE,BLACK,OFF)
+button_active_color = (BLACK,RED,OFF)
+button_inactive_color = (WHITE,BLACK,OFF)
+button_key_active_color = (BLACK,RED,OFF)
+button_key_inactive_color = (RED,BLACK,ON)
+button_label_active_color = (BLACK,RED,OFF)
+button_label_inactive_color = (WHITE,BLACK,ON)
+menubox_color = (WHITE,BLACK,OFF)
+menubox_border_color = (WHITE,BLACK,OFF)
+menubox_border2_color = (WHITE,BLACK,OFF)
+item_color = (WHITE,BLACK,OFF)
+item_selected_color = (BLACK,RED,OFF)
+tag_color = (RED,BLACK,ON)
+tag_selected_color = (BLACK,RED,OFF)
+tag_key_color = (RED,BLACK,ON)
+tag_key_selected_color = (BLACK,RED,OFF)
+check_color = (RED,BLACK,ON)
+check_selected_color = (BLACK,RED,OFF)
+inputbox_color = (WHITE,BLACK,OFF)
+inputbox_border_color = (WHITE,BLACK,OFF)
+uarrow_color = (RED,BLACK,ON)
+darrow_color = (RED,BLACK,ON)
+itemhelp_color = (WHITE,BLACK,OFF)
 EOF
 export DIALOGRC="$RC"
 
-STEPS=(pre-flight theme design desktop system extras apps ai install)
+STEPS=(pre-flight theme design desktop system apps ai extras install)
 step_title() { printf 'RETRO ORBIT ── installer ── step %s/%s: %s' "$(( $1 + 1 ))" "${#STEPS[@]}" "${STEPS[$1]}"; }
 # d <step> <dialog args…> → the choice on stdout; returns dialog's status (0 next, 1 back, 255 esc)
 d() { local s="$1"; shift
@@ -62,7 +66,7 @@ d() { local s="$1"; shift
 on() { [ "${PICK[$1]}" = 1 ] && echo on || echo off; }
 declare -A LABEL=([widgets]="widgets" [live]="animated wallpaper" [anim]="animations" [solid]="solid windows" [autohide]="auto-hide bar"
   [clock24]="24-hour clock" [sounds]="UI sounds" [fuel]="battery alerts" [login]="login screen" [apps]="GTK/Qt apps" [grub]="GRUB menu"
-  [splash]="boot splash" [logo]="boot logo" [snapshots]="snapshots" [starship]="starship" [fetch]="orbit-fetch" [spotify]="Spotify" [steam]="Steam")
+  [splash]="boot splash" [logo]="boot logo" [snapshots]="snapshots" [starship]="starship" [fetch]="orbit-fetch" [pokefetch]="pokéfetch" [spotify]="Spicetify" [vencord]="Vencord" [steam]="Millennium")
 
 # ---- pre-flight: what this PC has decides which options make sense
 NET="no"; curl -fsI --max-time 5 https://archlinux.org >/dev/null 2>&1 && NET="yes"
@@ -76,9 +80,9 @@ SNAP_OK=0; [ "$FS" = btrfs ] && [ "$GRUB" = yes ] && SNAP_OK=1
 declare -A PICK=(
   [widgets]=1 [live]=0 [anim]=1 [solid]=1 [autohide]=0 [clock24]=1 [sounds]=1 [fuel]="$([ "$BAT" = yes ] && echo 1 || echo 0)"
   [login]=1 [apps]=1 [grub]="$([ "$GRUB" = yes ] && echo 1 || echo 0)" [splash]=1 [logo]=0 [snapshots]="$SNAP_OK"
-  [starship]=1 [fetch]=1 [spotify]=0 [steam]=0
+  [starship]=1 [fetch]=1 [pokefetch]=0 [spotify]=0 [vencord]=0 [steam]=0
 )
-THEME=orbit; DESIGN=retro; LAYOUT=btop
+THEME=orbit; DESIGN=retro; LAYOUT=btop; FETCH=orbit
 # catalogs from the repo (apps.list, ai.list): key | label | repo pkgs | AUR pkgs | default | services
 load_list() {  # load_list <file> <prefix> → keys on stdout; fills PICK / LABEL
   local f="$HERE/$1" key label def
@@ -104,7 +108,7 @@ while :; do
   case "${STEPS[$i]}" in
   pre-flight)
     d $i --title " pre-flight " --yes-label "Next" --no-label "Quit" --yesno \
-"\Zb\Z3   ·  .   *     RETRO ORBIT  ·  mission control   .  ·\Zn
+"\Zb\Z1   ·  .   *     RETRO ORBIT  ·  mission control   .  ·\Zn
 
   internet ........ $NET
   free space ...... $FREE
@@ -163,12 +167,21 @@ while :; do
       || { i=$((i-1)); continue; }
     set_checks "$K" "$r"; i=$((i+1)) ;;
   extras)
-    K="starship fetch spotify steam"
-    r="$(d $i --separate-output --title " extras " --checklist "SPACE checks / unchecks:" 13 78 4 \
+    r="$(d $i --title " terminal greeting " --radiolist "What a new terminal shows:" 11 70 3 \
+      orbit "orbit-fetch: pixel planet + system info" "$([ $FETCH = orbit ] && echo on || echo off)" \
+      poke  "pokéfetch: random Pokémon + system info" "$([ $FETCH = poke ] && echo on || echo off)" \
+      none  "nothing" "$([ $FETCH = none ] && echo on || echo off)")" || { i=$((i-1)); continue; }
+    FETCH="$r"; PICK[fetch]=0; PICK[pokefetch]=0
+    case "$FETCH" in orbit) PICK[fetch]=1 ;; poke) PICK[pokefetch]=1 ;; esac
+    need() { [ "${PICK[app_$1]:-0}" = 1 ] || command -v "$2" >/dev/null 2>&1 || echo " - $3 not picked"; }
+    K="starship spotify vencord steam"
+    r="$(d $i --separate-output --title " extras " --checklist \
+"Note: Spicetify, Vencord and Millennium only theme apps you have:
+they require Spotify, Discord and Steam respectively (apps step)." 15 78 4 \
       starship "starship shell prompt in theme colors" "$(on starship)" \
-      fetch    "orbit-fetch: pixel planet + system info in new terminals" "$(on fetch)" \
-      spotify  "Spotify + Spicetify theme" "$(on spotify)" \
-      steam    "Steam theme via Millennium (once Steam has run)" "$(on steam)")" || { i=$((i-1)); continue; }
+      spotify  "Spicetify: Spotify theme$(need spotify spotify-launcher Spotify)" "$(on spotify)" \
+      vencord  "Vencord: Discord theme$(need discord discord Discord)" "$(on vencord)" \
+      steam    "Millennium: Steam theme$(need steam steam Steam)" "$(on steam)")" || continue
     set_checks "$K" "$r"; i=$((i+1)) ;;
   apps)
     [ -n "$APP_KEYS" ] || { i=$((i+1)); continue; }
@@ -191,20 +204,20 @@ each tool signs in or picks its provider the first time you run it." 20 76 9 "${
     app_list=""; for a in $APP_KEYS; do [ "${PICK[app_$a]}" = 1 ] && app_list+="${LABEL[app_$a]%% (*} · "; done
     for a in $AI_KEYS; do [ "${PICK[ai_$a]}" = 1 ] && app_list+="${LABEL[ai_$a]%%[:(]*} · "; done
     app_list="${app_list% · }"
-    for k in widgets live anim solid autohide clock24 sounds fuel login apps grub splash logo snapshots starship fetch spotify steam; do
+    for k in widgets live anim solid autohide clock24 sounds fuel login apps grub splash logo snapshots starship fetch pokefetch spotify vencord steam; do
       [ "${PICK[$k]}" = 1 ] && yes_list+="${LABEL[$k]} · " || no_list+="${LABEL[$k]} · "; done
     yes_list="${yes_list% · }"; no_list="${no_list% · }"
     d $i --title " review " --yes-label "Install" --no-label "Back" --yesno \
 "  theme ....... \Zb$THEME\Zn
   design ...... $DESIGN  ·  bar: $LAYOUT
 
-  \Z3[■] on:\Zn
+  \Z1[■] on:\Zn
 $(echo "$yes_list" | fold -s -w 60 | sed 's/^/    /')
 
   [ ] off:
 $(echo "$no_list" | fold -s -w 60 | sed 's/^/    /')
 
-  \Z3apps + ai:\Zn
+  \Z1apps + ai:\Zn
 $(echo "${app_list:-none}" | fold -s -w 60 | sed 's/^/    /')
 
   Install now? It takes a few minutes; sudo asks for your
@@ -225,5 +238,5 @@ SETUP="$HERE/setup.sh"
 if [ ! -f "$SETUP" ]; then
   SETUP="$(mktemp)"; curl -fsSL "$SETUP_URL" -o "$SETUP"
 fi
-rm -f "$RC"
+rm -f "$RC"; orange_off
 exec bash "$SETUP" --picks="$PICKS" "$THEME"
