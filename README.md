@@ -213,7 +213,7 @@ The lock screen you had before Retro Orbit is saved the first time. Run `retro-t
 
 ### Login screen (SDDM)
 
-The login screen is optional, because SDDM's theme lives in a system folder and changing it needs your password. To turn it on once:
+`setup.sh` themes the login screen for you (it asks for your password, because SDDM's theme lives in a system folder). If you installed with `install.sh` only, turn it on once:
 
 ```bash
 retro-theme --login

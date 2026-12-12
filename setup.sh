@@ -7,8 +7,8 @@
 # What it does:
 #   1. Installs Hyprland and everything the rice uses (pacman + a few AUR packages), the SDDM login
 #      screen, and turns on the login manager. No questions, no KoolDots.
-#   2. Installs / updates Retro Orbit and applies your theme.
-#   3. Offers each optional extra (login screen, apps, boot screens, drifting stars, Spotify, Steam, orbit-fetch,
+#   2. Installs / updates Retro Orbit and applies your theme and themes the login screen.
+#   3. Offers each optional extra (apps, boot screens, drifting stars, Spotify, Steam, orbit-fetch,
 #      starship prompt, desktop widgets).
 #
 # Running it again updates Retro Orbit and keeps your current theme; it only asks about extras
@@ -147,6 +147,8 @@ fi
 if [ -n "$BADGE" ]; then mkdir -p "$RETRO_DIR"; printf '%s\n' "$BADGE" | tr 'A-Z' 'a-z' > "$RETRO_DIR/badge"; fi
 ( cd "$SRC" && RETRO_FROM_SETUP=1 bash ./install.sh "$THEME" )
 RT="$RETRO_DIR/retro-theme.sh"
+# Step 1 installed SDDM and its theme, so the login screen is part of the base install
+[ -f "$RETRO_DIR/.login-enabled" ] || "$RT" --login <"${TTY:-/dev/null}" || warn "Login screen step failed — retry: retro-theme --login"
 
 # ------------------------------------------------------------------ 3. extras
 if [ "$EXTRAS" = 1 ]; then
@@ -157,9 +159,6 @@ if [ "$EXTRAS" = 1 ]; then
     say "Asking about every optional extra again."
   fi
   asked=0
-  if [ ! -f "$RETRO_DIR/.login-enabled" ]; then asked=1
-    ask "Theme the login screen (SDDM)? (asks for your password)" y && { "$RT" --login <"${TTY:-/dev/null}" || warn "Login screen step failed — retry: retro-theme --login"; }
-  fi
   if [ ! -f "$RETRO_DIR/.apps-enabled" ]; then asked=1
     ask "Make GTK/Qt apps (Thunar, settings, …) use the theme colors? (asks for your password)" y && { "$RT" --apps <"${TTY:-/dev/null}" || warn "Apps step failed — retry: retro-theme --apps"; }
   fi
