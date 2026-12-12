@@ -70,7 +70,7 @@ def tile(name, t, hover):
 
 STYLE = """/* ---- Retro Orbit · {file} wlogout theme ---- */
 /* Sticker-badge buttons over the matching Retro wallpaper (dimmed).
-   Pick it in the KoolDots wlogout theme picker, or let retro-theme switch it for you. */
+   retro-theme copies it to ~/.config/wlogout on each switch. */
 
 window {{
     font-family: "JetBrainsMono Nerd Font", sans-serif;
@@ -125,7 +125,7 @@ button:active {{
 
 LAYOUT = """{
     "label" : "lock",
-    "action" : "$HOME/.config/hypr/scripts/LockScreen.sh",
+    "action" : "loginctl lock-session",
     "text" : "Lock",
     "keybind" : "l"
 }
@@ -143,7 +143,7 @@ LAYOUT = """{
 }
 {
     "label" : "logout",
-    "action" : "$HOME/.config/hypr/scripts/Logout.sh",
+    "action" : "hyprctl dispatch 'hl.dsp.exit()'",
     "text" : "Logout",
     "keybind" : "e"
 }

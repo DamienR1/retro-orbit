@@ -1,6 +1,6 @@
 /* ---- Retro Orbit · Retro-Solar wlogout theme ---- */
 /* Sticker-badge buttons over the matching Retro wallpaper (dimmed).
-   Pick it in the KoolDots wlogout theme picker, or let retro-theme switch it for you. */
+   retro-theme copies it to ~/.config/wlogout on each switch. */
 
 window {
     font-family: "JetBrainsMono Nerd Font", sans-serif;

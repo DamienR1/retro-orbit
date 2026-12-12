@@ -3,12 +3,9 @@
 [
 {
 "include": [
-  "$HOME/.config/hypr/waybar/Modules",
-  "$HOME/.config/hypr/waybar/ModulesWorkspaces",
-  "$HOME/.config/hypr/waybar/ModulesCustom",
-  "$HOME/.config/hypr/waybar/ModulesGroups",
-  "$HOME/.config/hypr/waybar/UserModules",
+  "$HOME/.config/hypr/waybar/ModulesBase",
   "$HOME/.config/hypr/waybar/ModulesRetro",
+  "$HOME/.config/hypr/waybar/UserModules",
   ],
 "name": "retro-strip",
 "layer": "top",
@@ -20,18 +17,15 @@
 "margin-top": 6,
 "margin-left": 12,
 "margin-right": 12,
-"modules-left": [ "custom/hypr_layout", "hyprland/window", "group/notify" ],
+"modules-left": [ "hyprland/window", "group/notify" ],
 "modules-center": [ "hyprland/submap", "clock#retro", "idle_inhibitor" ],
 "modules-right": [ "network#patch", "cpu#patch", "memory#patch", "temperature#patch", "disk#patch" ],
 },
 {
 "include": [
-  "$HOME/.config/hypr/waybar/Modules",
-  "$HOME/.config/hypr/waybar/ModulesWorkspaces",
-  "$HOME/.config/hypr/waybar/ModulesCustom",
-  "$HOME/.config/hypr/waybar/ModulesGroups",
-  "$HOME/.config/hypr/waybar/UserModules",
+  "$HOME/.config/hypr/waybar/ModulesBase",
   "$HOME/.config/hypr/waybar/ModulesRetro",
+  "$HOME/.config/hypr/waybar/UserModules",
   ],
 "name": "retro-dock",
 "layer": "top",

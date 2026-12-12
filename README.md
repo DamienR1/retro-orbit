@@ -4,8 +4,8 @@ A complete space-age desktop for Arch Linux: sticker-style top bar, starfield wa
 stripes and an MK3 mission badge, matching lock, login, logout and boot screens, notifications, apps,
 cursors, folder icons, sounds, window animations — and nine color themes you switch with one click.
 
-It's built on top of **KoolDots** (the JaKooLit / LinuxBeginnings Hyprland desktop). You don't need to
-go anywhere else: the setup command below installs Hyprland and KoolDots for you, then Retro Orbit.
+Retro Orbit is the whole desktop: it ships its own Hyprland config (Lua), keybinds, bar, menus and helper
+scripts. The setup command below installs Hyprland and every package it needs, then Retro Orbit.
 
 | Theme | Look |
 |---|---|
@@ -39,7 +39,8 @@ Install Arch with the guided installer (`archinstall` on the Arch ISO). Pick:
 Reboot into the new system and log in on the text console as your user.
 (Connect to Wi-Fi with `nmtui` if you need to.)
 
-> Already have Arch with KoolDots? Skip straight to Part 2 — the same command installs or updates Retro Orbit.
+> Already have Arch with Hyprland (KoolDots or anything else)? Part 2 works too: your current `~/.config/hypr`
+> is backed up to `~/.config/retro-orbit-backup-<date>/` and replaced.
 
 ### Part 2 — Run one command
 
@@ -49,15 +50,9 @@ curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh 
 
 It runs in three steps and asks before anything optional:
 
-1. **Hyprland + KoolDots** (only if they're missing). It runs the official KoolDots Arch-Hyprland installer
-   and shows you which answers to pick. The important ones:
-   - AUR helper: **yay**
-   - SDDM login screen: **yes** (and its theme — Retro Orbit restyles it)
-   - GTK themes, Bluetooth, Thunar, zsh: **yes**
-   - Nvidia: **only** if the computer has an Nvidia card
-   - **Pre-configured dots: YES** — that *is* KoolDots, Retro Orbit needs it
-
-   This part takes 15–40 minutes.
+1. **Hyprland and packages** — Hyprland, Waybar, rofi, swaync, kitty, Thunar, PipeWire, fonts and the rest
+   from the Arch repos, `wlogout` from the AUR (it installs `yay` if you have no AUR helper), and the SDDM
+   login screen. No questions; a few minutes on a fresh install.
 2. **Retro Orbit** — asks which theme to start with, installs everything, and applies it.
 3. **Extras** — each one is a yes/no question:
 
@@ -90,7 +85,6 @@ turned on again:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash -s -- --reask
 ```
- KoolDots updates itself separately (`cd ~/Arch-Hyprland && ./install.sh`, or its own updater).
 
 ### Everyday commands
 
@@ -147,19 +141,25 @@ RAM shows as a percentage; click it to see GB used.
 
 On a laptop's built-in screen (`eDP-1`, `eDP-2` or `LVDS-1`) the bar draws smaller: 12px text, tighter workspace buttons and 2px outlines. Waybar tags each bar with its screen's name, so an external monitor plugged into the same laptop keeps the full-size bar. The rules sit at the end of `templates/waybar-style.css`.
 
-### KoolDots' own theme tools are switched off
+### Keys
 
-KoolDots' wallpaper picker, Rainbow Borders and its Waybar style, rofi, Kitty, Ghostty, wlogout and animation
-menus each rewrite part of what Retro Orbit sets (the wallpaper picker even breaks the login-screen link), so
-setup switches them off:
+| Keys | Does |
+|---|---|
+| SUPER + Return / E / D | Terminal / files / app launcher |
+| SUPER + W | Retro Orbit theme menu |
+| SUPER + ALT + B | Bar layout |
+| SUPER + ALT + V | Clipboard history |
+| SUPER + H | Every keybind, searchable |
+| SUPER + Q / SPACE / F | Close / float / maximize the window |
+| SUPER + 1–0, SUPER + SHIFT + 1–0 | Go to / move the window to a workspace |
+| SUPER + SHIFT + Print, SUPER + SHIFT + S | Screenshot of an area (saved and copied) |
+| CTRL + ALT + L / P | Lock / logout menu |
+| SUPER + N | Night light |
 
-- Their keys are unbound. **SUPER + W** opens the Retro Orbit theme menu instead, and **SUPER + ALT + B** the bar layout menu.
-- Their entries are hidden from KoolDots' Quick Settings (SUPER + SHIFT + E → Misc), and Rainbow Borders is off.
-- Everything else in KoolDots works as usual.
+Your own binds and settings go in `~/.config/hypr/user.lua`, monitors in `~/.config/hypr/monitors.lua`;
+updates never overwrite those two.
 
-Want them back? `retro-theme --kooldots-tools on` (and `off` to switch them off again).
-
-The `TOP-Retro-Orbit` layout is one solid pill-shaped "sticker" bar with a thick outline. It shows the same information as KoolDots' `TOP-Everforest` bar, plus wifi download and upload speed:
+The `TOP-Retro-Orbit` layout is one solid pill-shaped "sticker" bar with a thick outline. It shows workspaces, the tray, date and time, system stats and wifi download and upload speed:
 
 - **Left:** layout, Arch menu, workspaces, notifications and the tray. The active workspace is a colored pill with its app icons, the others are filled dots, and empty ones are outlined dots.
 - **Center:** the full date and time (`Friday 27.11.2026 - 16:48`).
@@ -169,11 +169,11 @@ It adds a ◐ button at the far right.
 
 ### App launcher (SUPER+D)
 
-SUPER+D and the Arch button on the bar open the Mission Control launcher: a 4×3 grid of sticker app tiles, with Apps / Run / Windows tabs beside the search pill, key hints and the mission stripe along the bottom. Its theme is `~/.config/hypr/rofi/retro-launcher.rasi`, re-rendered in the current theme's colors on every switch. Every other rofi menu keeps the list theme. The launcher runs `~/.config/retro-orbit/launcher.sh`; turning KoolDots' theme tools back on also brings back the stock SUPER+D launcher.
+SUPER+D and the Arch button on the bar open the Mission Control launcher: a 4×3 grid of sticker app tiles, with Apps / Run / Windows tabs beside the search pill, key hints and the mission stripe along the bottom. Its theme is `~/.config/hypr/rofi/retro-launcher.rasi`, re-rendered in the current theme's colors on every switch. Every other rofi menu keeps the list theme. The launcher runs `~/.config/retro-orbit/launcher.sh`.
 
 ### Clipboard history (SUPER+ALT+V)
 
-SUPER+ALT+V opens the clipboard logbook: the launcher's sticker look around a list of copied entries (from `cliphist`). Enter copies an entry back, Ctrl+Del deletes it and Alt+Del clears the whole history. Its theme is `~/.config/hypr/rofi/retro-clipboard.rasi`, and it runs `~/.config/retro-orbit/clipboard.sh`. Turning KoolDots' theme tools back on brings back the stock clipboard menu.
+SUPER+ALT+V opens the clipboard logbook: the launcher's sticker look around a list of copied entries (from `cliphist`). Enter copies an entry back, Ctrl+Del deletes it and Alt+Del clears the whole history. Its theme is `~/.config/hypr/rofi/retro-clipboard.rasi`, and it runs `~/.config/retro-orbit/clipboard.sh`.
 
 ### Audio visualizer (cava)
 
@@ -193,7 +193,7 @@ retro-theme --calendar '<link>'    # Google Calendar: Settings > your calendar >
 retro-theme --calendar off
 ```
 
-**Black background behind windows** (theme picker, or `retro-theme --blackout on|off`): the wallpaper fades to black on any monitor whose workspace has windows, and comes back on empty ones. It works with or without the widgets (it needs `quickshell`). The same menu is in the theme picker as **Desktop widgets…**. Hidden cards are listed in `~/.config/retro-orbit/widgets-hidden` and disappear or come back right away. The widgets run under a small supervisor (`widgets/run.sh`) that starts them again whenever something closes them, such as KoolDots' refresh (`pkill qs`) on a theme switch or SUPER+ALT+R.
+**Black background behind windows** (theme picker, or `retro-theme --blackout on|off`): the wallpaper fades to black on any monitor whose workspace has windows, and comes back on empty ones. It works with or without the widgets (it needs `quickshell`). The same menu is in the theme picker as **Desktop widgets…**. Hidden cards are listed in `~/.config/retro-orbit/widgets-hidden` and disappear or come back right away. The widgets run under a small supervisor (`widgets/run.sh`) that starts them again whenever something closes them, such as a crash or `pkill qs`.
 
 Weather comes from [Open-Meteo](https://open-meteo.com) (no account) for the location and units in `~/.config/waybar-weather`. The calendar link is private, so it's kept only in `~/.config/retro-orbit/calendar.url`, readable by you alone. Repeating events show on their first date only.
 
@@ -209,7 +209,7 @@ Each Retro wlogout theme shows the matching wallpaper, dimmed, with six round st
 
 The lock screen follows the active Retro theme. It shows the current wallpaper, lightly blurred, with a large cream clock and the date and username below it. The password field is a sticker pill: it turns the theme's mustard while checking and red on a wrong password, and caps lock gets its own color. Battery and uptime sit in a pill in the bottom-right corner.
 
-Your original KoolDots lock screen is saved the first time. Run `retro-theme --restore-lock` to put it back. It stays until your next Retro theme switch.
+The lock screen you had before Retro Orbit is saved the first time. Run `retro-theme --restore-lock` to put it back. It stays until your next Retro theme switch.
 
 ### Login screen (SDDM)
 
@@ -259,10 +259,10 @@ What each piece changes (made for GRUB + mkinitcpio unified kernel images):
   retro-theme --apps
   ```
 
-  It installs `adw-gtk3` and writes the theme's colors for GTK 3 and GTK 4 apps (`~/.config/gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`), so Thunar, pavucontrol, nwg-look and similar apps match. It also sets a qt5ct/qt6ct color scheme and turns on KoolDots' commented-out `QT_QPA_PLATFORMTHEME=qt6ct` line for Qt apps; log out and back in once for that. After that, theme switches update the colors; reopen an app to see them.
+  It installs `adw-gtk3` and writes the theme's colors for GTK 3 and GTK 4 apps (`~/.config/gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`), so Thunar, pavucontrol, nwg-look and similar apps match. It also sets a qt5ct/qt6ct color scheme and sets `QT_QPA_PLATFORMTHEME=qt6ct` for Qt apps (`~/.config/hypr/generated/env.lua`); log out and back in once for that. After that, theme switches update the colors; reopen an app to see them.
 - **Cursor:** Each theme has its own cursor set: a cream (theme-light) arrow with a dark outline, a hand, a text beam, resize arrows, a "not allowed" sign, a help cursor and an animated busy cursor where a planet orbits a ring. It follows every theme switch, and Hyprland, GTK, Qt and XWayland apps all use it.
 - **Folder icons:** Retro folders in the theme's colors, with the stripe band and an emblem for Documents, Downloads, Music, Pictures, Videos, Home and Desktop. They sit on top of your existing icon theme, so all other icons stay the same.
-- **Sounds:** Retro "mission control" beeps for volume changes, screenshots, errors and notifications, plus a short launch chime at login. KoolDots' sound script picks them up from `~/.config/hypr/sounds/`. Notifications beep through a swaync hook, which stays quiet for Do Not Disturb and for KoolDots' own volume and brightness pop-ups.
+- **Sounds:** Retro "mission control" beeps for volume changes, screenshots, errors and notifications, plus a short launch chime at login. They play from `~/.config/hypr/sounds/` (`bin/sound.sh`). Notifications beep through a swaync hook, which stays quiet for Do Not Disturb and for the volume and brightness pop-ups.
 - **Undo:** `retro-theme --restore-apps` puts back the original notification style, GTK files, Qt settings, GTK theme, cursor, icons and sounds.
 
 ### Switching everything at once
@@ -272,27 +272,19 @@ To change the bar, Rofi, Kitty, wallpaper, logout screen, window borders and not
 - **The ◐ button** at the right end of the bar opens a menu of the three themes.
 - **A terminal:** run `retro-theme orbit`, `retro-theme expedition`, `retro-theme red-planet` or `retro-theme --list`.
 
-When you switch everything at once, the palette also goes to wallust as a color scheme. So the window borders, notifications and anything else KoolDots colors through wallust follow the theme.
-
-**Note:** Picking a wallpaper with SUPER+W, or a global theme with SUPER+T, re-runs wallust and recolors the borders to match that choice instead. Run `retro-theme --reapply` to bring the retro colors back.
+Window borders come from `~/.config/hypr/generated/colors.lua`, which every switch rewrites, so they keep the theme's colors across config reloads and logins.
 
 ### Making your own theme
 
 1. Copy a palette: `cp ~/.config/retro-orbit/themes/orbit.palette ~/.config/retro-orbit/themes/mine.palette`
 2. Edit the colors, and set `FILE="Retro-Mine"`.
 3. Add a 1920×1080 `mine.png` to `~/.config/retro-orbit/wallpapers/`.
-4. Run `retro-theme mine`. It also appears in all the KoolDots pickers.
-
-### Fixes the installer applies to KoolDots
-
-- **Border colors at login and after sleep:** KoolDots recolors the window borders from the wallpaper at every login and every wake from sleep (hypridle re-runs its wallpaper restore). The installer adds `retro-theme.sh --startup` right after both. That's one line in `UserConfigs/user_startup.lua`, and it's chained after `WallpaperDaemon.sh` in `hypridle.conf`. The theme also writes the Retro palette into `wallust/wallust-hyprland.conf`, so Hyprland config reloads keep the right border colors.
-- **Wallpaper effects menu (SUPER+SHIFT+W):** Its search bar shows a wallpaper preview, which clashes with the Retro pill search bar. While a Retro Rofi theme is active, that preview is turned off (original saved in `~/.config/retro-orbit/`).
-- **Display settings:** earlier versions pinned the built-in screen to scale 1 in `UserConfigs/monitors.lua`, which stopped KoolDots' display settings (SUPER + ALT + D / nwg-displays) from saving. The installer now removes that rule; set your scale there and save it as a layout.
+4. Run `retro-theme mine`. It also appears in the ◐ menu.
 
 ### Undo
 
-- **Switch back:** Pick any other layout, style, Rofi or Kitty theme in the KoolDots menus. Everything from KoolDots is still there.
-- **Restore everything:** Copy the files back from `~/.config/retro-orbit-backup-<date>/`.
+- **Restore your old desktop:** the installer backed up the Hyprland config (and kitty, swaync, shell rc files) it
+  replaced to `~/.config/retro-orbit-backup-<date>/`. Copy `.config/hypr` from there back to `~/.config/hypr`.
 
 ### Drifting stars and docking animations
 
@@ -303,12 +295,11 @@ When you switch everything at once, the palette also goes to wallust as a color 
   Each theme's loop is built once on your computer (a minute or two) and needs `mpvpaper`
   (from the AUR: `yay -S mpvpaper`). Turn it off with `retro-theme --live off`.
 - **Docking window animations**: windows glide up and settle into place, and drop away when closed.
-  It's also listed in the KoolDots Animations menu as *Retro Orbit - Docking*.
   Undo with `retro-theme --restore-animations`.
 - **Sound effects**: turn them on or off from the ◐ menu's *Sound effects* row, or with `retro-theme --sounds off` / `on`.
   Off silences the volume, screenshot, error and notification beeps, app event sounds and the login chime. Fuel alerts still play.
 - **Solid windows**: every window is 100% opaque, focused or not, the terminal included.
-  For KoolDots' see-through look, run `retro-theme --opacity default`; `retro-theme --opacity solid` turns it back on.
+  For slightly see-through unfocused windows, run `retro-theme --opacity default`; `retro-theme --opacity solid` turns it back on.
 
 ### Fuel alerts
 
@@ -352,10 +343,10 @@ The *Retro Orbit* Steam theme runs on [Millennium](https://steambrew.app), the S
 
 | Problem | Fix |
 |---|---|
-| Login screen background stopped following theme switches | KoolDots' own "SDDM wallpaper" option (Quick Settings / wallpaper menu) unlinks it. Run `retro-theme --login` once; avoid that option while using Retro Orbit's login screen. |
+| Login screen background stopped following theme switches | Something replaced the theme's settings link. Run `retro-theme --login` once. |
 | `retro-theme: command not found` | Open a new terminal (the installer adds `~/.local/bin` to your PATH). |
-| Window borders change color after sleep or login | Run `retro-theme --reapply`; updating with the Part 2 command installs the hooks that keep them. |
-| Screen is zoomed / things overlap after opening the lid | Set the scale you want in KoolDots' display settings (SUPER + ALT + D) and save it as a layout — KoolDots puts it back after the lid opens. |
+| Window borders have the wrong color | Run `retro-theme --reapply`. |
+| Screen is zoomed / wrong resolution | Set your monitor in `~/.config/hypr/monitors.lua` (or arrange it with `nwg-displays` and copy the result there). |
 | Boot splash doesn't show | Run `retro-theme --boot` again. Make sure only one `arch-linux*.efi` is in `/boot/EFI/Linux`. |
 | Drifting stars don't move | They only play on the charger. Check with `retro-theme --live status`; the first loop takes a minute or two to build. Needs `mpvpaper` (`yay -S mpvpaper`). |
 | `spicetify-cli` fails to build from the AUR | Use Spicetify's own installer: `curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh \| sh`, then `retro-theme --spotify`. |
@@ -365,10 +356,9 @@ The *Retro Orbit* Steam theme runs on [Millennium](https://steambrew.app), the S
 
 ## Credits
 
-- Desktop base: [KoolDots / Hyprland-Dots](https://github.com/LinuxBeginnings/Hyprland-Dots) and the
-  [Arch-Hyprland installer](https://github.com/LinuxBeginnings/Arch-Hyprland) by JaKooLit and LinuxBeginnings (GPL-3.0).
-  The setup command downloads and runs their installer; Retro Orbit only adds files on top and backs up anything it changes.
-- Tested with KoolDots (Lua config, November 2026) on Hyprland 0.57.
+- Login screen: JaKooLit's [simple-sddm-2](https://github.com/JaKooLit/simple-sddm-2) theme, restyled by `retro-theme --login`.
+- Earlier versions were built on [KoolDots](https://github.com/LinuxBeginnings/Hyprland-Dots) by JaKooLit and LinuxBeginnings.
+- Tested on Hyprland 0.57 (Lua config).
 
 ## Homarr dashboard
 

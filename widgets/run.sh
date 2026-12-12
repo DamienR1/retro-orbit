@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Keep the desktop widgets and/or the blackout running while either is turned on
 # (~/.config/retro-orbit/.widgets-on, .blackout-on); the flags are passed to the shell as env vars.
-# KoolDots' Refresh.sh (run on every theme switch and by SUPER+ALT+R) does `pkill qs`, which
-# kills every Quickshell including this one; the loop starts it again.
+# If anything kills Quickshell (`pkill qs`, a crash), the loop starts it again.
 DIR="$(cd "$(dirname "$0")" && pwd)"
 RD="$DIR/.."
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/retro-widgets.lock"

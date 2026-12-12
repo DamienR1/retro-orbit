@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Retro Orbit theme switcher for KoolDots (JaKooLit / LinuxBeginnings Hyprland-Dots, Lua config)
+# Retro Orbit theme switcher (Hyprland, Lua config shipped by Retro Orbit itself)
 #
 #   retro-theme                → pick a theme from a Rofi menu
 #   retro-theme red-planet     → switch everything to one theme
 #   retro-theme --list         → list themes
-#   retro-theme --render       → (re)write every theme file into the KoolDots pickers, apply nothing
-#   retro-theme --reapply      → re-apply the current theme (e.g. after a wallpaper change recolored things)
-#   retro-theme --startup      → (runs at login) restore the palette + borders after KoolDots' wallpaper pass
-#   retro-theme --restore-lock → put the original KoolDots lock screen back (until the next theme switch)
+#   retro-theme --render       → (re)write every theme's files, apply nothing
+#   retro-theme --reapply      → re-apply the current theme
+#   retro-theme --startup      → (runs at login) wallpaper, borders, cursor, widgets
+#   retro-theme --restore-lock → put the lock screen you had before Retro Orbit back (until the next theme switch)
 #   retro-theme --login        → apply the current theme to the SDDM login screen (asks for your password)
 #   retro-theme --restore-login → put the original SDDM login screen back
 #   retro-theme --boot         → theme the GRUB menu + Plymouth boot splash (asks for your password)
@@ -25,20 +25,14 @@
 #   retro-theme --design retro|new-age → retro (btop / ASCII-art look) or new age (stripes and sticker badges) designs
 #   retro-theme --autohide on|off → hide the bar while the focused workspace has no windows
 #   retro-theme --animations   → use the Retro Orbit docking window animations
-#   retro-theme --restore-animations → put your previous window animations back
+#   retro-theme --restore-animations → back to the plain default animations
 #   retro-theme --layout [classic|islands|patches|split|btop|panels] → bar layout (menu without a name; also SUPER+ALT+B);
 #                                btop and panels belong to the retro design, the others to new age
-#   retro-theme --kooldots-tools on|off → KoolDots' own theme tools (wallpaper picker, rainbow borders, …); off by default
+#   retro-theme --clock 12|24  → 12-hour or 24-hour clocks in the bar
 #   retro-theme --sounds on|off|toggle → system sound effects (volume, screenshot, login chime); fuel alerts still sound
-#   retro-theme --opacity solid|default → every window 100% opaque, or back to KoolDots' see-through look
+#   retro-theme --opacity solid|default → every window 100% opaque, or slightly see-through when unfocused
 #
-# Every theme's pieces also show up on their own in the KoolDots menus:
-#   Bar layout     SUPER+ALT+B   → the four Retro layouts (◐ menu → Bar layout)
-#   Waybar style   SUPER+CTRL+B  → Retro-Orbit / Retro-Expedition / Retro-Red-Planet
-#   Rofi theme     SUPER+CTRL+R  → Retro-*
-#   Kitty theme    SUPER+CTRL+K  → Retro-*
-#   Wallpaper      SUPER+W       → Retro-*.png
-#   Wlogout theme  (wlogout theme picker) → Retro-*
+# Keys: SUPER+W this menu · SUPER+ALT+B bar layout · SUPER+D launcher · SUPER+ALT+V clipboard
 
 set -uo pipefail
 
@@ -72,9 +66,8 @@ apply_login() {  # apply_login [noninteractive]  (palette must be loaded)
     bash "$RETRO_DIR/sddm-apply.sh" "$dir" "$RETRO_DIR/sddm.values" "$WALLDIR/$FILE.png" && return 0
   fi
   if [ "${1:-}" = "noninteractive" ]; then
-    # Something (e.g. KoolDots' "SDDM wallpaper" option, which edits theme.conf with sudo sed -i)
-    # replaced the link with a root-owned file. Re-link quietly if sudo still remembers the
-    # password; otherwise the switch notification asks for `retro-theme --login`.
+    # Something replaced the link with a root-owned file. Re-link quietly if sudo still remembers
+    # the password; otherwise the switch notification asks for `retro-theme --login`.
     sudo -n bash "$RETRO_DIR/sddm-apply.sh" "$dir" "$RETRO_DIR/sddm.values" "$WALLDIR/$FILE.png" "$(id -un)" \
       >/dev/null 2>&1 && return 0
     return 1
@@ -87,14 +80,6 @@ apply_login() {  # apply_login [noninteractive]  (palette must be loaded)
 }
 
 apply_colors() {  # palette must be loaded
-  if command -v wallust >/dev/null 2>&1; then
-    wallust_args=()
-    # shellcheck source=/dev/null
-    [ -f "$HYPR/scripts/WallustConfig.sh" ] && . "$HYPR/scripts/WallustConfig.sh"
-    wallust "${wallust_args[@]}" cs "$RETRO_DIR/wallust/$THEME.json" \
-      > "$RETRO_DIR/wallust.log" 2>&1 || echo "wallust couldn't apply the palette (see $RETRO_DIR/wallust.log)"
-  fi
-
   # cava: bars climb the mission stripe (bottom to top), redrawn live in open cava windows
   local cava_cfg="$HOME/.config/cava/config"
   if [ -f "$cava_cfg" ]; then
@@ -110,26 +95,11 @@ open(p, "w").write(s)
 PY
     pkill -USR2 -x cava 2>/dev/null || true
   fi
-  # Hyprland reads border colors from this file on every config reload (e.g. when the lid
-  # opens). Make sure it holds the Retro palette even if wallust didn't apply it.
-  local hfile="$HYPR/wallust/wallust-hyprland.conf"
-  if ! grep -qi "^\$color12 = rgb(${ACCENT#\#})" "$hfile" 2>/dev/null; then
-    mkdir -p "$(dirname "$hfile")"
-    python3 - "$RETRO_DIR/wallust/$THEME.json" "$hfile" <<'PY' 2>/dev/null || true
-import json, sys
-d = json.load(open(sys.argv[1]))
-sp, c = d["special"], d["colors"]
-lines = ["# Retro Orbit palette (written by retro-theme)",
-         f"$background = rgb({sp['background'].lstrip('#')})",
-         f"$foreground = rgb({sp['foreground'].lstrip('#')})"]
-lines += [f"$color{i} = rgb({c['color' + str(i)].lstrip('#')})" for i in range(16)]
-open(sys.argv[2], "w").write("\n".join(lines) + "\n")
-PY
-  fi
-  # Window borders straight from the palette, so they don't depend on wallust
-  if command -v hyprctl >/dev/null 2>&1; then
-    hyprctl eval "hl.config({ general = { col = { active_border = 'rgb(${ACCENT#\#})', inactive_border = 'rgb(${BG2#\#})' } }, decoration = { shadow = { color = 'rgb(${ACCENT#\#})', color_inactive = 'rgb(${BG2#\#})' } } })" >/dev/null 2>&1 || true
-  fi
+  # Window borders: hyprland.lua loads this file on every config reload; hyprctl eval applies it now
+  local borders="general = { col = { active_border = 'rgb(${ACCENT#\#})', inactive_border = 'rgb(${BG2#\#})' } }, decoration = { shadow = { color = 'rgb(${ACCENT#\#})', color_inactive = 'rgb(${BG2#\#})' } }"
+  mkdir -p "$HYPR/generated"
+  printf -- '-- Retro Orbit theme colors (written by retro-theme)\nhl.config({ %s })\n' "$borders" > "$HYPR/generated/colors.lua"
+  command -v hyprctl >/dev/null 2>&1 && hyprctl eval "hl.config({ $borders })" >/dev/null 2>&1 || true
   command -v swaync-client >/dev/null 2>&1 && swaync-client --reload-css >/dev/null 2>&1 || true
 }
 
@@ -148,9 +118,9 @@ apply_apps() {  # notifications, GTK and Qt colors (palette must be loaded); no 
     save_original "$CFG_HOME/swaync/style.css" swaync-style.css
     render swaync.css "$CFG_HOME/swaync/style.css"
   fi
-  # notification icons (KoolDots' Volume.sh / Brightness.sh): theme-coloured, same file names; the originals are kept once
-  if [ -d "$CFG_HOME/swaync/icons" ]; then
-    [ -d "$RETRO_DIR/originals/swaync-icons" ] || cp -r "$CFG_HOME/swaync/icons" "$RETRO_DIR/originals/swaync-icons"
+  # notification icons (bin/osd.sh volume / brightness / mic): theme-coloured
+  mkdir -p "$CFG_HOME/swaync/icons"
+  if command -v rsvg-convert >/dev/null 2>&1; then
     python3 "$RETRO_DIR/lib/notify_icons.py" "$RETRO_DIR/themes/$THEME.palette" "$(design)" "$CFG_HOME/swaync/icons" 2>/dev/null || true
   fi
   # GTK 3 + 4 colors
@@ -233,7 +203,7 @@ apply_extras() {  # cursor, folder icons, sounds (palette must be loaded)
   for q in qt5ct qt6ct; do
     [ -f "$CFG_HOME/$q/$q.conf" ] && sed -i -E "s|^icon_theme=.*|icon_theme=$ico|" "$CFG_HOME/$q/$q.conf"
   done
-  # sounds (KoolDots' Sounds.sh plays ~/.config/hypr/sounds/*.ogg when present)
+  # sounds (bin/sound.sh plays ~/.config/hypr/sounds/*.ogg)
   mkdir -p "$HYPR/sounds"
   for s in volume screenshot error notification login; do
     save_original "$HYPR/sounds/$s.ogg" "sound-$s.ogg"
@@ -254,16 +224,16 @@ PY
   fi
 }
 
-# App themes and the KoolDots tools/layout helpers live in lib/ next to this script
+# App themes and the bar-layout helpers live in lib/ next to this script
 RETRO_LIB="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib"
 [ -d "$RETRO_LIB" ] || RETRO_LIB="$RETRO_DIR/lib"
 # shellcheck source=lib/apps.sh
 source "$RETRO_LIB/apps.sh"
-# shellcheck source=lib/kooldots.sh
-source "$RETRO_LIB/kooldots.sh"
+# shellcheck source=lib/layouts.sh
+source "$RETRO_LIB/layouts.sh"
 
-clock_time() {  # follow KoolDots' 12H/24H clock setting (ToggleWaybarTime.sh edits its Modules file)
-  if grep -qE '^[[:space:]]*"format":.*%I' "$HYPR/waybar/Modules" 2>/dev/null; then
+clock_time() {  # 12H/24H clocks: retro-theme --clock 12|24
+  if [ "$(cat "$RETRO_DIR/clock" 2>/dev/null)" = 12 ]; then
     echo "%I:%M %p"
   else
     echo "%H:%M"
@@ -281,6 +251,15 @@ render() {  # render <template> <output>   (uses the palette variables currently
     script+="s|{{${k}_HEX}}|${v#\#}|g;s|{{${k}_RGB}}|$(hex_rgb "$v")|g;s|{{${k}_RGBC}}|$(hex_rgb "$v" | tr ';' ',')|g;"
   done
   sed "$script" "$tpl" > "$out"
+}
+
+set_wallpaper() {  # set_wallpaper <png> [transition]: awww (or swww) daemon + the copy hyprlock shows
+  local wall="$1" www=""
+  [ -f "$wall" ] || return 0
+  cp -f "$wall" "$RETRO_DIR/current-wallpaper.png" 2>/dev/null || true
+  if command -v awww >/dev/null 2>&1; then www=awww; elif command -v swww >/dev/null 2>&1; then www=swww; fi
+  [ -n "$www" ] || return 0
+  "$www" img "$wall" --transition-type "${2:-grow}" --transition-pos 0.85,0.9 --transition-duration 1.2 >/dev/null 2>&1 || true
 }
 
 WIDGET_KEYS="clock weather calendar telemetry proxmox orbit hermes"
@@ -333,15 +312,14 @@ render_current_widgets_theme() {  # Theme.qml for the desktop widgets, from the 
     source "$RETRO_DIR/themes/$THEME.palette" && render widgets-theme.qml "$RETRO_DIR/widgets/Theme.qml" )
 }
 
-render_theme_files() {  # every theme → its own entry in each KoolDots picker
+render_theme_files() {  # every theme's waybar style, rofi, kitty, wallpaper and wlogout files
   local t
   for t in $(themes); do
     (
       NAME="$t"; source "$RETRO_DIR/themes/$t.palette"
       render waybar-style.css "$HYPR/waybar/style/$FILE.css"
       render rofi.rasi        "$HYPR/rofi/themes/$FILE.rasi"
-      render kitty.conf       "$HYPR/UserConfigs/kitty-themes/$FILE.conf"
-      render wallust.json     "$RETRO_DIR/wallust/$t.json"
+      render kitty.conf       "$CFG_HOME/kitty/themes/$FILE.conf"
       render homarr.css       "$RETRO_DIR/homarr/$FILE.css"   # paste into Homarr → Custom CSS
       mkdir -p "$WALLDIR"
       cp -f "$RETRO_DIR/wallpapers/$t.png" "$WALLDIR/$FILE.png"
@@ -363,10 +341,8 @@ render_theme_files() {  # every theme → its own entry in each KoolDots picker
   [ -x "$RETRO_DIR/bar-autohide.sh" ] && "$RETRO_DIR/bar-autohide.sh" apply
 }
 
-sounds_apply() {  # sounds_apply on|off — KoolDots' volume/screenshot/error sounds + app event sounds
-  local want="$1" snd="$HYPR/scripts/Sounds.sh" v=false
-  [ "$want" = off ] && v=true
-  [ -f "$snd" ] && sed -i -E "s/^mute=(true|false)/mute=$v/" "$snd"
+sounds_apply() {  # sounds_apply on|off — app event sounds (bin/sound.sh checks .sounds-off itself)
+  local want="$1"
   if command -v gsettings >/dev/null 2>&1; then
     if [ "$want" = off ]; then gsettings set org.gnome.desktop.sound event-sounds false 2>/dev/null
     else gsettings set org.gnome.desktop.sound event-sounds true 2>/dev/null; fi
@@ -409,17 +385,12 @@ case "${1:-}" in
   --render)  render_theme_files; echo "Theme files written"; exit 0 ;;
   --reapply) THEME="$(cat "$STATE" 2>/dev/null || echo orbit)" ;;
   --startup)
-    # Run at login: KoolDots' wallpaper pass rewrites colors from the wallpaper,
-    # so wait for it to finish, then put the Retro palette and borders back.
+    # Run at login (bin/session-start.sh): wallpaper, palette, borders, cursor, widgets, chime
     [ -f "$STATE" ] || exit 0
-    sleep 3
-    for _ in $(seq 1 60); do
-      pgrep -f 'WallustSwww\.sh|WallpaperDaemon\.sh' >/dev/null 2>&1 || break
-      sleep 0.5
-    done
     THEME="$(cat "$STATE")"; NAME="$THEME"
     [ -f "$RETRO_DIR/themes/$THEME.palette" ] || exit 0
     source "$RETRO_DIR/themes/$THEME.palette"
+    set_wallpaper "$WALLDIR/$FILE.png" none
     apply_colors
     if [ -f "$RETRO_DIR/.widgets-on" ] || [ -f "$RETRO_DIR/.blackout-on" ]; then
       render widgets-theme.qml "$RETRO_DIR/widgets/Theme.qml"
@@ -428,11 +399,7 @@ case "${1:-}" in
     if [ ! -f "$RETRO_DIR/.apps-skip" ]; then
       command -v hyprctl >/dev/null && hyprctl setcursor "$FILE-Cursor" 24 >/dev/null 2>&1
       mark="${XDG_RUNTIME_DIR:-/tmp}/retro-orbit-login-chime"
-      [ -f "$RETRO_DIR/.sounds-off" ] && sounds_apply off   # KoolDots updates can reset Sounds.sh
-      if [ ! -e "$mark" ] && [ ! -f "$RETRO_DIR/.sounds-off" ] && [ -f "$HYPR/sounds/login.ogg" ]; then
-        touch "$mark"
-        { command -v pw-play >/dev/null && pw-play "$HYPR/sounds/login.ogg"; } || { command -v paplay >/dev/null && paplay "$HYPR/sounds/login.ogg"; } || true
-      fi
+      if [ ! -e "$mark" ]; then touch "$mark"; "$RETRO_DIR/bin/sound.sh" login; fi
     fi
     exit 0 ;;
   --login)
@@ -493,11 +460,10 @@ case "${1:-}" in
         sed -i -E 's|^gtk-theme-name=.*|gtk-theme-name=adw-gtk3-dark|; s|^gtk-application-prefer-dark-theme=.*|gtk-application-prefer-dark-theme=1|' "$ini"
       fi
     done
-    # Qt apps read the qt5ct/qt6ct colors only when this is set (KoolDots ships it commented out)
-    UENV="$HYPR/UserConfigs/user_env.lua"
-    if [ -f "$UENV" ] && grep -Eq '^[[:space:]]*--[[:space:]]*hl\.env\("QT_QPA_PLATFORMTHEME", "qt6ct"\)' "$UENV"; then
-      save_original "$UENV" user_env.lua
-      sed -i -E 's|^([[:space:]]*)--[[:space:]]*(hl\.env\("QT_QPA_PLATFORMTHEME", "qt6ct"\))|\1\2 -- enabled by Retro Orbit|' "$UENV"
+    # Qt apps read the qt5ct/qt6ct colors only when this is set (hyprland.lua loads generated/env.lua)
+    if [ ! -f "$HYPR/generated/env.lua" ]; then
+      mkdir -p "$HYPR/generated"
+      printf -- '-- written by retro-theme --apps\nhl.env("QT_QPA_PLATFORMTHEME", "qt6ct")\n' > "$HYPR/generated/env.lua"
       QT_NOTE=" Log out and back in once so Qt apps pick up their colors."
     fi
     rm -f "$RETRO_DIR/.apps-skip"
@@ -516,7 +482,7 @@ case "${1:-}" in
     put_back "$CFG_HOME/gtk-4.0/settings.ini" gtk-4.0-settings.ini
     put_back "$CFG_HOME/qt5ct/qt5ct.conf" qt5ct.conf
     put_back "$CFG_HOME/qt6ct/qt6ct.conf" qt6ct.conf
-    [ -f "$O/user_env.lua" ] && cp -f "$O/user_env.lua" "$HYPR/UserConfigs/user_env.lua"
+    rm -f "$HYPR/generated/env.lua"
     put_back "$CFG_HOME/swaync/config.json" swaync-config.json
     put_back "$HOME/.icons/default/index.theme" icons-default-index.theme
     for snd in volume screenshot error notification login; do put_back "$HYPR/sounds/$snd.ogg" "sound-$snd.ogg"; done
@@ -536,13 +502,12 @@ case "${1:-}" in
     exit 0 ;;
   --restore-login)
     dir="$(sddm_dir)" || { echo "SDDM theme simple_sddm_2 not found"; exit 1; }
-    if [ -f "$dir/theme.conf.kooldots" ]; then
+    if [ -f "$dir/theme.conf.orig" ] || [ -f "$dir/theme.conf.kooldots" ]; then
       sudo bash -c '
-        d="$1"
-        rm -f "$d/theme.conf"; cp -f "$d/theme.conf.kooldots" "$d/theme.conf"
-        if [ -f "$d/Backgrounds/default.kooldots" ]; then rm -f "$d/Backgrounds/default"; cp -f "$d/Backgrounds/default.kooldots" "$d/Backgrounds/default"; fi
-        for ext in jpg png; do
-          if [ -f "$d/Backgrounds/default.$ext.kooldots" ]; then rm -f "$d/Backgrounds/default.$ext"; cp -f "$d/Backgrounds/default.$ext.kooldots" "$d/Backgrounds/default.$ext"; fi
+        d="$1"; s=orig; [ -f "$d/theme.conf.orig" ] || s=kooldots
+        rm -f "$d/theme.conf"; cp -f "$d/theme.conf.$s" "$d/theme.conf"
+        for b in default default.jpg default.png; do
+          if [ -f "$d/Backgrounds/$b.$s" ]; then rm -f "$d/Backgrounds/$b"; cp -f "$d/Backgrounds/$b.$s" "$d/Backgrounds/$b"; fi
         done
         rm -rf /var/lib/retro-orbit/sddm
         exit 0' _ "$dir" \
@@ -552,8 +517,9 @@ case "${1:-}" in
     fi
     exit 0 ;;
   --restore-lock)
-    if [ -f "$RETRO_DIR/hyprlock.conf.kooldots" ]; then
-      cp -f "$RETRO_DIR/hyprlock.conf.kooldots" "$HYPR/hyprlock.conf"; echo "Original lock screen restored"
+    LOCK_ORIG="$RETRO_DIR/hyprlock.conf.orig"; [ -f "$LOCK_ORIG" ] || LOCK_ORIG="$RETRO_DIR/hyprlock.conf.kooldots"
+    if [ -f "$LOCK_ORIG" ]; then
+      cp -f "$LOCK_ORIG" "$HYPR/hyprlock.conf"; echo "Original lock screen restored"
     else
       echo "No saved original lock screen found"
     fi
@@ -698,11 +664,13 @@ STEAMPY
   --autohide)
     case "${2:-toggle}" in on|off|toggle|status) exec "$RETRO_DIR/bar-autohide.sh" "${2:-toggle}" ;;
       *) echo "usage: retro-theme --autohide on|off|toggle|status"; exit 1 ;; esac ;;
-  --clock-sync)   # run by KoolDots' 12H/24H toggle (hooked in by the installer)
+  --clock)
+    case "${2:-}" in 12|24) echo "$2" > "$RETRO_DIR/clock" ;; *) echo "usage: retro-theme --clock 12|24"; exit 1 ;; esac
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
     CLOCK_TIME="$(clock_time)"
     render waybar-modules.jsonc "$HYPR/waybar/ModulesRetro"
-    exit 0 ;;
+    "$RETRO_DIR/bin/refresh.sh" bar
+    echo "Clocks: $2-hour"; exit 0 ;;
   --layout)
     if [ -n "${2:-}" ]; then
       case "$2" in
@@ -715,14 +683,6 @@ STEAMPY
       pick_layout
     fi
     exit 0 ;;
-  --kooldots-tools)
-    case "${2:-}" in
-      off) kooldots_tools_off; MSG="KoolDots' theme tools are off (wallpaper picker, rainbow borders, waybar/rofi/kitty/wlogout/animation menus)." ;;
-      on)  kooldots_tools_on;  MSG="KoolDots' theme tools are back." ;;
-      *) echo "usage: retro-theme --kooldots-tools on|off"; exit 1 ;;
-    esac
-    command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
-    echo "$MSG"; exit 0 ;;
   --widgets)
     case "${2:-menu}" in
       menu) pick_widgets; exit 0 ;;
@@ -772,64 +732,34 @@ STEAMPY
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "$MSG" || true
     echo "$MSG"; exit 0 ;;
   --opacity)
-    UWR="$HYPR/UserConfigs/user_window_rules.lua"; UDEC="$HYPR/UserConfigs/user_decorations.lua"
-    KCONF="$HYPR/UserConfigs/kitty.conf"; SAVED="$RETRO_DIR/opacity.before"
-    START='-- >>> Retro Orbit: solid windows'; END='-- <<< Retro Orbit: solid windows'
+    OPA="$HYPR/generated/opacity.lua"; KCONF="$CFG_HOME/kitty/kitty.conf"
     case "${2:-solid}" in
       solid|100|on)
-        if [ ! -f "$SAVED" ]; then  # remember the old values once, for --opacity default
-          { printf 'INACTIVE=%s\n' "$(grep -oE '^[[:space:]]*inactive_opacity[[:space:]]*=[[:space:]]*[0-9.]+' "$UDEC" 2>/dev/null | grep -oE '[0-9.]+$' | head -n1)"
-            printf 'KITTY=%s\n' "$(grep -oE '^[[:space:]]*background_opacity[[:space:]]+[0-9.]+' "$KCONF" 2>/dev/null | awk '{print $2}' | head -n1)"
-          } > "$SAVED"
-        fi
-        mkdir -p "$HYPR/UserConfigs"; touch "$UWR"
-        sed -i "/^$START/,/^$END/d" "$UWR"
-        # loaded after KoolDots' own rules, so it wins over their per-app transparency
-        cat >> "$UWR" <<EOF
-$START (undo: retro-theme --opacity default)
-if hl.window_rule then
-  hl.window_rule({ name = "retro-orbit-solid-windows", match = { class = ".*" }, opacity = "1.0 1.0" })
-end
-$END
-EOF
-        [ -f "$UDEC" ] && sed -i -E 's/^([[:space:]]*inactive_opacity[[:space:]]*=[[:space:]]*)[0-9.]+/\11.0/' "$UDEC"
+        mkdir -p "$HYPR/generated"
+        printf -- '-- written by retro-theme --opacity solid (undo: retro-theme --opacity default)\nhl.config({ decoration = { active_opacity = 1.0, inactive_opacity = 1.0 } })\nhl.window_rule({ name = "retro-orbit-solid-windows", match = { class = ".*" }, opacity = "1.0 1.0" })\n' > "$OPA"
         [ -f "$KCONF" ] && sed -i -E 's/^([[:space:]]*background_opacity[[:space:]]+)[0-9.]+/\11.0/' "$KCONF"
         MSG="Windows are now 100% opaque (focused and unfocused)." ;;
       default|off|restore)
-        [ -f "$UWR" ] && sed -i "/^$START/,/^$END/d" "$UWR"
-        INACTIVE=""; KITTY=""; [ -f "$SAVED" ] && . "$SAVED"
-        [ -f "$UDEC" ] && sed -i -E "s/^([[:space:]]*inactive_opacity[[:space:]]*=[[:space:]]*)[0-9.]+/\1${INACTIVE:-0.95}/" "$UDEC"
-        [ -f "$KCONF" ] && sed -i -E "s/^([[:space:]]*background_opacity[[:space:]]+)[0-9.]+/\1${KITTY:-0.9}/" "$KCONF"
-        rm -f "$SAVED"
-        MSG="Window transparency is back to the KoolDots defaults." ;;
+        rm -f "$OPA"
+        [ -f "$KCONF" ] && sed -i -E 's/^([[:space:]]*background_opacity[[:space:]]+)[0-9.]+/\10.92/' "$KCONF"
+        MSG="Unfocused windows are slightly see-through again." ;;
       *) echo "usage: retro-theme --opacity solid|default"; exit 1 ;;
     esac
     command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
     for pid in $(pidof kitty 2>/dev/null); do kill -SIGUSR1 "$pid" 2>/dev/null || true; done
     echo "$MSG"; exit 0 ;;
   --animations)
-    ANIM_DIR="$HYPR/animations"; UANIM="$HYPR/UserConfigs/user_animations.lua"
-    PRESET="$ANIM_DIR/Retro Orbit - Docking.lua"
+    PRESET="$RETRO_DIR/animations/Retro Orbit - Docking.lua"
     [ -f "$PRESET" ] || { echo "Animation preset missing — run the setup command again."; exit 1; }
-    if [ -f "$UANIM" ] && ! cmp -s "$PRESET" "$UANIM" && [ ! -f "$RETRO_DIR/user_animations.lua.before" ]; then
-      cp -f "$UANIM" "$RETRO_DIR/user_animations.lua.before"
-    fi
-    mkdir -p "$HYPR/UserConfigs"
-    cp -f "$PRESET" "$UANIM"
-    echo "Retro Orbit - Docking" > "$HYPR/UserConfigs/.current_animation"
+    mkdir -p "$HYPR/generated"
+    cp -f "$PRESET" "$HYPR/generated/animations.lua"
     command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
-    echo "Window animations: Retro Orbit - Docking (also listed in the KoolDots Animations menu)"
+    echo "Window animations: Retro Orbit - Docking"
     exit 0 ;;
   --restore-animations)
-    UANIM="$HYPR/UserConfigs/user_animations.lua"
-    if [ -f "$RETRO_DIR/user_animations.lua.before" ]; then
-      cp -f "$RETRO_DIR/user_animations.lua.before" "$UANIM"; rm -f "$RETRO_DIR/user_animations.lua.before"
-      rm -f "$HYPR/UserConfigs/.current_animation"
-      command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
-      echo "Previous window animations restored."
-    else
-      echo "No saved animations to restore — pick any preset from the KoolDots Animations menu."
-    fi
+    rm -f "$HYPR/generated/animations.lua"
+    command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
+    echo "Window animations: back to the plain defaults."
     exit 0 ;;
   "")        THEME="$(pick)"; [ -z "$THEME" ] && exit 0
              if [ "$THEME" = "__live" ]; then exec "$RETRO_DIR/live-wallpaper.sh" toggle; fi
@@ -848,26 +778,23 @@ PALETTE="$RETRO_DIR/themes/$THEME.palette"
 render_theme_files
 NAME="$THEME"; source "$PALETTE"
 
-# ---- Waybar: same symlinks WaybarLayout.sh / WaybarStyles.sh manage ----
-# Modules shared by every Retro layout, in this theme's colors (calendar highlights)
+# ---- Waybar ----
+# Base modules (audio, tray, workspaces, …) and the modules shared by every Retro layout
 CLOCK_TIME="$(clock_time)"
+render waybar-base.jsonc "$HYPR/waybar/ModulesBase"
 render waybar-modules.jsonc "$HYPR/waybar/ModulesRetro"
-# Keep whichever Retro layout you picked (SUPER+ALT+B / ◐ → Bar layout); anything else switches to the classic one
-# A layout from the other design (after `--design`) switches to this design's default (classic / btop)
+[ -f "$HYPR/waybar/UserModules" ] || printf '// your own Waybar modules\n{}\n' > "$HYPR/waybar/UserModules"
+# Keep whichever Retro layout you picked (SUPER+ALT+B / ◐ → Bar layout);
+# a layout from the other design (after `--design`) switches to this design's default (classic / btop)
 case "$(readlink "$HYPR/waybar/config" 2>/dev/null)" in
-  */configs/DUAL-Retro-Split) ln -sf "$HYPR/waybar/configs/TOP-Retro-Split" "$HYPR/waybar/config" ;;
   */configs/*Retro-*) layout_fits "$(basename "$(readlink "$HYPR/waybar/config")")" \
                         || ln -sf "$HYPR/waybar/configs/$(default_layout)" "$HYPR/waybar/config" ;;
   *) ln -sf "$HYPR/waybar/configs/$(default_layout)" "$HYPR/waybar/config" ;;
 esac
-ln -sf "$HYPR/waybar/style/$FILE.css"         "$HYPR/waybar/style.css"
+ln -sf "$HYPR/waybar/style/$FILE.css" "$HYPR/waybar/style.css"
 
-# ---- Rofi: same edit RofiThemeSelector.sh makes ----
-ROFI_CFG="$HYPR/rofi/config.rasi"
-if [ -f "$ROFI_CFG" ]; then
-  sed -i -E 's/^(\s*@theme)/\/\/\1/' "$ROFI_CFG"
-  echo "@theme \"~/.config/hypr/rofi/themes/$FILE.rasi\"" >> "$ROFI_CFG"
-fi
+# ---- Rofi: config.rasi loads themes/current.rasi ----
+ln -sf "$HYPR/rofi/themes/$FILE.rasi" "$HYPR/rofi/themes/current.rasi"
 
 # ---- Rofi app launcher: Mission Control grid (launcher.sh, SUPER+D) ----
 render rofi-launcher.rasi "$HYPR/rofi/retro-launcher.rasi"
@@ -880,29 +807,19 @@ if [ ! -f "$STARSHIP_CFG" ] || head -n1 "$STARSHIP_CFG" | grep -q '^# Retro Orbi
   render starship.toml "$STARSHIP_CFG"
 fi
 
-# The wallpaper effects menu (SUPER+SHIFT+W) paints a wallpaper preview behind its search bar,
-# which clashes with the Retro pill search bar — switch that preview off.
-FX_CFG="$HYPR/rofi/config-wallpaper-effect.rasi"
-if [ -f "$FX_CFG" ] && grep -q '^[[:space:]]*background-image: url("~/.config/hypr/wallpaper_effects/.wallpaper_modified"' "$FX_CFG"; then
-  [ -f "$RETRO_DIR/config-wallpaper-effect.rasi.kooldots" ] || cp -f "$FX_CFG" "$RETRO_DIR/config-wallpaper-effect.rasi.kooldots"
-  sed -i 's|^\([[:space:]]*\)\(background-image: url("~/.config/hypr/wallpaper_effects/.wallpaper_modified", width);\)|\1/* retro-orbit: preview off — \2 */|' "$FX_CFG"
-fi
+# ---- Kitty: kitty.conf includes themes/current.conf ----
+ln -sf "$CFG_HOME/kitty/themes/$FILE.conf" "$CFG_HOME/kitty/themes/current.conf"
 
-# ---- Kitty: same edit Kitty_themes.sh makes ----
-KITTY_CFG="$HYPR/UserConfigs/kitty.conf"
-if [ -f "$KITTY_CFG" ]; then
-  sed -i -E '/^[[:space:]]*include[[:space:]]+.*kitty-themes\/.*\.conf[[:space:]]*$/d' "$KITTY_CFG"
-  echo "include ~/.config/hypr/UserConfigs/kitty-themes/$FILE.conf" >> "$KITTY_CFG"
-fi
-
-# ---- Wlogout: same apply step the KoolDots wlogout theme picker uses ----
-if [ -x "$HYPR/scripts/RofiWlogoutTheme.sh" ] && [ -d "$WLOGOUT_THEMES/$FILE" ]; then
-  "$HYPR/scripts/RofiWlogoutTheme.sh" --set "$FILE" --silent >/dev/null 2>&1 || true
+# ---- Wlogout: the theme's layout, style and icons into ~/.config/wlogout (bin/power-menu.sh) ----
+if [ -d "$WLOGOUT_THEMES/$FILE" ]; then
+  mkdir -p "$CFG_HOME/wlogout"
+  cp -rf "$WLOGOUT_THEMES/$FILE/." "$CFG_HOME/wlogout/"
 fi
 
 # ---- Lock screen (hyprlock reads ~/.config/hypr/hyprlock.conf) ----
-if [ -f "$HYPR/hyprlock.conf" ] && [ ! -f "$RETRO_DIR/hyprlock.conf.kooldots" ] && ! grep -q 'Retro Orbit' "$HYPR/hyprlock.conf"; then
-  cp -f "$HYPR/hyprlock.conf" "$RETRO_DIR/hyprlock.conf.kooldots"
+if [ -f "$HYPR/hyprlock.conf" ] && [ ! -f "$RETRO_DIR/hyprlock.conf.orig" ] && [ ! -f "$RETRO_DIR/hyprlock.conf.kooldots" ] \
+   && ! grep -q 'Retro Orbit' "$HYPR/hyprlock.conf"; then
+  cp -f "$HYPR/hyprlock.conf" "$RETRO_DIR/hyprlock.conf.orig"
 fi
 render hyprlock.conf "$HYPR/hyprlock.conf"
 
@@ -923,42 +840,9 @@ echo "$THEME" > "$STATE"
 # ---------------- apply live ----------------
 WALL="$WALLDIR/$FILE.png"
 
-# Wallpaper (awww preferred, swww fallback — same as KoolDots' WallpaperCmd.sh)
-if command -v awww >/dev/null 2>&1; then WWW=awww; elif command -v swww >/dev/null 2>&1; then WWW=swww; else WWW=""; fi
-if [ -n "$WWW" ]; then
-  "$WWW" img "$WALL" --transition-type grow --transition-pos 0.85,0.9 --transition-duration 1.2 >/dev/null 2>&1 || true
-fi
-mkdir -p "$HYPR/wallpaper_effects"
-cp -f "$WALL" "$HYPR/wallpaper_effects/.wallpaper_current" 2>/dev/null || true
-cp -f "$WALL" "$HYPR/wallpaper_effects/.wallpaper_base" 2>/dev/null || true
-# KoolDots restores the wallpaper at login from these links (per-screen ones first),
-# so point all of them at the theme's wallpaper too.
-mkdir -p "$HYPR/rofi"
-ln -sfn "$WALL" "$HYPR/rofi/.current_wallpaper"
-for f in "$HYPR"/rofi/.current_wallpaper_* "$HYPR"/wallpaper_effects/.wallpaper_current_* "$HYPR"/wallpaper_effects/.wallpaper_base_*; do
-  [ -e "$f" ] || [ -L "$f" ] || continue
-  case "$f" in
-    */rofi/.current_wallpaper_*) ln -sfn "$WALL" "$f" ;;
-    *) rm -f "$f"; cp -f "$WALL" "$f" ;;
-  esac
-done
-if command -v hyprctl >/dev/null 2>&1; then
-  for mon in $(hyprctl monitors 2>/dev/null | awk '/^Monitor /{print $2}'); do
-    ln -sfn "$WALL" "$HYPR/rofi/.current_wallpaper_$mon"
-    cp -f "$WALL" "$HYPR/wallpaper_effects/.wallpaper_current_$mon" 2>/dev/null || true
-  done
-fi
-
-# Palette → wallust (swaync, cava, …) and window borders
-apply_colors
-
-# Waybar, swaync, rofi — KoolDots' own refresh (restarts Waybar safely)
-if [ -x "$HYPR/scripts/Refresh.sh" ]; then
-  "$HYPR/scripts/Refresh.sh" >/dev/null 2>&1 &
-elif command -v waybar >/dev/null 2>&1; then
-  pkill -x waybar; sleep 0.4
-  setsid -f waybar -c "$HYPR/waybar/config" -s "$HYPR/waybar/style.css" >/dev/null 2>&1
-fi
+set_wallpaper "$WALL"
+apply_colors   # window borders, cava, swaync
+"$RETRO_DIR/bin/refresh.sh" >/dev/null 2>&1 &   # bar, rofi, swaync
 
 # Drifting-star wallpaper follows the theme (only if turned on, and only on the charger)
 [ -x "$RETRO_DIR/live-wallpaper.sh" ] && setsid -f "$RETRO_DIR/live-wallpaper.sh" sync >/dev/null 2>&1
@@ -983,7 +867,7 @@ fi
 LOGIN_NOTE=""
 if [ -f "$RETRO_DIR/.login-enabled" ]; then
   apply_login noninteractive >/dev/null 2>&1 \
-    || LOGIN_NOTE=" Login screen didn't change (KoolDots' SDDM wallpaper option unlinks it) — run 'retro-theme --login' once to fix."
+    || LOGIN_NOTE=" Login screen didn't change — run 'retro-theme --login' once to fix."
 fi
 
 command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "Switched to $LABEL.$LOGIN_NOTE${BOOT_NOTE:-}${MEDIA_NOTE:-}" || true

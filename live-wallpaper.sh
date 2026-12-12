@@ -10,7 +10,7 @@
 #   live-wallpaper.sh daemon   → (runs at login) checks the charger every few seconds
 #   live-wallpaper.sh render [theme] → build a theme's loop now (for the current design)
 #
-# The video plays on top of the normal wallpaper (same as KoolDots' video wallpapers),
+# The video plays on top of the normal wallpaper (mpvpaper on a layer above the awww wallpaper),
 # so stopping it simply shows the still wallpaper again. Each theme's loop is built once
 # on this computer from small layer images and kept in ~/.cache/retro-orbit/live.
 
@@ -25,14 +25,7 @@ PS="${RETRO_POWER_SUPPLY:-/sys/class/power_supply}"
 FPS=30     # divides evenly into a 60 Hz screen, so every frame is shown for the same time
 VER=2      # bump when the look of the loop changes, so old loops get rebuilt
 
-USTART="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/UserConfigs/user_startup.lua"
-ENTRY='  "$HOME/.config/retro-orbit/live-wallpaper.sh daemon", -- Retro Orbit: drifting stars'
-startup_add() {  # run the watcher at login only while the stars are on
-  [ -f "$USTART" ] && grep -q '^local startup_commands = {' "$USTART" || return 0
-  grep -q 'live-wallpaper.sh daemon' "$USTART" && return 0
-  sed -i "0,/^local startup_commands = {/s||local startup_commands = {\n$ENTRY|" "$USTART"
-}
-startup_remove() { [ -f "$USTART" ] && sed -i '/live-wallpaper\.sh daemon/d' "$USTART"; return 0; }
+# bin/session-start.sh starts the watcher at login while the flag file exists
 daemon_start() { pgrep -f 'retro-orbit/live-wallpaper.sh daemon' >/dev/null 2>&1 || setsid -f "$0" daemon >/dev/null 2>&1 </dev/null || true; }
 daemon_stop() { pkill -f 'retro-orbit/live-wallpaper.sh daemon' 2>/dev/null || true; }
 
@@ -124,10 +117,10 @@ sync() {
 }
 
 case "${1:-status}" in
-  on)     touch "$FLAG"; startup_add
+  on)     touch "$FLAG"
           on_charger && note "$(what) on." || note "$(what) on — it starts when the charger is plugged in."
           sync; [ -n "${WAYLAND_DISPLAY:-}" ] && daemon_start ;;
-  off)    rm -f "$FLAG"; startup_remove; stop; daemon_stop; note "$(what) off." ;;
+  off)    rm -f "$FLAG"; stop; daemon_stop; note "$(what) off." ;;
   toggle) if [ -f "$FLAG" ]; then "$0" off; else "$0" on; fi ;;
   sync)   sync ;;
   render) render "${2:-$(theme)}" && echo "Built $CACHE/$(loop_name "${2:-$(theme)}")-v$VER.mp4" ;;

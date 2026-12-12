@@ -5,8 +5,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash -s -- red-planet
 #
 # What it does:
-#   1. If Hyprland + KoolDots aren't installed yet, runs the KoolDots Arch-Hyprland installer for you
-#      (it's interactive — this script tells you which answers to pick).
+#   1. Installs Hyprland and everything the rice uses (pacman + a few AUR packages), the SDDM login
+#      screen, and turns on the login manager. No questions, no KoolDots.
 #   2. Installs / updates Retro Orbit and applies your theme.
 #   3. Offers each optional extra (login screen, apps, boot screens, drifting stars, Spotify, Steam, orbit-fetch,
 #      starship prompt, desktop widgets).
@@ -21,7 +21,7 @@
 set -euo pipefail
 
 REPO="${RETRO_REPO:-https://github.com/DamienR1/retro-orbit.git}"
-HYPR_INSTALLER="${RETRO_HYPR_INSTALLER:-https://github.com/LinuxBeginnings/Arch-Hyprland.git}"
+SDDM_THEME_REPO="${RETRO_SDDM_THEME:-https://github.com/JaKooLit/simple-sddm-2.git}"
 SRC="$HOME/.local/share/retro-orbit"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 RETRO_DIR="$CFG/retro-orbit"
@@ -57,7 +57,7 @@ offered() {  # offered <name> — remember a question was answered (only when it
   [ -n "$TTY" ] || [ "$YES" = 1 ] || return 0
   touch "$RETRO_DIR/.$1-offered"
 }
-aur() {  # aur <pkg…> — install from the AUR with whichever helper KoolDots set up
+aur() {  # aur <pkg…> — install from the AUR with yay or paru (step 1 installs yay if neither is there)
   local h=""; command -v yay >/dev/null 2>&1 && h=yay; [ -z "$h" ] && command -v paru >/dev/null 2>&1 && h=paru
   [ -n "$h" ] || { warn "No AUR helper (yay/paru) found — skipping $*"; return 1; }
   "$h" -S --needed --noconfirm "$@"
@@ -74,40 +74,52 @@ if ! command -v git >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1; then
   sudo pacman -S --needed --noconfirm git curl
 fi
 
-# ------------------------------------------------------------------ 1. Hyprland + KoolDots
-have_kooldots() { [ -d "$CFG/hypr/waybar/configs" ] && [ -d "$CFG/hypr/rofi" ]; }
-if ! have_kooldots && [ "$SKIP_HYPR" = 0 ]; then
-  head_ "Step 1 of 3 — Hyprland + KoolDots"
-  say "Hyprland and the KoolDots desktop aren't installed yet. Retro Orbit is built on top of them."
-  say "The KoolDots installer is interactive. Recommended answers:"
-  cat <<'TIPS'
-     • AUR helper ............ yay
-     • SDDM (login screen) ... yes   (+ SDDM theme: yes — Retro Orbit restyles it later)
-     • GTK themes ............ yes
-     • Bluetooth, Thunar ..... yes
-     • zsh + oh-my-zsh ....... yes
-     • Nvidia ................ only if this computer has an Nvidia card
-     • Pre-configured dots ... YES (this is KoolDots — Retro Orbit needs it)
-     • Anything else ......... your choice
-   Back up first if this isn't a fresh install. It takes 15–40 minutes.
-TIPS
-  if ask "Install Hyprland + KoolDots now?" y; then
-    [ -n "$TTY" ] || { warn "The KoolDots installer needs a keyboard — run this command in a terminal."; exit 1; }
-    sudo pacman -S --needed --noconfirm base-devel
-    if [ -d "$HOME/Arch-Hyprland/.git" ]; then git -C "$HOME/Arch-Hyprland" pull --ff-only || true
-    else rm -rf "$HOME/Arch-Hyprland"; git clone --depth=1 "$HYPR_INSTALLER" "$HOME/Arch-Hyprland"; fi
-    ( cd "$HOME/Arch-Hyprland" && chmod +x install.sh && ./install.sh <"$TTY" ) || warn "The KoolDots installer reported a problem."
-    if ! have_kooldots; then
-      warn "KoolDots still isn't in ~/.config/hypr. Run the installer again and answer YES to the pre-configured dots:"
-      warn "  cd ~/Arch-Hyprland && ./install.sh     then run this setup command again."
-      exit 1
-    fi
-    FRESH_HYPR=1
-  else
-    say "OK — install it later and run this command again."; exit 0
+# ------------------------------------------------------------------ 1. Hyprland + packages
+PKGS=(
+  # compositor and session
+  hyprland hyprlock hypridle hyprpolkitagent hyprsunset xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+  qt5-wayland qt6-wayland qt5ct qt6ct sddm qt6-svg qt6-declarative qt6-5compat
+  # bar, menus, notifications, wallpaper, terminal, files
+  waybar rofi swaync awww kitty thunar thunar-volman tumbler gvfs xdg-user-dirs
+  # screenshots, clipboard, media keys, audio, network, bluetooth
+  grim slurp wl-clipboard cliphist brightnessctl playerctl pavucontrol
+  pipewire wireplumber pipewire-pulse networkmanager network-manager-applet bluez bluez-utils blueman
+  # theme engine, fonts, icons, shell
+  python python-gobject librsvg ffmpeg libnotify jq imagemagick
+  ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji papirus-icon-theme adw-gtk-theme nwg-look nwg-displays
+  zsh starship fastfetch
+)
+if [ "$SKIP_HYPR" = 0 ]; then
+  head_ "Step 1 of 3 — Hyprland and packages"
+  command -v Hyprland >/dev/null 2>&1 || FRESH_HYPR=1
+  say "Installing ${#PKGS[@]} packages from the Arch repos (asks for your password)…"
+  sudo pacman -Syu --needed --noconfirm base-devel git "${PKGS[@]}"
+  # AUR helper, then the one AUR package the rice needs (the logout menu)
+  if ! command -v yay >/dev/null 2>&1 && ! command -v paru >/dev/null 2>&1; then
+    say "Installing yay (AUR helper)…"
+    tmp="$(mktemp -d)"; git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin"
+    ( cd "$tmp/yay-bin" && makepkg -si --noconfirm ) || warn "yay install failed — install wlogout by hand later"
+    rm -rf "$tmp"
   fi
-elif ! have_kooldots; then
-  warn "KoolDots not found in ~/.config/hypr (and --skip-hyprland was given)."; exit 1
+  command -v wlogout >/dev/null 2>&1 || aur wlogout || warn "wlogout install failed — CTRL+ALT+P (logout menu) won't open"
+  # SDDM login screen theme that Retro Orbit restyles (retro-theme --login)
+  if [ ! -f /usr/share/sddm/themes/simple_sddm_2/theme.conf ]; then
+    tmp="$(mktemp -d)"
+    if git clone --depth 1 "$SDDM_THEME_REPO" "$tmp/simple_sddm_2"; then
+      rm -rf "$tmp/simple_sddm_2/.git"; sudo cp -r "$tmp/simple_sddm_2" /usr/share/sddm/themes/
+    else warn "Couldn't download the SDDM theme — the login screen keeps the default look"; fi
+    rm -rf "$tmp"
+  fi
+  if [ -d /usr/share/sddm/themes/simple_sddm_2 ] && ! grep -rqs '^Current=simple_sddm_2' /etc/sddm.conf /etc/sddm.conf.d; then
+    sudo mkdir -p /etc/sddm.conf.d
+    printf '[Theme]\nCurrent=simple_sddm_2\n' | sudo tee /etc/sddm.conf.d/10-retro-orbit.conf >/dev/null
+  fi
+  # login manager, network, bluetooth; zsh as your shell
+  systemctl is-enabled --quiet sddm 2>/dev/null || systemctl list-unit-files --type=service --state=enabled 2>/dev/null \
+    | grep -qE '^(gdm|lightdm|ly|greetd)\.service' || sudo systemctl enable sddm.service
+  sudo systemctl enable --now NetworkManager.service bluetooth.service >/dev/null 2>&1 || true
+  xdg-user-dirs-update 2>/dev/null || true
+  [ "$(getent passwd "$USER" | cut -d: -f7)" = /usr/bin/zsh ] || sudo chsh -s /usr/bin/zsh "$USER" || true
 fi
 
 # ------------------------------------------------------------------ 2. Retro Orbit
@@ -123,7 +135,6 @@ else
   say "Downloading Retro Orbit…"; mkdir -p "$(dirname "$SRC")"; git clone --depth 1 "$REPO" "$SRC"
 fi
 # Small things the theme engine uses (all in the official repos)
-sudo pacman -S --needed --noconfirm python ffmpeg libnotify jq >/dev/null 2>&1 || warn "Couldn't install python/ffmpeg/libnotify/jq — some extras may not work."
 
 [ -z "$THEME" ] && [ -f "$RETRO_DIR/current" ] && THEME="$(cat "$RETRO_DIR/current")"
 if [ -z "$THEME" ]; then

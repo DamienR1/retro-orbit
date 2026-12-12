@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Theme-coloured notification icons for KoolDots' Volume.sh / Brightness.sh (same file names).
+"""Theme-coloured notification icons for bin/osd.sh (volume, brightness, microphone).
 
     notify_icons.py <palette file> <new-age|retro> <out dir>
 

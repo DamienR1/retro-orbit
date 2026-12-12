@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Retro Orbit clipboard history (SUPER+ALT+V): KoolDots' cliphist menu logic in the
-# "Clipboard logbook" rofi theme. Enter copies an entry, Ctrl+Del deletes it,
-# Alt+Del wipes the history. Falls back to KoolDots' menu if the theme is missing.
+# Retro Orbit clipboard history (SUPER+ALT+V): cliphist in the "Clipboard logbook" rofi theme.
+# Enter copies an entry, Ctrl+Del deletes it, Alt+Del wipes the history.
 set -uo pipefail   # not -e: rofi exits non-zero on cancel/delete/wipe
 
 theme="$HOME/.config/hypr/rofi/retro-clipboard.rasi"
-[ -f "$theme" ] || exec "$HOME/.config/hypr/scripts/ClipManager.sh"
+[ -f "$theme" ] || theme="$HOME/.config/hypr/rofi/themes/current.rasi"
 
 notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a Clipboard "$*"; }
 for dep in cliphist rofi wl-copy; do

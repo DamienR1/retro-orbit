@@ -12,14 +12,7 @@ FLAG="$RETRO_DIR/.bar-autohide"
 RUN="${XDG_RUNTIME_DIR:-/tmp}"
 ME='^(/usr/bin/)?bash .*retro-orbit/bar-autohide.sh daemon'   # matches the watcher, not shells that mention it
 
-USTART="$HYPR/UserConfigs/user_startup.lua"
-ENTRY='  "$HOME/.config/retro-orbit/bar-autohide.sh daemon", -- Retro Orbit: auto-hide bar'
-startup_add() {
-  [ -f "$USTART" ] && grep -q '^local startup_commands = {' "$USTART" || return 0
-  grep -q 'bar-autohide.sh daemon' "$USTART" && return 0
-  sed -i "0,/^local startup_commands = {/s||local startup_commands = {\n$ENTRY|" "$USTART"
-}
-startup_remove() { [ -f "$USTART" ] && sed -i '/bar-autohide\.sh daemon/d' "$USTART"; return 0; }
+# bin/session-start.sh starts the watcher at login while the flag file exists
 daemon_start() { pgrep -f "$ME" >/dev/null 2>&1 || setsid -f "$0" daemon >/dev/null 2>&1 </dev/null || true; }
 daemon_stop() { pkill -f "$ME" 2>/dev/null || true; }   # the watcher shows the bar again as it exits
 
@@ -32,8 +25,7 @@ exclusive_back() {
     [ -f "$f" ] && grep -q '"exclusive": *false' "$f" && { sed -i 's/"exclusive": *false/"exclusive": true/' "$f"; changed=1; }
   done
   [ "$changed" = 1 ] || return 0
-  if [ -x "$HYPR/scripts/Refresh.sh" ]; then setsid -f "$HYPR/scripts/Refresh.sh" >/dev/null 2>&1 </dev/null
-  else pkill -x waybar; sleep 0.4; setsid -f waybar -c "$HYPR/waybar/config" -s "$HYPR/waybar/style.css" >/dev/null 2>&1 </dev/null; fi
+  setsid -f "$RETRO_DIR/bin/refresh.sh" bar >/dev/null 2>&1 </dev/null
   return 0
 }
 
@@ -49,7 +41,7 @@ daemon() {
   while [ -f "$FLAG" ]; do
     p="$(pgrep -x waybar | head -n1)"
     if [ -z "$p" ]; then sleep 1; continue; fi
-    # a new bar (theme switch, Refresh.sh) starts visible; Hyprland can't report waybar's own hidden state
+    # a new bar (theme switch, refresh.sh) starts visible; Hyprland can't report waybar's own hidden state
     if [ "$p" != "$pid" ]; then pid="$p"; shown=1; fi
     if empty_workspace; then want=0; else want=1; fi
     if [ "$want" != "$shown" ]; then kill -USR1 "$pid" 2>/dev/null && shown="$want"; fi
@@ -59,10 +51,10 @@ daemon() {
 }
 
 case "${1:-status}" in
-  on)     touch "$FLAG"; startup_add; exclusive_back
+  on)     touch "$FLAG"; exclusive_back
           [ -n "${WAYLAND_DISPLAY:-}" ] && daemon_start
           note "Bar auto-hide on — the bar hides on empty workspaces." ;;
-  off)    rm -f "$FLAG"; startup_remove; daemon_stop; note "Bar auto-hide off." ;;
+  off)    rm -f "$FLAG"; daemon_stop; note "Bar auto-hide off." ;;
   toggle) if [ -f "$FLAG" ]; then "$0" off; else "$0" on; fi ;;
   apply)  exit 0 ;;   # kept for retro-theme.sh: nothing to change in the bar configs any more
   daemon) daemon ;;

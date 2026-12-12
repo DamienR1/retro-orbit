@@ -1,0 +1,4 @@
+-- Your own Hyprland settings, binds and rules. install.sh writes this once and never overwrites it.
+-- It loads last, so anything here wins. Examples:
+--   hl.config({ input = { kb_layout = "de" } })
+--   hl.bind("SUPER + Z", hl.dsp.exec_cmd("firefox"))

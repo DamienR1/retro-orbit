@@ -19,8 +19,8 @@ orig_bg="$theme_dir/Backgrounds/default"
 if [ -n "$owner" ]; then
   [ "$(id -u)" -eq 0 ] || { echo "setup needs root" >&2; exit 1; }
   # originals, saved once (never overwritten)
-  [ -e "$orig_conf.kooldots" ] || cp -fL "$orig_conf" "$orig_conf.kooldots"
-  if [ ! -e "$orig_bg.kooldots" ] && [ -e "$orig_bg" ]; then cp -fL "$orig_bg" "$orig_bg.kooldots"; fi
+  [ -e "$orig_conf.orig" ] || [ -e "$orig_conf.kooldots" ] || cp -fL "$orig_conf" "$orig_conf.orig"
+  if [ ! -e "$orig_bg.orig" ] && [ ! -e "$orig_bg.kooldots" ] && [ -e "$orig_bg" ]; then cp -fL "$orig_bg" "$orig_bg.orig"; fi
   mkdir -p "$state" "$theme_dir/Backgrounds"
   if [ ! -L "$orig_conf" ]; then
     cp -f "$orig_conf" "$state/theme.conf"
@@ -32,7 +32,7 @@ if [ -n "$owner" ]; then
   fi
   for ext in jpg png; do
     if [ -e "$orig_bg.$ext" ] && [ ! -L "$orig_bg.$ext" ]; then
-      [ -e "$orig_bg.$ext.kooldots" ] || cp -f "$orig_bg.$ext" "$orig_bg.$ext.kooldots"
+      [ -e "$orig_bg.$ext.orig" ] || [ -e "$orig_bg.$ext.kooldots" ] || cp -f "$orig_bg.$ext" "$orig_bg.$ext.orig"
       ln -sfn "$state/background" "$orig_bg.$ext"
     fi
   done
