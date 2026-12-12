@@ -23,11 +23,11 @@ reminder() {
   note "Reminder in $min min: $msg"
 }
 
-reminders() {  # "HH:MM  message" for each waiting reminder
-  local u
-  for u in $(systemctl --user list-units --plain --no-legend 'retro-reminder-*.timer' | awk '{print $1}'); do
-    printf '%s  %s\n' "$(date -d "$(systemctl --user show -P NextElapseUSecRealtime "$u")" +%H:%M 2>/dev/null)" \
-      "$(systemctl --user show -P Description "${u%.timer}.service")"
+reminders() {  # "HH:MM  message" for each waiting reminder, soonest first
+  local next unit
+  systemctl --user list-timers --no-legend -o json 'retro-reminder-*' 2>/dev/null \
+    | jq -r 'sort_by(.next)[] | "\(.next) \(.activates)"' | while read -r next unit; do
+    printf '%s  %s\n' "$(date -d "@$((next / 1000000))" +%H:%M)" "$(systemctl --user show -P Description "$unit")"
   done
 }
 
@@ -61,7 +61,7 @@ notice() {
 
 case "${1:-}" in
   reminder)        shift; reminder "$@" ;;
-  reminders)       r="$(reminders)"; [ -t 1 ] && { echo "${r:-No reminders}"; exit 0; }; note "Reminders" "${r:-None waiting}" ;;
+  reminders)       r="$(reminders)"; echo "${r:-No reminders}"; [ -t 0 ] || note "Reminders" "${r:-None waiting}" ;;   # menu: no terminal, so notify
   reminders-clear) systemctl --user stop 'retro-reminder-*.timer' 2>/dev/null; note "Reminders cleared" ;;
   ocr)             ocr ;;
   record)          record "${2:-area}" ;;

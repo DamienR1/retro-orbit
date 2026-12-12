@@ -357,6 +357,24 @@ The *Retro Orbit* Steam theme runs on [Millennium](https://steambrew.app), the S
   run the setup command again to pick up fixes.
 
 
+### Menu, updates and daily tools
+
+SUPER+SPACE opens the Retro Orbit menu (Apps, Appearance, Toggles, Capture, Tools, Install, Remove, Update, Setup, System); every menu entry is also a terminal command, `retro-orbit <group> <command>`, and `retro-orbit` alone lists them.
+
+| Keys / command | Does |
+|---|---|
+| SUPER + SPACE | The Retro Orbit menu |
+| `retro-orbit update` (menu → Update) | Snapshot, update Retro Orbit and run its migrations, then all system and AUR packages |
+| `retro-orbit app install` / `remove` | Install or remove the optional apps and AI tools from the installer's lists |
+| `retro-orbit app web` | Add a web app: a site in its own window, in the app launcher |
+| SUPER + ALT + O | Copy the text in a screen area (OCR) |
+| SUPER + CTRL + ALT + Print | Record an area of the screen; press again to stop (saved in ~/Videos/Recordings) |
+| SUPER + CTRL + R | Set a reminder (`retro-orbit reminder 10 "Tea"`) |
+| SUPER + ALT + N | Time, date, battery and weather as a notification |
+| `retro-orbit toggle` | Night light, do not disturb, stay awake, bar auto-hide, sounds, widgets, animated wallpaper, screensaver |
+
+After 5 idle minutes the ASCII planet screensaver starts (any key or mouse move closes it); the screen locks at 10 minutes.
+
 ## Troubleshooting
 
 | Problem | Fix |

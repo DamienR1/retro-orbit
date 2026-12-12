@@ -20,7 +20,8 @@ while :; do
     labels+="$label"$'\n'
   done <<< "$entries"
   [ "$route" = root ] || labels+="‹ Back"$'\n'
-  n="$(printf '%s' "$labels" | rofi -dmenu -i -format i -p "Retro Orbit" ${cfg:+-config "$cfg"})" || exit 0
+  lines="$(printf '%s' "$labels" | grep -c '')"; [ "$lines" -gt 14 ] && lines=14   # every entry visible, no scrolling
+  n="$(printf '%s' "$labels" | rofi -dmenu -i -format i -l "$lines" -p "Retro Orbit" ${cfg:+-config "$cfg"})" || exit 0
   [ -n "$n" ] || exit 0
   cmd="$(printf '%s\n' "$entries" | sed -n "$((n + 1))p" | cut -d'|' -f3-)"
   if [ -z "$cmd" ]; then route=root; continue; fi   # ‹ Back
