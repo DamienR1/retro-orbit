@@ -78,7 +78,7 @@ fi
 PKGS=(
   # compositor and session
   hyprland hyprlock hypridle hyprpolkitagent hyprsunset xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
-  qt5-wayland qt6-wayland qt5ct qt6ct sddm qt6-svg qt6-declarative qt6-5compat
+  qt5-wayland qt6-wayland qt5ct qt6ct sddm qt6-svg qt6-declarative qt6-5compat qt6-virtualkeyboard qt6-multimedia-ffmpeg
   # bar, menus, notifications, wallpaper, terminal, files
   waybar rofi swaync awww kitty thunar thunar-volman tumbler gvfs xdg-user-dirs
   # screenshots, clipboard, media keys, audio, network, bluetooth
