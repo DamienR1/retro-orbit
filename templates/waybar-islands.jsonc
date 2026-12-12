@@ -28,6 +28,7 @@
 	"hyprland/submap",
 	"custom/cava_mviz",
 	"clock#retro-short",
+	"custom/retro_update",
 	"idle_inhibitor",
 	],
 "modules-right": [

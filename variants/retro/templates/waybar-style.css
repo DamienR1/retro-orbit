@@ -521,3 +521,6 @@ window#waybar.retro-panels #disk,
 window#waybar.retro-panels #battery,
 window#waybar.retro-panels #pulseaudio { padding: 0px 8px; border-right: 1px solid @muted; }
 window#waybar.retro-panels #pulseaudio { border-right: none; }
+
+/* update available (bin/update.sh status): only shown when there is one */
+window#waybar #custom-retro_update, window#waybar.retro-btop #custom-retro_update, window#waybar.retro-panels #custom-retro_update { color: {{ACCENT}}; font-weight: bold; padding: 0 8px; }

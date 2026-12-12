@@ -4,6 +4,7 @@
 #   update.sh           → run the update (asks for your password)
 #   update.sh check     → exit 0 and print the new version when GitHub has a newer Retro Orbit
 #   update.sh migrate   → only run pending migrations
+#   update.sh status    → bar icon (JSON) when a newer Retro Orbit is out; checks GitHub at most every 6 hours
 set -uo pipefail
 
 RD="${RETRO_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/retro-orbit}"
@@ -36,11 +37,24 @@ migrate() {  # each migrations/<unix time>.sh runs once, in order; a failure sto
   done
 }
 
+status() {  # the bar's update icon: reads a cached check, refreshes it in the background when stale
+  local cache="$RD/.update-available" stamp="$RD/.update-checked" v
+  if [ ! -e "$stamp" ] || [ -n "$(find "$stamp" -mmin +360 2>/dev/null)" ]; then
+    touch "$stamp"
+    setsid -f bash -c '"$0" check > "$1.tmp"; mv -f "$1.tmp" "$1"; pkill -RTMIN+10 waybar' "$0" "$cache" >/dev/null 2>&1
+  fi
+  v="$(cat "$cache" 2>/dev/null)"
+  if [ -n "$v" ] && newer "$(cat "$RD/VERSION" 2>/dev/null || echo 0)" "$v"; then
+    printf '{"text":"󰚰","class":"available","tooltip":"Retro Orbit %s is out: click to update"}\n' "$v"
+  else echo '{"text":""}'; fi
+}
+
 case "${1:-}" in
   check)   check; exit ;;
+  status)  status; exit ;;
   migrate) migrate; exit ;;
   "") ;;
-  *) sed -n '4,6p' "$0" | sed 's/^# *//'; exit 1 ;;
+  *) sed -n '4,7p' "$0" | sed 's/^# *//'; exit 1 ;;
 esac
 
 # ---- 1. snapshot (only when snapper is set up: retro-theme --snapshots)
@@ -70,6 +84,7 @@ if command -v yay >/dev/null 2>&1; then
   yay -Sua || warn "AUR update failed"
 fi
 
+rm -f "$RD/.update-available"; pkill -RTMIN+10 waybar 2>/dev/null   # the bar icon goes away
 say "Update finished: Retro Orbit $(cat "$RD/VERSION" 2>/dev/null || echo '?')"
 command -v notify-send >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}" ] && notify-send -a "Retro Orbit" "Update finished"
 if [ -t 0 ]; then read -rsn1 -p "Press a key to close" _; echo; fi

@@ -29,6 +29,7 @@
 #                                btop and panels belong to the retro design, the others to new age
 #   retro-theme --clock 12|24  → 12-hour or 24-hour clocks in the bar
 #   retro-theme --sounds on|off|toggle → system sound effects (volume, screenshot, login chime); fuel alerts still sound
+#   retro-theme --obsidian <vault>|off → Obsidian in the theme colors: a CSS snippet in that vault (follows theme switches)
 #   retro-theme --opacity solid|default → every window 100% opaque, or slightly see-through when unfocused
 #
 # Keys: SUPER+W this menu · SUPER+ALT+B bar layout · SUPER+D launcher · SUPER+ALT+V clipboard
@@ -351,6 +352,14 @@ sounds_apply() {  # sounds_apply on|off — app event sounds (bin/sound.sh check
     else gsettings set org.gnome.desktop.sound event-sounds true 2>/dev/null; fi
   fi
   return 0
+}
+
+obsidian_render() {  # write the snippet into each vault listed in obsidian-vaults (palette must be loaded)
+  local v
+  [ -f "$RETRO_DIR/obsidian-vaults" ] || return 0
+  while IFS= read -r v; do
+    [ -d "$v/.obsidian" ] && render obsidian.css "$v/.obsidian/snippets/retro-orbit.css"
+  done < "$RETRO_DIR/obsidian-vaults"
 }
 
 pick() {
@@ -717,6 +726,28 @@ STEAMPY
     esac
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "$MSG" || true
     echo "$MSG"; exit 0 ;;
+  --obsidian)
+    THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
+    case "${2:-}" in
+      "") echo "usage: retro-theme --obsidian <vault folder>|off"; cat "$RETRO_DIR/obsidian-vaults" 2>/dev/null; exit 1 ;;
+      off)
+        while IFS= read -r v; do
+          rm -f "$v/.obsidian/snippets/retro-orbit.css"
+          a="$v/.obsidian/appearance.json"
+          [ -f "$a" ] && jq '.enabledCssSnippets = ((.enabledCssSnippets // []) - ["retro-orbit"])' "$a" > "$a.tmp" && mv "$a.tmp" "$a"
+          echo "Obsidian theme removed from $v"
+        done < <(cat "$RETRO_DIR/obsidian-vaults" 2>/dev/null)
+        rm -f "$RETRO_DIR/obsidian-vaults" ;;
+      *)
+        v="$(realpath -m "$2")"
+        [ -d "$v/.obsidian" ] || { echo "Not an Obsidian vault (no .obsidian folder): $v"; exit 1; }
+        grep -qxF "$v" "$RETRO_DIR/obsidian-vaults" 2>/dev/null || echo "$v" >> "$RETRO_DIR/obsidian-vaults"
+        obsidian_render
+        a="$v/.obsidian/appearance.json"; [ -s "$a" ] || echo '{}' > "$a"
+        jq '.enabledCssSnippets = (((.enabledCssSnippets // []) + ["retro-orbit"]) | unique)' "$a" > "$a.tmp" && mv "$a.tmp" "$a"
+        echo "Obsidian theme on for $v (if Obsidian is open and doesn't show it: Settings → Appearance → CSS snippets → retro-orbit)" ;;
+    esac
+    exit 0 ;;
   --opacity)
     OPA="$HYPR/generated/opacity.lua"; KCONF="$CFG_HOME/kitty/kitty.conf"
     case "${2:-solid}" in
@@ -829,6 +860,9 @@ else
   echo 'color_theme = "retro-orbit"' > "$BTOP_CFG/btop.conf"   # btop adds its other defaults on first run
 fi
 pkill -USR2 -x btop 2>/dev/null
+
+# ---- Obsidian: the snippet in every vault turned on with --obsidian (Obsidian reloads it by itself) ----
+obsidian_render
 
 echo "$THEME" > "$STATE"
 [ "${RETRO_NO_RELOAD:-0}" = "1" ] && { echo "Rendered $THEME (no reload)"; exit 0; }

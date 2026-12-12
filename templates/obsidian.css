@@ -1,0 +1,83 @@
+/* Retro Orbit · Obsidian CSS snippet (rendered by retro-theme.sh into <vault>/.obsidian/snippets/retro-orbit.css)
+   Turn it on: Settings → Appearance → CSS snippets → retro-orbit (retro-theme --obsidian <vault> does it for you).
+   Colors follow every theme switch; Obsidian reloads the snippet by itself. */
+
+body.theme-dark, body.theme-light {
+  --background-primary: {{BG}};
+  --background-primary-alt: {{BG2}};
+  --background-secondary: {{BG2}};
+  --background-secondary-alt: {{BG}};
+  --background-modifier-border: {{MUTED}};
+  --background-modifier-border-hover: {{ACCENT}};
+  --background-modifier-border-focus: {{ACCENT}};
+  --background-modifier-hover: rgba({{MUTED_RGBC}}, 0.45);
+  --background-modifier-active-hover: rgba({{ACCENT_RGBC}}, 0.18);
+  --background-modifier-form-field: {{BG}};
+  --divider-color: {{MUTED}};
+
+  --text-normal: {{FG}};
+  --text-muted: rgba({{FG_RGBC}}, 0.72);
+  --text-faint: rgba({{FG_RGBC}}, 0.5);
+  --text-accent: {{ACCENT}};
+  --text-accent-hover: {{ACCENT2}};
+  --text-on-accent: {{ON_ACCENT}};
+  --text-error: {{WARN}};
+  --text-selection: rgba({{ACCENT_RGBC}}, 0.3);
+  --text-highlight-bg: rgba({{ACCENT2_RGBC}}, 0.35);
+
+  --color-accent: {{ACCENT}};
+  --color-accent-1: {{ACCENT}};
+  --color-accent-2: {{ACCENT2}};
+  --interactive-accent: {{ACCENT}};
+  --interactive-accent-hover: {{ACCENT2}};
+  --interactive-normal: {{BG2}};
+  --interactive-hover: {{MUTED}};
+
+  --h1-color: {{ACCENT}};
+  --h2-color: {{ACCENT2}};
+  --h3-color: {{COOL}};
+  --h4-color: {{FG}};
+  --h5-color: rgba({{FG_RGBC}}, 0.8);
+  --h6-color: rgba({{FG_RGBC}}, 0.65);
+  --h1-font: "JetBrains Mono", monospace;
+  --h2-font: "JetBrains Mono", monospace;
+  --h3-font: "JetBrains Mono", monospace;
+
+  --link-color: {{COOL}};
+  --link-color-hover: {{ACCENT2}};
+  --link-external-color: {{ACCENT2}};
+  --link-unresolved-color: {{WARN}};
+  --tag-color: {{ON_ACCENT}};
+  --tag-background: {{ACCENT2}};
+  --tag-background-hover: {{ACCENT}};
+  --code-background: {{BG2}};
+  --code-normal: {{FG}};
+  --blockquote-border-color: {{ACCENT}};
+  --checkbox-color: {{ACCENT}};
+  --checkbox-border-color: {{MUTED}};
+  --hr-color: {{MUTED}};
+  --nav-item-color-active: {{ACCENT}};
+  --nav-item-background-active: rgba({{ACCENT_RGBC}}, 0.16);
+  --titlebar-background: {{BG2}};
+  --titlebar-background-focused: {{BG2}};
+  --tab-text-color-focused-active: {{ACCENT}};
+  --graph-node: {{COOL}};
+  --graph-node-focused: {{ACCENT}};
+  --graph-node-tag: {{ACCENT2}};
+  --graph-line: {{MUTED}};
+  --scrollbar-thumb-bg: {{MUTED}};
+}
+
+/* the Retro Orbit stripes under the note title and every top-level heading */
+.inline-title, .markdown-rendered h1, .cm-header-1 {
+  font-family: "JetBrains Mono", monospace;
+  letter-spacing: 0.02em;
+}
+.inline-title, .markdown-rendered h1 {   /* four stacked stripes, 2 px each, like the wallpaper */
+  padding-bottom: calc(0.35em + 8px);
+  background: linear-gradient(to bottom,
+    {{STRIPE1}} 0 2px, {{STRIPE2}} 2px 4px, {{STRIPE3}} 4px 6px, {{STRIPE4}} 6px 8px) left bottom / 100% 8px no-repeat;
+}
+/* the active tab and the selected file wear the accent, like the bar */
+.workspace-tab-header.is-active { box-shadow: inset 0 -3px 0 {{ACCENT}}; }
+.nav-file-title.is-active { border-left: 3px solid {{ACCENT}}; }

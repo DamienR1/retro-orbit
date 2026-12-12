@@ -26,6 +26,7 @@
 "modules-center": [
 	"hyprland/submap",
 	"clock#btop",
+	"custom/retro_update",
 	],
 "modules-right": [
 	"network#btop",

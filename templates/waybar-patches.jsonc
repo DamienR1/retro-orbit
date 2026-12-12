@@ -27,6 +27,7 @@
 "modules-center": [
 	"hyprland/submap",
 	"clock#retro-short",
+	"custom/retro_update",
 	],
 "modules-right": [
 	"network#patch",

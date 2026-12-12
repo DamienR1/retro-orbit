@@ -116,6 +116,7 @@ curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh 
 | `retro-theme --fuel test` | Hear the low-battery and docking alerts |
 | `retro-theme --discord` | (Re)apply the Discord theme (Vencord / Vesktop) |
 | `retro-theme --spotify` | Theme Spotify (after installing Spicetify) |
+| `retro-theme --obsidian ~/Vault` | Obsidian in the theme colors (a CSS snippet in that vault, turned on for you; follows theme switches). `--obsidian off` removes it |
 | `retro-theme --snapshots` | Set up system snapshots (if you skipped them in setup) |
 | `retro-theme --help` | Every option, including all the `--restore-…` undo commands |
 

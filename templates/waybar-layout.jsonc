@@ -33,6 +33,7 @@
 "modules-center": [
 	"hyprland/submap",
 	"clock#retro",
+	"custom/retro_update",
 	"idle_inhibitor",
 	],
 "modules-right": [

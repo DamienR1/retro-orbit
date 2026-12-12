@@ -105,6 +105,14 @@
 	"on-click": "$HOME/.config/retro-orbit/bin/nightlight.sh toggle",
 	"escape": false
 },
+"custom/retro_update": {
+	"return-type": "json",
+	"exec": "$HOME/.config/retro-orbit/bin/update.sh status",
+	"signal": 10,
+	"interval": 1800,
+	"format": "{text}",
+	"on-click": "$HOME/.config/retro-orbit/bin/retro-orbit update"
+},
 "custom/cava_mviz": {
 	"exec": "$HOME/.config/retro-orbit/bin/cava.sh",
 	"format": "{}",
