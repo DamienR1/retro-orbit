@@ -44,6 +44,8 @@
 	"battery#btop",
 	"pulseaudio#btop",
 	"custom/btop_sep",
+	"custom/swaync",
+	"custom/btop_sep",
 	"custom/retro_theme",
 	],
 }

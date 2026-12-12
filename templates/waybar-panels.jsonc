@@ -37,6 +37,7 @@
 	"disk#btop",
 	"battery#btop",
 	"pulseaudio#btop",
+	"custom/swaync",
 	"custom/retro_theme",
 	],
 }
