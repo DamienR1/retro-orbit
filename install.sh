@@ -73,7 +73,8 @@ rm -rf "$RETRO_DIR/wlogout"
 cp -r "$HERE/themes" "$HERE/templates" "$HERE/zsh" "$HERE/wlogout" "$RETRO_DIR/"
 cp "$HERE"/wallpapers/*.png "$RETRO_DIR/wallpapers/"
 rm -rf "$RETRO_DIR/lib"; cp -r "$HERE/lib" "$RETRO_DIR/"
-rm -rf "$RETRO_DIR/bin"; cp -r "$HERE/bin" "$RETRO_DIR/"; chmod +x "$RETRO_DIR"/bin/*.sh
+rm -rf "$RETRO_DIR/bin"; cp -r "$HERE/bin" "$RETRO_DIR/"; chmod +x "$RETRO_DIR"/bin/*.sh "$RETRO_DIR/bin/retro-orbit"
+cp "$HERE/menu.tsv" "$HERE/VERSION" "$RETRO_DIR/"   # the SUPER+SPACE menu, and the version retro-orbit reports
 rm -rf "$RETRO_DIR/animations"; cp -r "$HERE/animations" "$RETRO_DIR/"
 cp "$HERE/retro-theme.sh" "$HERE/sddm-apply.sh" "$HERE/boot-apply.sh" "$HERE/boot-sync.sh" "$HERE/snapshots-apply.sh" "$RETRO_DIR/"
 cp "$HERE/live-wallpaper.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/live-wallpaper.sh"
@@ -96,6 +97,7 @@ fi
 chmod +x "$RETRO_DIR/retro-theme.sh"
 mkdir -p "$HOME/.local/bin"
 ln -sf "$RETRO_DIR/retro-theme.sh" "$HOME/.local/bin/retro-theme"
+ln -sf "$RETRO_DIR/bin/retro-orbit" "$HOME/.local/bin/retro-orbit"
 
 # ------------------------------------------------------------------
 # Shell: retro-theme on PATH, starship prompt

@@ -25,13 +25,14 @@ bind("SUPER + CTRL + ALT + B", exec("pkill -SIGUSR1 waybar"))
 bind("SUPER + H", exec(BIN .. "/keyhints.sh"))
 
 -- session
-bind("CTRL + ALT + L", exec("loginctl lock-session"))
+bind("CTRL + ALT + L", exec(BIN .. "/retro-orbit system lock"))
 bind("CTRL + ALT + P", exec(BIN .. "/power-menu.sh"))
 bind("CTRL + ALT + Delete", exec("hyprctl dispatch 'hl.dsp.exit()'"))
 
 -- windows
 bind("SUPER + Q", hl.dsp.window.close())
-bind("SUPER + SPACE", hl.dsp.window.float({ action = "toggle" }))
+bind("SUPER + SPACE", exec(BIN .. "/menu.sh"))
+bind("SUPER + SHIFT + SPACE", hl.dsp.window.float({ action = "toggle" }))
 bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "maximized" }))
 bind("SUPER + SHIFT + F", hl.dsp.window.fullscreen())
 bind("SUPER + P", hl.dsp.window.pseudo())

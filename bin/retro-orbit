@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Retro Orbit command center: every menu action as a command (linked to ~/.local/bin/retro-orbit).
+#   retro-orbit                      → this help
+#   retro-orbit <group> [command]    → see the table below; a group alone prints its commands
+set -uo pipefail
+
+RD="${RETRO_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/retro-orbit}"
+RT="$RD/retro-theme.sh"
+BIN="$RD/bin"
+
+# group | command | what it does   (the help is built from this table)
+HELP='theme|list|List themes
+theme|set <name>|Switch everything to a theme
+theme|pick|Pick a theme from a menu
+theme|design retro|new-age|Switch between the retro and new age designs
+bar|layout [name]|Bar layout (a menu without a name)
+bar|autohide on|off|toggle|Hide the bar on empty workspaces
+bar|clock 12|24|12- or 24-hour clocks
+bar|restart|Restart the bar and notifications
+toggle|(none)|Show every toggle and whether it is on
+toggle|nightlight|Warm screen colors (hyprsunset)
+toggle|dnd|Do not disturb: hold notifications
+toggle|idle|Stay awake: no idle dim, lock or sleep
+toggle|autohide|Hide the bar on empty workspaces
+toggle|sounds|System sound effects
+toggle|widgets|Desktop widgets
+toggle|live|Animated wallpaper
+capture|now|area|window|in5|Screenshot to ~/Pictures/Screenshots and the clipboard
+system|lock|logout|reboot|poweroff|Session and power
+system|power-menu|The logout / power menu
+menu|[route]|The Retro Orbit menu (e.g. retro-orbit menu appearance)
+version|-|Print the Retro Orbit version'
+
+usage() {  # usage [group]
+  if [ -z "${1:-}" ]; then
+    echo "Usage: retro-orbit <group> [command] [args]"
+    echo
+  fi
+  printf '%s\n' "$HELP" | awk -F'|' -v g="${1:-}" 'g=="" || $1==g {
+    cmd=$2; for (i=3; i<NF; i++) cmd=cmd "|" $i
+    printf "  retro-orbit %-8s %-30s %s\n", $1, cmd, $NF }'
+}
+
+note() { command -v notify-send >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}" ] && notify-send -a "Retro Orbit" -t 1500 "$1"; return 0; }
+
+# ---- toggles: <name>_on prints nothing and succeeds when on; toggle_<name> flips it
+nightlight_on() { pgrep -x hyprsunset >/dev/null; }
+dnd_on()        { [ "$(swaync-client -D 2>/dev/null)" = true ]; }
+idle_on()       { ! pgrep -x hypridle >/dev/null; }   # "stay awake" is on when hypridle is stopped
+autohide_on()   { [ -f "$RD/.bar-autohide" ]; }
+sounds_on()     { [ ! -f "$RD/.sounds-off" ]; }
+widgets_on()    { [ -f "$RD/.widgets-on" ]; }
+live_on()       { [ -f "$RD/.live-enabled" ]; }
+TOGGLES="nightlight dnd idle autohide sounds widgets live"
+
+onoff() { "$1_on" && echo on || echo off; }
+
+toggle() {
+  local t="$1" was
+  was="$(onoff "$t")"
+  case "$t" in
+    nightlight) "$BIN/nightlight.sh" toggle ;;
+    dnd)        swaync-client -d >/dev/null ;;
+    idle)       if pgrep -x hypridle >/dev/null; then pkill -x hypridle; else setsid -f hypridle >/dev/null 2>&1; fi ;;
+    autohide)   "$RT" --autohide toggle ;;
+    sounds)     "$RT" --sounds toggle ;;
+    widgets)    [ "$was" = on ] && "$RT" --widgets off || "$RT" --widgets on ;;
+    live)       [ "$was" = on ] && "$RT" --live off || "$RT" --live on ;;
+    *) echo "Unknown toggle: $t (one of: $TOGGLES)"; return 1 ;;
+  esac
+  sleep 0.2
+  pkill -RTMIN+9 waybar 2>/dev/null
+  note "$(label "$t"): $(onoff "$t")"
+}
+
+label() {
+  case "$1" in
+    nightlight) echo "Night light" ;; dnd) echo "Do not disturb" ;; idle) echo "Stay awake" ;;
+    autohide) echo "Hide bar on empty workspaces" ;; sounds) echo "Sound effects" ;;
+    widgets) echo "Desktop widgets" ;; live) echo "Animated wallpaper" ;;
+  esac
+}
+
+group="${1:-}"; shift || true
+case "$group" in
+  ""|-h|--help|help) usage ;;
+  version|--version) cat "$RD/VERSION" 2>/dev/null || echo unknown ;;
+  theme)
+    case "${1:-}" in
+      list)   exec "$RT" --list ;;
+      set)    [ -n "${2:-}" ] || { usage theme; exit 1; }; exec "$RT" "$2" ;;
+      pick)   exec "$RT" ;;
+      design) exec "$RT" --design "${2:-}" ;;
+      *) usage theme; [ -z "${1:-}" ] || exit 1 ;;
+    esac ;;
+  bar)
+    case "${1:-}" in
+      layout)   exec "$RT" --layout ${2:+"$2"} ;;
+      autohide) exec "$RT" --autohide "${2:-toggle}" ;;
+      clock)    exec "$RT" --clock "${2:-}" ;;
+      restart)  exec "$BIN/refresh.sh" ;;
+      *) usage bar; [ -z "${1:-}" ] || exit 1 ;;
+    esac ;;
+  toggle)
+    if [ -z "${1:-}" ]; then
+      for t in $TOGGLES; do printf '  %-11s %-3s  %s\n' "$t" "$(onoff "$t")" "$(label "$t")"; done
+    elif [ "$1" = status ]; then
+      onoff "${2:?usage: retro-orbit toggle status <name>}"
+    else
+      toggle "$1"
+    fi ;;
+  capture) exec "$BIN/screenshot.sh" "${1:-area}" ;;
+  system)
+    case "${1:-}" in
+      lock)       pidof hyprlock >/dev/null || exec hyprlock ;;   # works while "stay awake" has hypridle stopped
+      logout)     exec hyprctl dispatch 'hl.dsp.exit()' ;;
+      reboot)     exec systemctl reboot ;;
+      poweroff)   exec systemctl poweroff ;;
+      power-menu) exec "$BIN/power-menu.sh" ;;
+      *) usage system; [ -z "${1:-}" ] || exit 1 ;;
+    esac ;;
+  menu) exec "$BIN/menu.sh" "$@" ;;
+  *) echo "Unknown group: $group"; echo; usage; exit 1 ;;
+esac

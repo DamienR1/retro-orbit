@@ -106,7 +106,9 @@ curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh 
 
 | Command | Does |
 |---|---|
-| `retro-theme` / the ◐ button | Pick a theme from a menu |
+| `retro-orbit` | Every action as a command: `retro-orbit theme set aurora`, `retro-orbit toggle dnd`, `retro-orbit bar layout btop`, … (`retro-orbit` alone lists them) |
+| `retro-orbit toggle` | Show night light, do not disturb, stay awake, bar auto-hide, sounds, widgets and animated wallpaper, on or off |
+| `retro-theme` / the ◐ button | Pick a theme from a menu (right-click ◐: the Retro Orbit menu) |
 | `retro-theme aurora` | Switch straight to a theme |
 | `retro-theme --list` | List themes |
 | `retro-theme --autohide on` / `off` | Hide the bar on empty workspaces (also ◐ → Hide bar on empty workspaces) |
@@ -161,11 +163,12 @@ On a laptop's built-in screen (`eDP-1`, `eDP-2` or `LVDS-1`) the bar draws small
 | Keys | Does |
 |---|---|
 | SUPER + Return / E / D | Terminal / files / app launcher |
+| SUPER + SPACE | The Retro Orbit menu: apps, appearance, toggles, capture, setup, system |
 | SUPER + W | Retro Orbit theme menu |
 | SUPER + ALT + B | Bar layout |
 | SUPER + ALT + V | Clipboard history |
 | SUPER + H | Every keybind, searchable |
-| SUPER + Q / SPACE / F | Close / float / maximize the window |
+| SUPER + Q / SHIFT + SPACE / F | Close / float / maximize the window |
 | SUPER + 1–0, SUPER + SHIFT + 1–0 | Go to / move the window to a workspace |
 | SUPER + SHIFT + Print, SUPER + SHIFT + S | Screenshot of an area (saved and copied) |
 | CTRL + ALT + L / P | Lock / logout menu |

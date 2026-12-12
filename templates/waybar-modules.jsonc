@@ -9,8 +9,9 @@
 
 "custom/retro_theme": {
 	"format": "◐",
-	"tooltip-format": "Retro Orbit themes",
-	"on-click": "$HOME/.config/retro-orbit/retro-theme.sh"
+	"tooltip-format": "Retro Orbit themes (right-click: the Retro Orbit menu)",
+	"on-click": "$HOME/.config/retro-orbit/retro-theme.sh",
+	"on-click-right": "$HOME/.config/retro-orbit/bin/menu.sh"
 },
 
 "network#retro": {

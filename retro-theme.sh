@@ -820,6 +820,16 @@ apply_media
 # ---- Fastfetch preset ----
 render fastfetch.jsonc "${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/retro-orbit.jsonc"
 
+# ---- btop: a retro-orbit color theme, picked in btop.conf; a running btop reloads on SIGUSR2 ----
+BTOP_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/btop"
+render btop.theme "$BTOP_CFG/themes/retro-orbit.theme"
+if [ -f "$BTOP_CFG/btop.conf" ]; then
+  grep -q '^color_theme = "retro-orbit"' "$BTOP_CFG/btop.conf" || sed -i 's|^color_theme = .*|color_theme = "retro-orbit"|' "$BTOP_CFG/btop.conf"
+else
+  echo 'color_theme = "retro-orbit"' > "$BTOP_CFG/btop.conf"   # btop adds its other defaults on first run
+fi
+pkill -USR2 -x btop 2>/dev/null
+
 echo "$THEME" > "$STATE"
 [ "${RETRO_NO_RELOAD:-0}" = "1" ] && { echo "Rendered $THEME (no reload)"; exit 0; }
 
