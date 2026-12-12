@@ -48,7 +48,16 @@ Reboot into the new system and log in on the text console as your user.
 curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh | bash
 ```
 
-It runs in three steps and asks before anything optional:
+Prefer checkboxes? The installer shows menus for the theme, design, bar layout, badge and every extra,
+then a review screen, and runs the same setup with your answers (works on a bare console too):
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/installer.sh)
+```
+
+Your answers are saved in `~/.config/retro-orbit/install-picks`.
+
+`setup.sh` on its own runs in three steps and asks before anything optional:
 
 1. **Hyprland and packages** — Hyprland, Waybar, rofi, swaync, kitty, Thunar, PipeWire, fonts and the rest
    from the Arch repos, `wlogout` from the AUR (it installs `yay` if you have no AUR helper), and the SDDM

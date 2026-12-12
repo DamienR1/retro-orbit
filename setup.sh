@@ -25,10 +25,11 @@ SDDM_THEME_REPO="${RETRO_SDDM_THEME:-https://github.com/JaKooLit/simple-sddm-2.g
 SRC="$HOME/.local/share/retro-orbit"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 RETRO_DIR="$CFG/retro-orbit"
-THEME=""; YES=0; EXTRAS=1; SKIP_HYPR=0; BADGE=""; REASK=0
+THEME=""; YES=0; EXTRAS=1; SKIP_HYPR=0; BADGE=""; REASK=0; PICKS=""
 for a in "$@"; do
   case "$a" in
     --badge=*) BADGE="${a#--badge=}" ;;
+    --picks=*) PICKS="${a#--picks=}" ;;   # answers from installer.sh: one key=1|0 per line
     --yes|-y) YES=1 ;;
     --no-extras) EXTRAS=0 ;;
     --skip-hyprland) SKIP_HYPR=1 ;;
@@ -45,9 +46,16 @@ warn() { printf '\033[38;2;200;69;44m!!\033[0m %s\n' "$*"; }
 
 # Questions read from the keyboard even when this script is piped from curl
 TTY=""; { : </dev/tty; } 2>/dev/null && TTY=/dev/tty
-ask() {  # ask "question" default(y/n) → 0 for yes
-  local q="$1" def="${2:-y}" ans hint="[Y/n]"
+# pick <key> → 0 if installer.sh's answers say key=1, 1 if key=0, 2 if not answered
+pick() { [ -n "$PICKS" ] && [ -f "$PICKS" ] || return 2
+  grep -qx "$1=1" "$PICKS" && return 0; grep -qx "$1=0" "$PICKS" && return 1; return 2; }
+ask() {  # ask [key] "question" default(y/n) → 0 for yes; a key answered in --picks skips the question
+  local key=""; [ $# -ge 3 ] && { key="$1"; shift; }
+  local q="$1" def="${2:-y}" ans hint="[Y/n]" r=2
   [ "$def" = n ] && hint="[y/N]"
+  if [ -n "$key" ]; then pick "$key" && r=0 || r=$?; fi
+  [ "$r" = 0 ] && { say "$q yes"; return 0; }
+  [ "$r" = 1 ] && { say "$q no"; return 1; }
   [ "$YES" = 1 ] && { say "$q $hint y"; return 0; }
   [ -z "$TTY" ] && return 1          # no keyboard: skip extras (they're listed at the end)
   printf '%s %s %s ' "$(c '??')" "$q" "$hint"; read -r ans <"$TTY" || ans=""
@@ -147,8 +155,19 @@ fi
 if [ -n "$BADGE" ]; then mkdir -p "$RETRO_DIR"; printf '%s\n' "$BADGE" | tr 'A-Z' 'a-z' > "$RETRO_DIR/badge"; fi
 ( cd "$SRC" && RETRO_FROM_SETUP=1 bash ./install.sh "$THEME" )
 RT="$RETRO_DIR/retro-theme.sh"
+pk() { pick "$1" && echo 0 || echo $?; }   # pick's answer as text, safe under set -e
+# Desktop choices from installer.sh (install.sh's defaults: solid windows, docking animations, 24-hour clock)
+if [ -n "$PICKS" ]; then
+  LAYOUT="$(sed -n 's/^layout=//p' "$PICKS")"; [ -n "$LAYOUT" ] && { "$RT" --layout "$LAYOUT" >/dev/null 2>&1 || warn "Bar layout $LAYOUT not applied"; }
+  [ "$(pk solid)" = 1 ] && { "$RT" --opacity default || warn "retro-theme --opacity default failed"; }
+  [ "$(pk anim)" = 1 ] && { "$RT" --restore-animations || warn "retro-theme --restore-animations failed"; }
+  [ "$(pk clock24)" = 1 ] && { "$RT" --clock 12 || warn "retro-theme --clock 12 failed"; }
+  [ "$(pk autohide)" = 0 ] && { "$RT" --autohide on || warn "retro-theme --autohide on failed"; }
+  [ "$(pk sounds)" = 1 ] && { "$RT" --sounds off || warn "retro-theme --sounds off failed"; }
+  [ "$(pk fuel)" = 1 ] && { "$RT" --fuel off || warn "retro-theme --fuel off failed"; }
+fi
 # Step 1 installed SDDM and its theme, so the login screen is part of the base install
-[ -f "$RETRO_DIR/.login-enabled" ] || "$RT" --login <"${TTY:-/dev/null}" || warn "Login screen step failed — retry: retro-theme --login"
+[ -f "$RETRO_DIR/.login-enabled" ] || ! ask login "Theme the login screen (SDDM)?" y || "$RT" --login <"${TTY:-/dev/null}" || warn "Login screen step failed — retry: retro-theme --login"
 
 # ------------------------------------------------------------------ 3. extras
 if [ "$EXTRAS" = 1 ]; then
@@ -160,18 +179,18 @@ if [ "$EXTRAS" = 1 ]; then
   fi
   asked=0
   if [ ! -f "$RETRO_DIR/.apps-enabled" ]; then asked=1
-    ask "Make GTK/Qt apps (Thunar, settings, …) use the theme colors? (asks for your password)" y && { "$RT" --apps <"${TTY:-/dev/null}" || warn "Apps step failed — retry: retro-theme --apps"; }
+    ask apps "Make GTK/Qt apps (Thunar, settings, …) use the theme colors? (asks for your password)" y && { "$RT" --apps <"${TTY:-/dev/null}" || warn "Apps step failed — retry: retro-theme --apps"; }
   fi
   if [ ! -f "$RETRO_DIR/.boot-enabled" ] && [ ! -f "$RETRO_DIR/.boot-offered" ]; then asked=1
     offered boot
     BOOT_PARTS=""
     if [ -d /boot/grub ] || command -v grub-mkconfig >/dev/null 2>&1; then
-      ask "Boot menu: theme the GRUB menu where you pick Linux or Windows?" y && BOOT_PARTS+="grub,"
+      ask grub "Boot menu: theme the GRUB menu where you pick Linux or Windows?" y && BOOT_PARTS+="grub,"
     fi
     if [ -f /etc/mkinitcpio.conf ]; then
-      ask "Boot splash: a Retro Orbit animation while Linux starts (Plymouth)?" y && BOOT_PARTS+="splash,"
+      ask splash "Boot splash: a Retro Orbit animation while Linux starts (Plymouth)?" y && BOOT_PARTS+="splash,"
       if grep -Eqs '^[^#]*--splash' /etc/mkinitcpio.d/*.preset; then
-        ask "Boot logo: your mission badge instead of the Arch logo at the very start?" y && BOOT_PARTS+="logo,"
+        ask logo "Boot logo: your mission badge instead of the Arch logo at the very start?" y && BOOT_PARTS+="logo,"
       fi
     fi
     if [ -n "$BOOT_PARTS" ]; then
@@ -189,7 +208,7 @@ if [ "$EXTRAS" = 1 ]; then
   if [ ! -f "$RETRO_DIR/.snapshots-enabled" ] && [ ! -f "$RETRO_DIR/.snapshots-offered" ] && \
      [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && command -v grub-mkconfig >/dev/null 2>&1; then asked=1
     offered snapshots
-    ask "System snapshots: save the system before every update, so you can boot the old one from GRUB if it breaks? (asks for your password)" y \
+    ask snapshots "System snapshots: save the system before every update, so you can boot the old one from GRUB if it breaks? (asks for your password)" y \
       && { "$RT" --snapshots <"${TTY:-/dev/null}" || warn "Snapshots step failed — retry: retro-theme --snapshots"; }
   fi
   if [ ! -f "$RETRO_DIR/.live-enabled" ] && [ ! -f "$RETRO_DIR/.live-offered" ]; then asked=1
@@ -199,14 +218,14 @@ if [ "$EXTRAS" = 1 ]; then
     else
       STARS_Q="Drifting stars behind the stripes? (this PC has no battery, so they play all the time; installs mpvpaper from the AUR)"
     fi
-    if ask "$STARS_Q" n; then
+    if ask live "$STARS_Q" n; then
       command -v mpvpaper >/dev/null 2>&1 || aur mpvpaper || true
       "$RT" --live on || true
     fi
   fi
   if [ ! -f "$RETRO_DIR/.spotify-enabled" ] && [ ! -f "$RETRO_DIR/.spotify-offered" ]; then asked=1
     offered spotify
-    if ask "Install Spotify with the Retro Orbit theme (Spicetify)?" n; then
+    if ask spotify "Install Spotify with the Retro Orbit theme (Spicetify)?" n; then
       sudo pacman -S --needed --noconfirm spotify-launcher || true
       if ! command -v spicetify >/dev/null 2>&1 && [ ! -x "$HOME/.spicetify/spicetify" ]; then
         curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh </dev/null || warn "Spicetify install failed"
@@ -219,8 +238,8 @@ if [ "$EXTRAS" = 1 ]; then
   if [ -n "$STEAM_HOME" ] && [ ! -f "$RETRO_DIR/.steam-enabled" ] && [ ! -f "$RETRO_DIR/.steam-offered" ]; then asked=1
     offered steam
     if [ -d /usr/lib/millennium ]; then
-      ask "Theme Steam with Retro Orbit (Millennium is installed)?" y && { "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"; }
-    elif ask "Theme Steam with Retro Orbit? (installs Millennium, the Steam theme loader; asks for your password)" n; then
+      ask steam "Theme Steam with Retro Orbit (Millennium is installed)?" y && { "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"; }
+    elif ask steam "Theme Steam with Retro Orbit? (installs Millennium, the Steam theme loader; asks for your password)" n; then
       sudo pacman -S --needed --noconfirm jq >/dev/null 2>&1 || true
       if curl -fsSL https://raw.githubusercontent.com/SteamClientHomebrew/Millennium/main/scripts/install.sh | bash <"${TTY:-/dev/null}"; then
         "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"
@@ -232,7 +251,7 @@ if [ "$EXTRAS" = 1 ]; then
   # starship: the shell prompt in the theme's colors (install.sh already hooked it into ~/.zshrc)
   if ! command -v starship >/dev/null 2>&1 && [ ! -f "$RETRO_DIR/.starship-offered" ]; then asked=1
     offered starship
-    if ask "Starship shell prompt in the theme's colors? (open a new terminal afterwards)" y; then
+    if ask starship "Starship shell prompt in the theme's colors? (open a new terminal afterwards)" y; then
       if sudo pacman -S --needed --noconfirm starship; then
         "$RT" --reapply >/dev/null 2>&1 || true   # writes ~/.config/starship.toml
         say "Starship installed: open a new terminal to see the prompt."
@@ -244,7 +263,7 @@ if [ "$EXTRAS" = 1 ]; then
   # desktop widgets: Quickshell cards on the main monitor while its workspace is empty
   if [ ! -f "$RETRO_DIR/.widgets-on" ] && [ ! -f "$RETRO_DIR/.widgets-offered" ]; then asked=1
     offered widgets
-    if ask "Desktop widgets (clock, weather, calendar, telemetry… on empty workspaces; installs quickshell)?" y; then
+    if ask widgets "Desktop widgets (clock, weather, calendar, telemetry… on empty workspaces; installs quickshell)?" y; then
       if sudo pacman -S --needed --noconfirm quickshell python; then
         "$RT" --widgets on || warn "Widgets didn't start — retry: retro-theme --widgets on"
         say "Widgets: show them on an empty workspace; pick cards with  retro-theme --widgets"
@@ -260,7 +279,7 @@ if [ "$EXTRAS" = 1 ]; then
     curl -fsSL "$ORBIT_FETCH_URL" | bash >/dev/null 2>&1 && say "orbit-fetch: up to date" || warn "orbit-fetch update failed — retry: curl -fsSL $ORBIT_FETCH_URL | bash"
   elif [ ! -f "$RETRO_DIR/.orbit-fetch-offered" ]; then asked=1
     offered orbit-fetch
-    if ask "Install orbit-fetch (a pixel planet and system info when you open a terminal)?" y; then
+    if ask fetch "Install orbit-fetch (a pixel planet and system info when you open a terminal)?" y; then
       command -v fastfetch >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm fastfetch || true
       if curl -fsSL "$ORBIT_FETCH_URL" | bash; then
         say "orbit-fetch installed: open a new terminal to see a planet."
