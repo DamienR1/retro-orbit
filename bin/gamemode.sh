@@ -31,7 +31,7 @@ off() {
 case "${1:-status}" in
   on) on ;; off) off ;;
   toggle) if [ -f "$FLAG" ]; then off; else on; fi ;;
-  status) if [ -f "$FLAG" ]; then echo '{"text":"󰊴","class":"on","tooltip":"Game mode: on (click: off)"}'
-          else echo '{"text":"󰊴","class":"off","tooltip":"Game mode: off (click: on)"}'; fi ;;
+  status) if [ -f "$FLAG" ]; then echo '{"text":"󰊴","class":"on","tooltip":"Game mode: on (click: off · right-click: power profile)"}'
+          else echo '{"text":"󰊴","class":"off","tooltip":"Game mode: off (click: on · right-click: power profile)"}'; fi ;;
   *) sed -n '3,6p' "$0" | sed 's/^# *//'; exit 1 ;;
 esac

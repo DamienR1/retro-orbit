@@ -36,7 +36,6 @@
     "battery#btop",
     "pulseaudio#btop",
     "custom/gamemode",
-    "custom/power",
     "custom/retro_theme"
   ]
 }

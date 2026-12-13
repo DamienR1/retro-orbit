@@ -11,7 +11,8 @@
 	"return-type": "json",
 	"interval": "once",
 	"signal": 11,
-	"on-click": "$HOME/.config/retro-orbit/bin/gamemode.sh toggle"
+	"on-click": "$HOME/.config/retro-orbit/bin/gamemode.sh toggle",
+	"on-click-right": "$HOME/.config/retro-orbit/bin/power.sh pick"
 },
 
 "custom/power": {
@@ -33,15 +34,15 @@
 "network#retro": {
 	"interval": 1,
 	"format": "{ifname}",
-	"format-wifi": "󰇚 {bandwidthDownBytes}  󰕒 {bandwidthUpBytes}",
-	"format-ethernet": "󰇚 {bandwidthDownBytes}  󰕒 {bandwidthUpBytes}",
+	"format-wifi": "󰇚 {bandwidthDownBytes}",
+	"format-ethernet": "󰇚 {bandwidthDownBytes}",
 	"format-disconnected": "󰌙 offline",
 	"format-linked": "󰈁 {ifname} (No IP)",
-	"tooltip-format-wifi": "{essid} {icon} {signalStrength}%\n{ipaddr}",
-	"tooltip-format-ethernet": "{ifname} 󰌘 {ipaddr}",
+	"tooltip-format-wifi": "{essid} {icon} {signalStrength}%\n{ipaddr}\n↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
+	"tooltip-format-ethernet": "{ifname} 󰌘 {ipaddr}\n↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
 	"tooltip-format-disconnected": "󰌙 Disconnected",
 	"format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
-	"min-length": 24,
+	"min-length": 11,
 	"align": 0.5,
 	"on-click-right": "kitty -e nmtui"
 },
@@ -135,9 +136,9 @@
 "battery#patch": { "states": { "warning": 30, "critical": 15 }, "format": "{icon} {capacity}%", "format-charging": " {capacity}%",
 	"format-plugged": "󱘖 {capacity}%", "format-icons": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
 	"tooltip-format": "{timeTo} {power}w", "on-click-right": "$HOME/.config/retro-orbit/bin/power-menu.sh" },
-"network#patch": { "interval": 1, "format-wifi": "󰇚 {bandwidthDownBytes} 󰕒 {bandwidthUpBytes}",
-	"format-ethernet": "󰇚 {bandwidthDownBytes} 󰕒 {bandwidthUpBytes}", "format-disconnected": "󰌙 offline",
-	"tooltip-format-wifi": "{essid} {signalStrength}%\n{ipaddr}", "on-click-right": "kitty -e nmtui" },
+"network#patch": { "interval": 1, "format-wifi": "󰇚 {bandwidthDownBytes}",
+	"format-ethernet": "󰇚 {bandwidthDownBytes}", "format-disconnected": "󰌙 offline",
+	"tooltip-format-wifi": "{essid} {signalStrength}%\n{ipaddr}\n↓{bandwidthDownBytes} ↑{bandwidthUpBytes}", "on-click-right": "kitty -e nmtui" },
 
   "hyprland/workspaces#patch": {
     "disable-scroll": true,
@@ -164,10 +165,10 @@
   "network#btop": {
     "interval": 2,
     "format": "<span color='{{COOL}}'>net</span> offline",
-    "format-wifi": "<span color='{{COOL}}'>net</span> ↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
-    "format-ethernet": "<span color='{{COOL}}'>net</span> ↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
-    "tooltip-format-wifi": "{essid} {signalStrength}%\n{ipaddr}",
-    "tooltip-format-ethernet": "{ifname} {ipaddr}"
+    "format-wifi": "<span color='{{COOL}}'>net</span> ↓{bandwidthDownBytes}",
+    "format-ethernet": "<span color='{{COOL}}'>net</span> ↓{bandwidthDownBytes}",
+    "tooltip-format-wifi": "{essid} {signalStrength}%\n{ipaddr}\n↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
+    "tooltip-format-ethernet": "{ifname} {ipaddr}\n↓{bandwidthDownBytes} ↑{bandwidthUpBytes}"
   },
   "cpu#btop": {
     "interval": 2,
@@ -220,8 +221,8 @@
     "format-wifi": "<span color='{{MUTED}}'>[</span>{ifname}<span color='{{MUTED}}'>]</span>",
     "format-ethernet": "<span color='{{MUTED}}'>[</span>{ifname}<span color='{{MUTED}}'>]</span>",
     "format-disconnected": "󰌙 offline",
-    "tooltip-format-wifi": "{essid} {signalStrength}%\n{ipaddr}",
-    "tooltip-format-ethernet": "{ifname} {ipaddr}"
+    "tooltip-format-wifi": "{essid} {signalStrength}%\n{ipaddr}\n↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
+    "tooltip-format-ethernet": "{ifname} {ipaddr}\n↓{bandwidthDownBytes} ↑{bandwidthUpBytes}"
   }
 
 }

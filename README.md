@@ -385,7 +385,7 @@ The *Retro Orbit* Steam theme runs on [Millennium](https://steambrew.app), the S
 - **Control center**: click the Arch icon at the left of the bar, or SUPER+C. Wi-Fi, Bluetooth, Silence, Night light, Game mode and Stay awake tiles, volume and brightness sliders, power profile, and shortcuts (menu, theme, wallpaper, overview, lock, power). Right-click the icon for the app launcher.
 - **Workspace overview**: SUPER+A shows every workspace with live window previews; click one to go there.
 - **Game mode** (the controller button on the bar): turns off animations, blur, shadows, the animated wallpaper and the widgets, and switches to the performance power profile; click again to put everything back.
-- **Power profile** (the button next to it): click for the next profile, right-click for a menu. `retro-orbit power [saver|balanced|performance|next]`.
+- **Power profile**: in the control center, or right-click the game mode button for a menu. `retro-orbit power [saver|balanced|performance|next]`.
 
 ### Backup, restore and uninstall
 
