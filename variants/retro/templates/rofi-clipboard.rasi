@@ -22,7 +22,7 @@ configuration {
     sel:      {{ACCENT}};
     onsel:    {{BG}};
 
-    font: "JetBrainsMono Nerd Font 11";
+    font: "{{FONT}} 11";
     background-color: transparent;
     text-color: @ink;
 }

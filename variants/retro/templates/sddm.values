@@ -1,7 +1,7 @@
 # Retro Orbit · {{LABEL}} — values written into the SDDM theme's theme.conf
 # (simple_sddm_2, installed by setup.sh). Only settings change; the theme's code is untouched.
 # Quote a value to keep leading/trailing spaces (the power-button labels are padded so they don't touch).
-Font=JetBrainsMono Nerd Font
+Font={{FONT}}
 FontSize=11
 RoundCorners=0
 HourFormat=hh:mm AP

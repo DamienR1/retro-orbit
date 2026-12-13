@@ -63,6 +63,16 @@ offered() {  # offered <name> — remember a question was answered (only when it
   [ -n "$TTY" ] || [ "$YES" = 1 ] || return 0
   touch "$RETRO_DIR/.$1-offered"
 }
+prebuilt() {  # prebuilt <pkg>: our release build (prebuilt.list: file + sha256) instead of compiling it; 1 if not done
+  local line file sum tmp ok=1
+  line="$(grep -E "^$1[[:space:]]*\|" "$SRC/prebuilt.list" 2>/dev/null | head -n1)"; [ -n "$line" ] || return 1
+  file="$(echo "$line" | cut -d'|' -f2 | tr -d ' ')"; sum="$(echo "$line" | cut -d'|' -f3 | tr -d ' ')"
+  tmp="$(mktemp -d)"
+  if curl -fsSL --max-time 60 -o "$tmp/$file" "https://github.com/DamienR1/retro-orbit/releases/download/prebuilt/$file" \
+     && echo "$sum  $tmp/$file" | sha256sum -c --quiet - \
+     && sudo pacman -U --needed --noconfirm "$tmp/$file" >/dev/null; then ok=0; fi
+  rm -rf "$tmp"; return $ok
+}
 aur() {  # aur <pkg…> — install from the AUR with yay or paru (step 1 installs yay if neither is there)
   local h=""; command -v yay >/dev/null 2>&1 && h=yay; [ -z "$h" ] && command -v paru >/dev/null 2>&1 && h=paru
   [ -n "$h" ] || { warn "No AUR helper (yay/paru) found — skipping $*"; return 1; }
@@ -87,6 +97,8 @@ PKGS=(
   qt5-wayland qt6-wayland qt5ct qt6ct sddm qt6-svg qt6-declarative qt6-5compat qt6-virtualkeyboard qt6-multimedia-ffmpeg
   # bar, menus, notifications, wallpaper, terminal, files
   waybar rofi swaync awww kitty thunar thunar-volman tumbler gvfs xdg-user-dirs
+  # control center (Arch icon on the bar) and workspace overview; the desktop widgets use it too
+  quickshell
   # screenshots, clipboard, media keys, audio, network, bluetooth
   grim slurp wl-clipboard cliphist brightnessctl playerctl pavucontrol
   pipewire wireplumber pipewire-pulse networkmanager network-manager-applet bluez bluez-utils blueman
@@ -120,7 +132,7 @@ if [ "$SKIP_HYPR" = 0 ]; then
     rm -rf "$tmp"
   fi
   # with installer picks, wlogout joins the one AUR batch in step 2 (fewer AUR runs)
-  [ -n "$PICKS" ] || command -v wlogout >/dev/null 2>&1 || aur wlogout || warn "wlogout install failed — CTRL+ALT+P (logout menu) won't open"
+  [ -n "$PICKS" ] || command -v wlogout >/dev/null 2>&1 || prebuilt wlogout || aur wlogout || warn "wlogout install failed — CTRL+ALT+P (logout menu) won't open"
   # SDDM login screen theme that Retro Orbit restyles (retro-theme --login)
   if [ ! -f /usr/share/sddm/themes/simple_sddm_2/theme.conf ]; then
     tmp="$(mktemp -d)"
@@ -192,14 +204,16 @@ if [ -n "$PICKS" ] && [ -f "$SRC/apps.list" ]; then
   # (Each pacman run repeats its hooks — initramfs rebuilds, icon caches — so fewer runs is faster.)
   # The extras below still install their own package if this batch missed it.
   xr=(); xa=()
-  command -v wlogout >/dev/null 2>&1 || xa+=(wlogout)
+  command -v wlogout >/dev/null 2>&1 || prebuilt wlogout || xa+=(wlogout)
   { [ "$(pk splash)" = 0 ] || [ "$(pk logo)" = 0 ]; } && xr+=(plymouth)
   [ "$(pk snapshots)" = 0 ] && [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && xr+=(snapper snap-pac grub-btrfs inotify-tools)
-  [ "$(pk widgets)" = 0 ] && xr+=(quickshell)
-  [ "$(pk live)" = 0 ] && xa+=(mpvpaper)
+  [ "$(pk live)" = 0 ] && ! command -v mpvpaper >/dev/null 2>&1 && ! prebuilt mpvpaper && xa+=(mpvpaper)
   [ "$(pk spotify)" = 0 ] && ! command -v spotify >/dev/null 2>&1 && xa+=(spotify)
   [ "$(pk vencord)" = 0 ] && xa+=(vesktop-bin)
   [ "$(pk pokefetch)" = 0 ] && xa+=(pokemon-colorscripts-git)
+  [ "$(pk fonts)" = 0 ] && xr+=(ttf-firacode-nerd ttf-iosevka-nerd ttf-hack-nerd ttf-cascadia-mono-nerd ttf-ibmplex-mono-nerd ttf-victor-mono-nerd ttf-meslo-nerd ttf-sourcecodepro-nerd)
+  # power-profiles-daemon conflicts with tlp / tuned-ppd: a conflict would stop the whole batch, so skip it then
+  [ "$(pk power)" != 1 ] && ! pacman -Qq tlp >/dev/null 2>&1 && ! pacman -Qq tuned-ppd >/dev/null 2>&1 && xr+=(power-profiles-daemon)
   # Spicetify downloads while the packages install (it only writes to ~/.spicetify)
   SPICE_PID=""
   if [ "$(pk spotify)" = 0 ] && [ ! -x "$HOME/.spicetify/spicetify" ]; then
@@ -214,6 +228,39 @@ if [ -n "$PICKS" ] && [ -f "$SRC/apps.list" ]; then
   fi
 fi
 command -v wlogout >/dev/null 2>&1 || aur wlogout || warn "wlogout install failed — CTRL+ALT+P (logout menu) won't open"
+
+# Personal picks from installer.sh: wallpaper folder, theme previews, colors from wallpaper, browsers, power profiles,
+# and the first-run location / calendar for the widget cards. Default on: only a "no" in the picks skips one.
+if :; then
+  if [ "$(pk wallpapers)" != 1 ]; then
+    mkdir -p "$HOME/Wallpapers"
+    bm="$CFG/gtk-3.0/bookmarks"; mkdir -p "$CFG/gtk-3.0"   # a Thunar / file-dialog sidebar entry
+    grep -qs "file://$HOME/Wallpapers" "$bm" || echo "file://$HOME/Wallpapers Wallpapers" >> "$bm"
+    say "Wallpapers: drop images in ~/Wallpapers, pick them with SUPER+SPACE → Appearance → Wallpaper"
+  fi
+  [ "$(pk previews)" != 1 ] && "$RT" --previews on >/dev/null
+  [ "$(pk wallcolors)" != 1 ] && touch "$RETRO_DIR/.wallcolors"
+  # (no picks file: the batch above didn't run, so install it here; skipped next to tlp / tuned-ppd, which conflict)
+  [ "$(pk power)" != 1 ] && ! pacman -Qq power-profiles-daemon tlp tuned-ppd >/dev/null 2>&1 \
+    && [ -z "$(pacman -Qq tlp tuned-ppd 2>/dev/null)" ] && sudo pacman -S --needed --noconfirm power-profiles-daemon >/dev/null 2>&1
+  if [ "$(pk power)" != 1 ] && pacman -Qq power-profiles-daemon >/dev/null 2>&1; then
+    sudo systemctl enable --now power-profiles-daemon.service >/dev/null 2>&1 && say "Power profiles on (bar button, control center)"
+  fi
+  if [ "$(pk browsers)" != 1 ] && { command -v brave >/dev/null 2>&1 || command -v chromium >/dev/null 2>&1 || command -v google-chrome-stable >/dev/null 2>&1; }; then
+    "$RT" --browsers >/dev/null || warn "Browser colors not set — retry: retro-theme --browsers"
+  fi
+  city=""; cal=""; [ -n "$PICKS" ] && { city="$(sed -n 's/^city=//p' "$PICKS")"; cal="$(sed -n 's/^calendar=//p' "$PICKS")"; }
+  if [ -n "$city" ]; then
+    "$RETRO_DIR/bin/widget-setup.sh" location "$city" >/dev/null 2>&1 \
+      && say "Weather and ISS location: $(head -n1 "$CFG/waybar-weather/cityname.txt" 2>/dev/null)" \
+      || warn "Location \"$city\" not set — retry: SUPER+SPACE → Setup → Location"
+  fi
+  if [ -n "$cal" ]; then
+    "$RETRO_DIR/bin/widget-setup.sh" calendar "$cal" >/dev/null 2>&1 && say "Calendar linked" \
+      || warn "Calendar link not saved — retry: SUPER+SPACE → Setup → Calendar link"
+    sed -i '/^calendar=/d' "$PICKS"   # the private link stays only in calendar.url
+  fi
+fi
 
 # ------------------------------------------------------------------ 3. extras
 if [ "$EXTRAS" = 1 ]; then
@@ -254,12 +301,12 @@ if [ "$EXTRAS" = 1 ]; then
   if [ ! -f "$RETRO_DIR/.live-enabled" ] && [ ! -f "$RETRO_DIR/.live-offered" ]; then asked=1
     offered live
     if ls /sys/class/power_supply/*/type 2>/dev/null | xargs -r cat | grep -q Battery; then
-      STARS_Q="Drifting stars behind the stripes? (plays only on the charger; installs mpvpaper from the AUR)"
+      STARS_Q="Drifting stars behind the stripes? (plays only on the charger; installs mpvpaper)"
     else
-      STARS_Q="Drifting stars behind the stripes? (this PC has no battery, so they play all the time; installs mpvpaper from the AUR)"
+      STARS_Q="Drifting stars behind the stripes? (this PC has no battery, so they play all the time; installs mpvpaper)"
     fi
     if ask live "$STARS_Q" n; then
-      command -v mpvpaper >/dev/null 2>&1 || aur mpvpaper || true
+      command -v mpvpaper >/dev/null 2>&1 || prebuilt mpvpaper || aur mpvpaper || true
       "$RT" --live on || true
     fi
   fi

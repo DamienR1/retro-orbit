@@ -87,6 +87,8 @@ rm -rf "$RETRO_DIR/templates" "$RETRO_DIR/themes"
 mkdir -p "$RETRO_DIR/wallpapers"
 rm -rf "$RETRO_DIR/wlogout"
 cp -r "$HERE/themes" "$HERE/templates" "$HERE/zsh" "$HERE/wlogout" "$RETRO_DIR/"
+# a Custom theme (retro-theme --from-wallpaper) lives in custom/; themes/ was just replaced, so put it back
+[ -f "$RETRO_DIR/custom/custom.palette" ] && cp -f "$RETRO_DIR/custom/custom.palette" "$RETRO_DIR/themes/"
 cp "$HERE"/wallpapers/*.png "$RETRO_DIR/wallpapers/"
 rm -rf "$RETRO_DIR/lib"; cp -r "$HERE/lib" "$RETRO_DIR/"
 rm -rf "$RETRO_DIR/bin"; cp -r "$HERE/bin" "$RETRO_DIR/"; chmod +x "$RETRO_DIR"/bin/*.sh "$RETRO_DIR/bin/retro-orbit"
@@ -103,6 +105,7 @@ cp "$HERE/launcher.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/launcher.sh"
 cp "$HERE/clipboard.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/clipboard.sh"
 cp --remove-destination "$HERE/bar-autohide.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/bar-autohide.sh"   # new file: a running watcher keeps reading the old one
 rm -rf "$RETRO_DIR/widgets"; cp -r "$HERE/widgets" "$RETRO_DIR/"   # desktop widgets (retro-theme --widgets on)
+rm -rf "$RETRO_DIR/panels"; cp -r "$HERE/panels" "$RETRO_DIR/"     # control center and workspace overview (Quickshell)
 rm -rf "$RETRO_DIR/wallpapers/live"; cp -r "$HERE/wallpapers/live" "$RETRO_DIR/wallpapers/"
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/retro-orbit/live"   # loops built by older versions; premade ones ship in wallpapers/live
 rm -rf "$RETRO_DIR/systemd"; cp -r "$HERE/systemd" "$RETRO_DIR/"

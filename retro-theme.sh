@@ -32,6 +32,10 @@
 #   retro-theme --sounds on|off|toggle → system sound effects (volume, screenshot, login chime); fuel alerts still sound
 #   retro-theme --obsidian <vault>|off → Obsidian in the theme colors: a CSS snippet in that vault (follows theme switches)
 #   retro-theme --opacity solid|default → every window 100% opaque, or slightly see-through when unfocused
+#   retro-theme --font [name]  → one font for the bar, menus, terminal, lock screen and widgets (menu without a name)
+#   retro-theme --from-wallpaper [image] → a "Custom" theme with colors taken from a wallpaper (default: the current one)
+#   retro-theme --previews on|off → theme picker as a grid of previews, or a plain list
+#   retro-theme --browsers     → Chromium, Brave and Chrome toolbars follow the theme (one-time setup, asks for your password)
 #
 # Keys: SUPER+SPACE the Retro Orbit menu · SUPER+ALT+B bar layout · SUPER+D launcher · SUPER+ALT+V clipboard
 
@@ -43,6 +47,7 @@ WLOGOUT_THEMES="${XDG_CONFIG_HOME:-$HOME/.config}/wlogout/themes"
 PICTURES_DIR="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")"
 WALLDIR="$PICTURES_DIR/wallpapers"
 STATE="$RETRO_DIR/current"
+FONT="$(head -n1 "$RETRO_DIR/font" 2>/dev/null)"; FONT="${FONT:-JetBrainsMono Nerd Font}"   # retro-theme --font
 # Spicetify's own installer puts it in ~/.spicetify (not on the PATH the bar button runs with)
 case ":$PATH:" in *":$HOME/.spicetify:"*) ;; *) [ -d "$HOME/.spicetify" ] && PATH="$PATH:$HOME/.spicetify" ;; esac
 
@@ -195,7 +200,8 @@ IDX
 
 apply_extras() {  # cursor, folder icons, sounds (palette must be loaded)
   install_extras
-  local cur="$FILE-Cursor" ico="$FILE-Icons" v q s
+  # a Custom theme (--from-wallpaper) borrows the cursor and folder icons of the closest built-in theme
+  local cur="${EXTRAS_FILE:-$FILE}-Cursor" ico="${EXTRAS_FILE:-$FILE}-Icons" v q s
   # cursor
   if command -v gsettings >/dev/null; then
     [ -s "$RETRO_DIR/originals/cursor-theme" ] || { c="$(gs_get cursor-theme)"; case "$c" in Retro-*|"") c="Bibata-Modern-Ice" ;; esac; echo "$c" > "$RETRO_DIR/originals/cursor-theme"; }
@@ -255,7 +261,7 @@ clock_time() {  # 12H/24H clocks: retro-theme --clock 12|24
 render() {  # render <template> <output>   (uses the palette variables currently loaded)
   local tpl="$RETRO_DIR/templates/$1" out="$2" script=""
   mkdir -p "${out%/*}"
-  for k in NAME LABEL FILE MISSION BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BORDER LAUNCHER_BG LAUNCHER_FG INPUT_BG BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG STRIPE1 STRIPE2 STRIPE3 STRIPE4 MENU_SEL MENU_SEL_FG APP_SEL APP_SEL_FG CLOCK_TIME; do
+  for k in NAME LABEL FILE MISSION BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BORDER LAUNCHER_BG LAUNCHER_FG INPUT_BG BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG STRIPE1 STRIPE2 STRIPE3 STRIPE4 MENU_SEL MENU_SEL_FG APP_SEL APP_SEL_FG CLOCK_TIME FONT; do
     script+="s|{{${k}}}|${!k:-}|g;"
   done
   for k in BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG STRIPE1 STRIPE2 STRIPE3 STRIPE4 MENU_SEL MENU_SEL_FG APP_SEL APP_SEL_FG; do
@@ -266,6 +272,34 @@ render() {  # render <template> <output>   (uses the palette variables currently
   sed "$script" "$tpl" > "$out"
 }
 
+wall_for() {  # wall_for <theme> <FILE>: the wallpaper you picked for that theme (bin/wallpaper.sh), else its own
+  if [ -f "$RETRO_DIR/wallpaper-$1.png" ]; then echo "$RETRO_DIR/wallpaper-$1.png"; else echo "$WALLDIR/$2.png"; fi
+}
+apply_font() {  # the terminal and rofi's base config aren't templates: set the font in place
+  [ -f "$CFG_HOME/kitty/kitty.conf" ] && sed -i "s|^font_family .*|font_family      $FONT|" "$CFG_HOME/kitty/kitty.conf"
+  [ -f "$HYPR/rofi/config.rasi" ] && sed -i -E "s|^(  font: \")[^\"]*( [0-9]+\";)|\1$FONT\2|" "$HYPR/rofi/config.rasi"
+  return 0
+}
+browser_colors() {  # palette loaded; Chromium-family toolbars, once --browsers made the policy files yours
+  local f
+  for f in /etc/chromium/policies/managed/retro-orbit.json /etc/brave/policies/managed/retro-orbit.json /etc/opt/chrome/policies/managed/retro-orbit.json; do
+    [ -w "$f" ] && printf '{\n  "BrowserThemeColor": "%s"\n}\n' "$BG" > "$f"
+  done
+  return 0
+}
+make_preview() {  # make_preview <theme> → a cached 400x249 card: wallpaper plus a strip of the theme's colors
+  local t="$1" out="${XDG_CACHE_HOME:-$HOME/.cache}/retro-orbit/previews/$1.png" src
+  src="$( (source "$RETRO_DIR/themes/$t.palette"; wall_for "$t" "$FILE") )"
+  [ -f "$src" ] || src="$RETRO_DIR/wallpapers/$t.png"
+  if [ ! -f "$out" ] || [ "$src" -nt "$out" ] || [ "$RETRO_DIR/themes/$t.palette" -nt "$out" ]; then
+    mkdir -p "${out%/*}"
+    ( source "$RETRO_DIR/themes/$t.palette"
+      magick "$src" -resize 400x225^ -gravity center -extent 400x225 \
+        \( -size 67x24 xc:"$BG" xc:"$ACCENT" xc:"$ACCENT2" xc:"$COOL" xc:"$STRIPE4" xc:"$FG" +append -resize 400x24! \) \
+        -append "$out" 2>/dev/null )
+  fi
+  echo "$out"
+}
 set_wallpaper() {  # set_wallpaper <png> [transition]: awww (or swww) daemon + the copy hyprlock shows
   local wall="$1" www=""
   [ -f "$wall" ] || return 0
@@ -400,18 +434,27 @@ obsidian_render() {  # write the snippet into each vault in obsidian-vaults; wit
   return 0
 }
 
+grid_rows() {  # 3 rows of preview cards on screens at least 1050 px tall (logical), else 2
+  local h; h="$(hyprctl -j monitors 2>/dev/null | jq -r '[.[] | select(.focused)][0] | (.height / .scale | floor)' 2>/dev/null)"
+  [ "${h:-0}" -ge 1050 ] 2>/dev/null && echo 3 || echo 2
+}
 pick() {
   command -v rofi >/dev/null 2>&1 || { echo "Usage: retro-theme <$(themes | tr '\n' '|')>"; exit 1; }
   local current="" menu="" choice rofi_cfg=()
   [ -f "$STATE" ] && current="$(cat "$STATE")"
   [ -f "$HYPR/rofi/config.rasi" ] && rofi_cfg=(-config "$HYPR/rofi/config.rasi")
-  for t in $(themes); do
-    local mark=""; [ "$t" = "$current" ] && mark="👉 "
-    menu+="${mark}$(label_of "$t")|$t"$'\n'
-  done
-  choice="$(printf '%s' "$menu" | cut -d'|' -f1 | rofi -dmenu -i -p "Theme" "${rofi_cfg[@]}")" || exit 0
-  [ -z "$choice" ] && exit 0
-  printf '%s' "$menu" | grep -F "${choice}|" | head -n1 | cut -d'|' -f2
+  local list=() rows="" i=0 sel=0
+  for t in $(themes); do list+=("$t"); [ "$t" = "$current" ] && sel=$i; i=$((i + 1)); done
+  if [ -f "$RETRO_DIR/.theme-previews" ] && command -v magick >/dev/null 2>&1; then
+    # grid of preview cards (retro-theme --previews on): rofi shows each row's \0icon image
+    choice="$(for t in "${list[@]}"; do printf '%s\0icon\x1f%s\n' "$(label_of "$t" | sed 's/ · .*//')" "$(make_preview "$t")"; done | rofi -dmenu -i -format i -show-icons -selected-row "$sel" -p "Theme" "${rofi_cfg[@]}" \
+      -theme-str "window { width: 1180px; } listview { columns: 3; lines: $(grid_rows); spacing: 14px; flow: horizontal; } element { orientation: vertical; padding: 10px; } element-icon { size: $( [ "$(grid_rows)" = 3 ] && echo 230 || echo 190 )px; } element-text { horizontal-align: 0.5; }")" || exit 0
+  else
+    for t in "${list[@]}"; do rows+="$(label_of "$t")"$'\n'; done
+    choice="$(printf '%s' "$rows" | rofi -dmenu -i -format i -selected-row "$sel" -p "Theme" "${rofi_cfg[@]}")" || exit 0
+  fi
+  [[ "$choice" =~ ^[0-9]+$ ]] || exit 0
+  echo "${list[$choice]}"
 }
 
 case "${1:-}" in
@@ -425,14 +468,14 @@ case "${1:-}" in
     THEME="$(cat "$STATE")"; NAME="$THEME"
     [ -f "$RETRO_DIR/themes/$THEME.palette" ] || exit 0
     source "$RETRO_DIR/themes/$THEME.palette"
-    set_wallpaper "$WALLDIR/$FILE.png" none
+    set_wallpaper "$(wall_for "$THEME" "$FILE")" none
     apply_colors
     if [ -f "$RETRO_DIR/.widgets-on" ] || [ -f "$RETRO_DIR/.blackout-on" ]; then
       render widgets-theme.qml "$RETRO_DIR/widgets/Theme.qml"
       widgets_start
     fi
     if [ ! -f "$RETRO_DIR/.apps-skip" ]; then
-      command -v hyprctl >/dev/null && hyprctl setcursor "$FILE-Cursor" 24 >/dev/null 2>&1
+      command -v hyprctl >/dev/null && hyprctl setcursor "${EXTRAS_FILE:-$FILE}-Cursor" 24 >/dev/null 2>&1
       mark="${XDG_RUNTIME_DIR:-/tmp}/retro-orbit-login-chime"
       if [ ! -e "$mark" ]; then touch "$mark"; "$RETRO_DIR/bin/sound.sh" login; fi
     fi
@@ -621,6 +664,57 @@ PY
     done
     touch "$RETRO_DIR/.discord-skip"
     echo "Retro Orbit Discord theme removed (restart Discord if it's open)."; exit 0 ;;
+  --font)
+    want="${2:-}"
+    if [ -z "$want" ]; then
+      command -v rofi >/dev/null 2>&1 || { echo "usage: retro-theme --font '<font family>'"; exit 1; }
+      fonts="$(fc-list : family | tr ',' '\n' | grep -E 'Nerd Font$' | sort -u)"
+      [ -n "$fonts" ] || { echo "No Nerd Fonts found (install one, e.g. sudo pacman -S ttf-iosevka-nerd)"; exit 1; }
+      rc=(); [ -f "$HYPR/rofi/config.rasi" ] && rc=(-config "$HYPR/rofi/config.rasi")
+      want="$(printf '%s\n' "$fonts" | rofi -dmenu -i -p "Font (now: $FONT)" -l "$(printf '%s\n' "$fonts" | wc -l | awk '{print ($1>12)?12:$1}')" "${rc[@]}")" || exit 0
+      [ -n "$want" ] || exit 0
+    fi
+    fc-list "$want" family | grep -q . || { echo "Font not installed: $want"; exit 1; }
+    printf '%s\n' "$want" > "$RETRO_DIR/font"
+    "$0" --reapply >/dev/null 2>&1
+    MSG="Font: $want (open terminals change on their next window)."
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Retro Orbit" "Retro Orbit" "$MSG" || true
+    echo "$MSG"; exit 0 ;;
+  --previews)
+    case "${2:-toggle}" in
+      on) touch "$RETRO_DIR/.theme-previews"; echo "Theme picker: preview grid." ;;
+      off) rm -f "$RETRO_DIR/.theme-previews"; echo "Theme picker: plain list." ;;
+      toggle) if [ -f "$RETRO_DIR/.theme-previews" ]; then exec "$0" --previews off; else exec "$0" --previews on; fi ;;
+      *) echo "usage: retro-theme --previews on|off"; exit 1 ;;
+    esac; exit 0 ;;
+  --from-wallpaper)
+    img="${2:-$RETRO_DIR/current-wallpaper.png}"
+    [ -f "$img" ] || { echo "No such image: $img"; exit 1; }
+    mkdir -p "$RETRO_DIR/custom"
+    magick "${img}[0]" -resize '3840x2160>' "$RETRO_DIR/custom/wallpaper.png" 2>/dev/null || { echo "Couldn't read that image."; exit 1; }
+    python3 "$RETRO_LIB/wallcolors.py" "$RETRO_DIR/custom/wallpaper.png" "$RETRO_DIR/custom/custom.palette" "$RETRO_DIR/themes" \
+      || { echo "Couldn't get colors from that image."; exit 1; }
+    cp -f "$RETRO_DIR/custom/custom.palette" "$RETRO_DIR/themes/custom.palette"
+    cp -f "$RETRO_DIR/custom/wallpaper.png" "$RETRO_DIR/wallpapers/custom.png"
+    rm -f "$RETRO_DIR/wallpaper-custom.png"
+    render_theme_files
+    exec "$0" custom ;;
+  --browsers)
+    # Chromium-family browsers read a managed policy file; it's made yours once, so theme switches need no password
+    dirs=()
+    command -v chromium >/dev/null 2>&1 && dirs+=(/etc/chromium/policies/managed)
+    command -v brave >/dev/null 2>&1 && dirs+=(/etc/brave/policies/managed)
+    { command -v google-chrome-stable >/dev/null 2>&1 || command -v google-chrome >/dev/null 2>&1; } && dirs+=(/etc/opt/chrome/policies/managed)
+    if [ "${2:-}" = off ]; then
+      sudo rm -f /etc/chromium/policies/managed/retro-orbit.json /etc/brave/policies/managed/retro-orbit.json /etc/opt/chrome/policies/managed/retro-orbit.json
+      echo "Browser colors removed (restart the browser)."; exit 0
+    fi
+    [ ${#dirs[@]} -gt 0 ] || { echo "No Chromium, Brave or Chrome found."; exit 1; }
+    for d in "${dirs[@]}"; do
+      sudo install -d -m 755 "$d" && sudo install -m 644 -o "$(id -un)" /dev/null "$d/retro-orbit.json" || exit 1
+    done
+    THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; source "$RETRO_DIR/themes/$THEME.palette"; browser_colors
+    echo "Browser toolbars follow your theme (restart the browser to see it; it may say 'managed by your organization')."; exit 0 ;;
   --millennium)
     millennium_install || exit 1
     echo "Millennium installed. Theme Steam with:  retro-theme --steam"; exit 0 ;;
@@ -840,6 +934,9 @@ ln -sf "$HYPR/rofi/themes/$FILE.rasi" "$HYPR/rofi/themes/current.rasi"
 render rofi-launcher.rasi "$HYPR/rofi/retro-launcher.rasi"
 render rofi-clipboard.rasi "$HYPR/rofi/retro-clipboard.rasi"
 [ -d "$RETRO_DIR/widgets" ] && render widgets-theme.qml "$RETRO_DIR/widgets/Theme.qml"   # desktop widgets recolor live
+[ -d "$RETRO_DIR/panels" ] && render widgets-theme.qml "$RETRO_DIR/panels/Theme.qml"     # control center and overview
+apply_font
+browser_colors
 
 # ---- Starship prompt: only while ~/.config/starship.toml is ours (or missing) ----
 STARSHIP_CFG="$HOME/.config/starship.toml"
@@ -891,7 +988,7 @@ echo "$THEME" > "$STATE"
 [ "${RETRO_NO_RELOAD:-0}" = "1" ] && { echo "Rendered $THEME (no reload)"; exit 0; }
 
 # ---------------- apply live ----------------
-WALL="$WALLDIR/$FILE.png"
+WALL="$(wall_for "$THEME" "$FILE")"
 
 set_wallpaper "$WALL"
 apply_colors   # window borders and corners, cava, swaync
@@ -912,7 +1009,8 @@ for pid in $(pidof kitty 2>/dev/null); do kill -SIGUSR1 "$pid" 2>/dev/null || tr
 # Boot screens (GRUB + Plymouth): once --boot has set up the watcher service, writing the
 # theme name here is all it takes — the root service validates it and rebuilds in the background.
 BOOT_NOTE=""
-if [ -f "$RETRO_DIR/.boot-enabled" ]; then
+# (a Custom theme has no root-owned copy, so the boot screens keep the last built-in theme)
+if [ -f "$RETRO_DIR/.boot-enabled" ] && { [ -f "/usr/local/share/retro-orbit/themes/$THEME.palette" ] || [ ! -d /usr/local/share/retro-orbit/themes ]; }; then
   if [ -w /var/lib/retro-orbit/boot-request ] && [ -f /etc/systemd/system/retro-orbit-boot.path ]; then
     printf '%s %s\n' "$THEME" "$(tr -cd 'a-z-' < "$RETRO_DIR/design" 2>/dev/null || echo new-age)" > /var/lib/retro-orbit/boot-request
     BOOT_NOTE=" Boot screens are updating in the background (about a minute)."

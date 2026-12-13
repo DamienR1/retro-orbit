@@ -27,6 +27,17 @@ toggle|widgets|Desktop widgets
 toggle|live|Animated wallpaper
 toggle|blackout|Black background behind windows (widgets stay)
 toggle|screensaver|ASCII planet screensaver after 5 idle minutes
+toggle|gamemode|Game mode: no animations, blur or shadows; wallpaper loop and widgets paused
+toggle|previews|Theme picker as a grid of previews
+theme|font [name]|One font for the bar, menus, terminal, lock screen and widgets
+theme|wallpaper|Pick a wallpaper (the theme default or one from ~/Wallpapers)
+theme|from-wallpaper [image]|A Custom theme with the colors of a wallpaper
+power|[saver|balanced|performance|next]|Power profile (no argument: pick from a menu)
+control|-|Open or close the control center (also the Arch button, SUPER+C)
+overview|-|Workspace overview (SUPER+A)
+backup|[file]|Your choices in one archive (default ~/retro-orbit-backup-<date>.tar.gz)
+restore|[file]|Put a backup back (no file: pick one)
+uninstall|-|Remove Retro Orbit and bring your old configs back (asks first)
 capture|now|area|window|in5|Screenshot to ~/Pictures/Screenshots and the clipboard
 capture|text|Text from a screen area to the clipboard (OCR)
 capture|record [area|screen]|Start a screen recording, or stop the running one
@@ -71,7 +82,9 @@ widgets_on()    { [ -f "$RD/.widgets-on" ]; }
 live_on()       { [ -f "$RD/.live-enabled" ]; }
 screensaver_on() { [ ! -f "$RD/.screensaver-off" ]; }
 blackout_on()   { [ -f "$RD/.blackout-on" ]; }
-TOGGLES="nightlight dnd idle autohide sounds widgets blackout live screensaver"
+gamemode_on()   { [ -f "$RD/.gamemode-on" ]; }
+previews_on()   { [ -f "$RD/.theme-previews" ]; }
+TOGGLES="nightlight dnd idle autohide sounds widgets blackout live screensaver gamemode previews"
 
 onoff() { "$1_on" && echo on || echo off; }
 
@@ -88,6 +101,8 @@ toggle() {
     live)       [ "$was" = on ] && "$RT" --live off || "$RT" --live on ;;
     blackout)   "$RT" --blackout toggle ;;
     screensaver) [ "$was" = on ] && touch "$RD/.screensaver-off" || rm -f "$RD/.screensaver-off" ;;
+    gamemode)   "$BIN/gamemode.sh" toggle >/dev/null; return 0 ;;   # it shows its own notice
+    previews)   "$RT" --previews toggle >/dev/null ;;
     *) echo "Unknown toggle: $t (one of: $TOGGLES)"; return 1 ;;
   esac
   sleep 0.2
@@ -100,6 +115,7 @@ label() {
     nightlight) echo "Night light" ;; dnd) echo "Do not disturb" ;; idle) echo "Stay awake" ;;
     autohide) echo "Hide bar on empty workspaces" ;; sounds) echo "Sound effects" ;;
     widgets) echo "Desktop widgets" ;; live) echo "Animated wallpaper" ;; screensaver) echo "Screensaver" ;; blackout) echo "Black background behind windows" ;;
+    gamemode) echo "Game mode" ;; previews) echo "Theme picker previews" ;;
   esac
 }
 
@@ -113,6 +129,9 @@ case "$group" in
       set)    [ -n "${2:-}" ] || { usage theme; exit 1; }; exec "$RT" "$2" ;;
       pick)   exec "$RT" ;;
       design) exec "$RT" --design "${2:-}" ;;
+      font)   exec "$RT" --font ${2:+"$2"} ;;
+      wallpaper) exec "$BIN/wallpaper.sh" "${2:-pick}" ${3:+"$3"} ;;
+      from-wallpaper) exec "$RT" --from-wallpaper ${2:+"$2"} ;;
       *) usage theme; [ -z "${1:-}" ] || exit 1 ;;
     esac ;;
   bar)
@@ -155,6 +174,12 @@ case "$group" in
   notice) exec "$BIN/tools.sh" notice ;;
   proxmox) exec "$BIN/proxmox-connect.sh" "$@" ;;
   widgets) exec "$BIN/widget-setup.sh" "$@" ;;
+  power)   case "${1:-}" in "") exec "$BIN/power.sh" pick ;; saver) exec "$BIN/power.sh" set power-saver ;;
+             next|list|get|status|set) exec "$BIN/power.sh" "$@" ;;
+             *) exec "$BIN/power.sh" set "$1" ;; esac ;;
+  control) exec "$BIN/control-center.sh" toggle ;;
+  overview) exec "$BIN/control-center.sh" overview ;;
+  backup|restore|uninstall) exec "$BIN/backup.sh" "$group" "$@" ;;
   update)
     case "${1:-}" in
       check) exec "$BIN/update.sh" check ;;

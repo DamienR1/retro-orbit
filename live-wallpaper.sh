@@ -49,6 +49,8 @@ theme() { cat "$STATE" 2>/dev/null || echo orbit; }
 retro() { [ "$(cat "$RETRO_DIR/design" 2>/dev/null)" = retro ]; }
 loop_name() { if retro; then echo "$1-ascii"; else echo "$1"; fi; }
 what() { if retro; then echo "Planet animation"; else echo "Drifting stars"; fi; }
+# a loop plays only when the theme has one, no picked wallpaper replaces it, and game mode is off
+playable() { [ -f "$LOOPS/$(loop_name "$1").mp4" ] && [ ! -f "$RETRO_DIR/wallpaper-$1.png" ] && [ ! -f "$RETRO_DIR/.gamemode-on" ]; }
 running() { pgrep -f "mpvpaper.*retro-orbit/wallpapers/live/" >/dev/null 2>&1; }
 running_theme() { pgrep -af "mpvpaper.*retro-orbit/wallpapers/live/" 2>/dev/null | sed -n 's|.*retro-orbit/wallpapers/live/\([a-z-]*\)\.mp4.*|\1|p' | head -n1; }
 stop() {  # a paused mpvpaper (-p: windows cover it) ignores SIGTERM and would stay on top of the next loop
@@ -74,7 +76,7 @@ start() {  # start <theme>
 sync() {
   exec 9>"$RUN/retro-orbit-live.lock"
   flock -w 2 9 || return 0          # another sync is busy
-  if [ -f "$FLAG" ] && on_charger; then
+  if [ -f "$FLAG" ] && on_charger && playable "$(theme)"; then
     local t; t="$(theme)"
     if ! running || [ "$(running_theme)" != "$(loop_name "$t")" ]; then start "$t"; fi
   else

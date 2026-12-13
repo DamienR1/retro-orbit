@@ -33,6 +33,8 @@ bind("CTRL + ALT + Delete", exec("hyprctl dispatch 'hl.dsp.exit()'"), "Log out (
 -- windows
 bind("SUPER + Q", hl.dsp.window.close(), "Close the window")
 bind("SUPER + SPACE", exec(BIN .. "/menu.sh"), "Retro Orbit menu")
+bind("SUPER + C", exec(BIN .. "/control-center.sh toggle"), "Control center")
+bind("SUPER + A", exec(BIN .. "/control-center.sh overview"), "Workspace overview")
 bind("SUPER + SHIFT + SPACE", hl.dsp.window.float({ action = "toggle" }), "Float / tile the window")
 bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "maximized" }), "Maximize the window")
 bind("SUPER + SHIFT + F", hl.dsp.window.fullscreen(), "Fullscreen")

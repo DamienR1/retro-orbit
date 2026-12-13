@@ -41,6 +41,8 @@
 	"battery#retro",
 	"pulseaudio",
 	"custom/nightlight",
+	"custom/gamemode",
+	"custom/power",
 	"custom/retro_theme",
 	],
 }

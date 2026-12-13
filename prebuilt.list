@@ -1,0 +1,4 @@
+# Prebuilt AUR packages (GitHub release "prebuilt"): setup.sh installs these instead of compiling them.
+# package | file | sha256   — a failed download, checksum or install falls back to building from the AUR
+wlogout  | wlogout-1.2.2-0-x86_64.pkg.tar.zst  | 4da5c32e9cd4ffb2b49f8cda308ba9d8dcf7457bd25b7c412194c7394257e8c0
+mpvpaper | mpvpaper-1.9-1-x86_64.pkg.tar.zst   | ce0a5b89e33a7e67424dfacc85064286f57d294be2b431538a06a36149514616

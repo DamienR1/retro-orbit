@@ -1,9 +1,27 @@
 {
   "custom/arch": {
     "format": "",
-    "tooltip": false,
-    "on-click": "$HOME/.config/retro-orbit/launcher.sh"
+    "tooltip-format": "Control center (right-click: apps)",
+    "on-click": "$HOME/.config/retro-orbit/bin/control-center.sh toggle",
+    "on-click-right": "$HOME/.config/retro-orbit/launcher.sh"
   },
+
+"custom/gamemode": {
+	"exec": "$HOME/.config/retro-orbit/bin/gamemode.sh status",
+	"return-type": "json",
+	"interval": "once",
+	"signal": 11,
+	"on-click": "$HOME/.config/retro-orbit/bin/gamemode.sh toggle"
+},
+
+"custom/power": {
+	"exec": "$HOME/.config/retro-orbit/bin/power.sh status",
+	"return-type": "json",
+	"interval": 30,
+	"signal": 12,
+	"on-click": "$HOME/.config/retro-orbit/bin/power.sh next",
+	"on-click-right": "$HOME/.config/retro-orbit/bin/power.sh pick"
+},
 
 "custom/retro_theme": {
 	"format": "◐",

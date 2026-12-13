@@ -80,10 +80,16 @@ Your answers are saved in `~/.config/retro-orbit/install-picks`.
 | Apps | Thunar, settings and other GTK/Qt apps use the theme colors | your password |
 | Boot screens | Pick any of: themed GRUB menu, animated Plymouth boot splash, badge boot logo; they follow theme switches | GRUB, your password |
 | System snapshots | Saves the system before and after every pacman update (keeps 10); boot an older one from the GRUB menu if an update breaks something. Your `/home` is never touched. See [System snapshots](#system-snapshots) | btrfs root, GRUB, your password |
-| Animate | Drifting stars behind the stripes (new age) or the turning ASCII planet (retro), only while charging | installs `mpvpaper` (AUR) |
+| Animate | Drifting stars behind the stripes (new age) or the turning ASCII planet (retro), only while charging | installs `mpvpaper` (prebuilt, AUR as fallback) |
 | Spotify | Installs Spotify + Spicetify with the Retro Orbit look | open Spotify once, then `retro-theme --spotify` |
 | Starship prompt | The shell prompt in the theme's colors (open a new terminal afterwards) | installs `starship`, your password |
-| Desktop widgets | Clock, weather, calendar, telemetry, Proxmox, ISS and Hermes cards on empty workspaces; see [Desktop widgets](#desktop-widgets) | installs `quickshell`, your password |
+| Desktop widgets | Clock, weather, calendar, telemetry, Proxmox, ISS and Hermes cards on empty workspaces; see [Desktop widgets](#desktop-widgets). The installer also asks for your city and calendar link for them | your password |
+| Wallpaper picker | Your own wallpaper per theme, from `~/Wallpapers` (a folder to drop images in, also in Thunar's sidebar); see [Wallpapers, colors and fonts](#wallpapers-colors-and-fonts) | — |
+| Theme previews | The theme picker as a grid of preview cards (wallpaper + colors) | — |
+| Colors from wallpaper | A **Custom** theme with colors taken from any wallpaper | — |
+| Extra fonts | 8 more Nerd Fonts (Fira Code, Iosevka, Hack, Cascadia, IBM Plex, Victor, Meslo, Source Code Pro) for the font switcher | about 150 MB |
+| Browser colors | Chromium, Brave and Chrome toolbars follow the theme (they say "managed by your organization") | your password once |
+| Power profiles | power-saver / balanced / performance from the bar and the control center | installs `power-profiles-daemon` (not next to TLP) |
 
 Start on a particular theme: `… | bash -s -- nebula`. Accept every extra without questions: `… | bash -s -- --yes`.
 
@@ -175,6 +181,7 @@ On a laptop's built-in screen (`eDP-1`, `eDP-2` or `LVDS-1`) the bar draws small
 | SUPER + SHIFT + Print, SUPER + SHIFT + S | Screenshot of an area (saved and copied) |
 | CTRL + ALT + L / P | Lock / logout menu |
 | SUPER + N | Night light |
+| SUPER + C / SUPER + A | Control center / workspace overview |
 
 Your own binds and settings go in `~/.config/hypr/user.lua`, monitors in `~/.config/hypr/monitors.lua`;
 updates never overwrite those two.
@@ -364,6 +371,27 @@ The *Retro Orbit* Steam theme runs on [Millennium](https://steambrew.app), the S
 - Steam renames its internal style names now and then; if part of Steam stops matching after a Steam update,
   run the setup command again to pick up fixes.
 
+
+### Wallpapers, colors and fonts
+
+- **Wallpaper**: SUPER+SPACE → Appearance → Wallpaper… shows the theme's own wallpaper and every image in `~/Wallpapers` as a grid. The pick is kept per theme (`~/.config/retro-orbit/wallpaper-<theme>.png`) and pauses the animated wallpaper for that theme; pick **Theme's own** to go back. `retro-orbit theme wallpaper [pick|set <image>|reset|folder]`.
+- **Colors from a wallpaper**: after picking a wallpaper, choose **Use colors from this wallpaper**, or run `retro-theme --from-wallpaper [image]`. It makes the **Custom** theme (in the theme picker like any other); cursor and icons come from the closest built-in theme. Boot screens keep the last built-in theme.
+- **Font**: SUPER+SPACE → Appearance → Font… (or `retro-theme --font "Name Nerd Font"`) changes the bar, menus, notifications, lock screen, widgets and terminal font together.
+- **Theme picker previews**: `retro-theme --previews on|off`.
+- **Browsers**: `retro-theme --browsers` (once, asks for your password) to turn it on, `retro-theme --browsers off` to remove it.
+
+### Control center, game mode and power
+
+- **Control center**: click the Arch icon at the left of the bar, or SUPER+C. Wi-Fi, Bluetooth, Silence, Night light, Game mode and Stay awake tiles, volume and brightness sliders, power profile, and shortcuts (menu, theme, wallpaper, overview, lock, power). Right-click the icon for the app launcher.
+- **Workspace overview**: SUPER+A shows every workspace with live window previews; click one to go there.
+- **Game mode** (the controller button on the bar): turns off animations, blur, shadows, the animated wallpaper and the widgets, and switches to the performance power profile; click again to put everything back.
+- **Power profile** (the button next to it): click for the next profile, right-click for a menu. `retro-orbit power [saver|balanced|performance|next]`.
+
+### Backup, restore and uninstall
+
+- `retro-orbit backup [file]` saves your choices (theme, design, font, bar layout, widgets and their layout, wallpapers, toggles, weather location, calendar link, web apps, `user.lua` / `monitors.lua`) to `~/retro-orbit-<date>.tar.gz`, readable by you only (it holds the calendar link).
+- `retro-orbit restore [file]` puts them back, on this PC or after a fresh install on another.
+- `retro-orbit uninstall` takes a backup first, then puts back the app themes, login and boot screens and the configs from before Retro Orbit, removes its services, links and browser policy, and moves `~/.config/retro-orbit` aside (nothing is deleted).
 
 ### Menu, updates and daily tools
 

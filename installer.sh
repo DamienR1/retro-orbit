@@ -58,7 +58,7 @@ itemhelp_color = (WHITE,BLACK,OFF)
 EOF
 export DIALOGRC="$RC"
 
-STEPS=(pre-flight theme design desktop system apps ai extras install)
+STEPS=(pre-flight theme design desktop system apps ai extras personal install)
 step_title() { printf 'RETRO ORBIT ── installer ── step %s/%s: %s' "$(( $1 + 1 ))" "${#STEPS[@]}" "${STEPS[$1]}"; }
 # d <step> <dialog args…> → the choice on stdout; returns dialog's status (0 next, 1 back, 255 esc)
 d() { local s="$1"; shift
@@ -66,7 +66,8 @@ d() { local s="$1"; shift
 on() { [ "${PICK[$1]}" = 1 ] && echo on || echo off; }
 declare -A LABEL=([widgets]="widgets" [live]="animated wallpaper" [anim]="animations" [solid]="solid windows" [autohide]="auto-hide bar"
   [clock24]="24-hour clock" [sounds]="UI sounds" [fuel]="battery alerts" [login]="login screen" [apps]="GTK/Qt apps" [grub]="GRUB menu"
-  [splash]="boot splash" [logo]="boot logo" [nvidia]="NVIDIA driver" [snapshots]="snapshots" [starship]="starship" [fetch]="orbit-fetch" [pokefetch]="pokéfetch" [spotify]="Spotify + Spicetify" [vencord]="Vesktop + Vencord" [obsidian]="Obsidian theme" [steam]="Millennium")
+  [splash]="boot splash" [logo]="boot logo" [nvidia]="NVIDIA driver" [snapshots]="snapshots" [starship]="starship" [fetch]="orbit-fetch" [pokefetch]="pokéfetch" [spotify]="Spotify + Spicetify" [vencord]="Vesktop + Vencord" [obsidian]="Obsidian theme" [steam]="Millennium"
+  [wallpapers]="wallpaper picker" [previews]="theme previews" [wallcolors]="colors from wallpaper" [fonts]="extra fonts" [browsers]="browser colors" [power]="power profiles")
 
 # ---- pre-flight: what this PC has decides which options make sense
 NET="no"; curl -fsI --max-time 5 https://archlinux.org >/dev/null 2>&1 && NET="yes"
@@ -84,7 +85,9 @@ declare -A PICK=(
   [widgets]=1 [live]=0 [anim]=1 [solid]=1 [autohide]=0 [clock24]=1 [sounds]=1 [fuel]="$([ "$BAT" = yes ] && echo 1 || echo 0)"
   [login]=1 [apps]=1 [grub]="$([ "$GRUB" = yes ] && echo 1 || echo 0)" [splash]=1 [logo]=0 [snapshots]="$SNAP_OK" [nvidia]="$([ "$GPU" = nvidia ] && echo 1 || echo 0)"
   [starship]=1 [fetch]=1 [pokefetch]=0 [spotify]=0 [vencord]=0 [obsidian]=1 [steam]=0
+  [wallpapers]=1 [previews]=1 [wallcolors]=1 [fonts]=0 [browsers]=1 [power]=1
 )
+CITY=""; CAL=""   # first-run setup for the weather / ISS cards and the calendar card (both optional)
 THEME=orbit; DESIGN=retro; LAYOUT=btop; FETCH=orbit
 # catalogs from the repo (apps.list, ai.list): key | label | repo pkgs | AUR pkgs | default | services
 load_list() {  # load_list <file> <prefix> → keys on stdout; fills PICK / LABEL
@@ -189,6 +192,24 @@ Millennium needs Steam (apps step)." 16 78 5 \
       obsidian "Obsidian theme (every vault)$(need obsidian obsidian Obsidian)" "$(on obsidian)" \
       steam    "Millennium: Steam theme$(need steam steam Steam)" "$(on steam)")" || continue
     set_checks "$K" "$r"; i=$((i+1)) ;;
+  personal)
+    K="wallpapers previews wallcolors fonts browsers power"
+    r="$(d $i --separate-output --title " personal " --checklist "SPACE checks / unchecks:" 16 78 6 \
+      wallpapers "wallpaper picker + a ~/Wallpapers folder to drop images in" "$(on wallpapers)" \
+      previews   "theme picker as a grid of previews" "$(on previews)" \
+      wallcolors "Custom theme: colors taken from a wallpaper" "$(on wallcolors)" \
+      fonts      "8 extra Nerd Fonts for the font switcher (~150 MB)" "$(on fonts)" \
+      browsers   "Chromium / Brave / Chrome toolbar in theme colors" "$(on browsers)" \
+      power      "power profiles: saver / balanced / performance" "$(on power)")" || { i=$((i-1)); continue; }
+    set_checks "$K" "$r"
+    if [ "${PICK[widgets]}" = 1 ]; then
+      CITY="$(d $i --title " weather + ISS cards " --inputbox "Your city, for the weather card and the ISS card's distance
+(empty: skip; later: SUPER+SPACE → Setup → Location):" 10 70 "$CITY")" || continue
+      CAL="$(d $i --title " calendar card " --inputbox "Your calendar's private iCal link, for the calendar card.
+Google: Settings → your calendar → Secret address in iCal format.
+(empty: skip; later: SUPER+SPACE → Setup → Calendar link)" 12 82 "$CAL")" || continue
+    fi
+    i=$((i+1)) ;;
   apps)
     [ -n "$APP_KEYS" ] || { i=$((i+1)); continue; }
     items=(); for k in $APP_KEYS; do items+=("$k" "${LABEL[app_$k]}" "$(on app_$k)"); done
@@ -210,12 +231,13 @@ each tool signs in or picks its provider the first time you run it." 20 76 9 "${
     app_list=""; for a in $APP_KEYS; do [ "${PICK[app_$a]}" = 1 ] && app_list+="${LABEL[app_$a]%% (*} · "; done
     for a in $AI_KEYS; do [ "${PICK[ai_$a]}" = 1 ] && app_list+="${LABEL[ai_$a]%%[:(]*} · "; done
     app_list="${app_list% · }"
-    for k in widgets live anim solid autohide clock24 sounds fuel login apps grub splash logo snapshots starship fetch pokefetch spotify vencord obsidian steam; do
+    for k in widgets live anim solid autohide clock24 sounds fuel login apps grub splash logo snapshots starship fetch pokefetch spotify vencord obsidian steam wallpapers previews wallcolors fonts browsers power; do
       [ "${PICK[$k]}" = 1 ] && yes_list+="${LABEL[$k]} · " || no_list+="${LABEL[$k]} · "; done
     yes_list="${yes_list% · }"; no_list="${no_list% · }"
     d $i --title " review " --yes-label "Install" --no-label "Back" --yesno \
 "  theme ....... \Zb$THEME\Zn
   design ...... $DESIGN  ·  bar: $LAYOUT
+  location .... ${CITY:-not set}  ·  calendar: $([ -n "$CAL" ] && echo linked || echo 'not set')
 
   \Z1[■] on:\Zn
 $(echo "$yes_list" | fold -s -w 60 | sed 's/^/    /')
@@ -227,14 +249,16 @@ $(echo "$no_list" | fold -s -w 60 | sed 's/^/    /')
 $(echo "${app_list:-none}" | fold -s -w 60 | sed 's/^/    /')
 
   Install now? It takes a few minutes; sudo asks for your
-  password once. Everything can be changed later with retro-theme." 26 70 && break || i=$((i-1)) ;;
+  password once. Everything can be changed later with retro-theme." 28 70 && break || i=$((i-1)) ;;
   esac
 done
 clear
 
 mkdir -p "$RETRO_DIR"
 PICKS="$RETRO_DIR/install-picks"
-{ echo "layout=$LAYOUT"; for k in "${!PICK[@]}"; do echo "$k=${PICK[$k]}"; done; } | sort > "$PICKS"
+# 077: the picks can hold the private calendar link (setup.sh removes it once it's saved)
+( umask 077; { echo "layout=$LAYOUT"; [ -n "$CITY" ] && echo "city=$CITY"; [ -n "$CAL" ] && echo "calendar=$CAL"
+  for k in "${!PICK[@]}"; do echo "$k=${PICK[$k]}"; done; } | sort > "$PICKS" )
 if [ "$DRY" = 1 ]; then
   echo "theme=$THEME design=$DESIGN"; cat "$PICKS"; exit 0
 fi

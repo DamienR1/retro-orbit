@@ -19,7 +19,7 @@
 @define-color accent   {{ACCENT}};
 
 * {
-  font-family: "JetBrainsMono Nerd Font";
+  font-family: "{{FONT}}";
   font-weight: bold;
   font-size: 1rem;
 }

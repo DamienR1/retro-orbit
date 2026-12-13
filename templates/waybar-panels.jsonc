@@ -36,6 +36,8 @@
 	"battery#btop",
 	"pulseaudio#btop",
 	"custom/swaync",
+	"custom/gamemode",
+	"custom/power",
 	"custom/retro_theme",
 	],
 }

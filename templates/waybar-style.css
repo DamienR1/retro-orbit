@@ -24,7 +24,7 @@
 @define-color s4       {{STRIPE4}};
 
 * {
-  font-family: "JetBrainsMono Nerd Font";
+  font-family: "{{FONT}}";
   font-weight: bold;
   min-height: 0;
   font-size: 99%;
@@ -524,3 +524,11 @@ window#waybar.retro-panels #pulseaudio { border-right: none; }
 
 /* update available (bin/update.sh status): only shown when there is one */
 window#waybar #custom-retro_update, window#waybar.retro-btop #custom-retro_update, window#waybar.retro-panels #custom-retro_update { color: {{ACCENT}}; font-weight: bold; padding: 0 8px; }
+
+/* game mode and power profile: small icon-only buttons (bin/gamemode.sh, bin/power.sh) */
+window#waybar #custom-gamemode, window#waybar #custom-power,
+window#waybar.retro-btop #custom-gamemode, window#waybar.retro-btop #custom-power,
+window#waybar.retro-panels #custom-gamemode, window#waybar.retro-panels #custom-power { padding: 0 6px; font-size: 15px; }
+window#waybar #custom-gamemode.off, window#waybar.retro-btop #custom-gamemode.off, window#waybar.retro-panels #custom-gamemode.off { opacity: 0.5; }
+window#waybar #custom-gamemode.on, window#waybar.retro-btop #custom-gamemode.on, window#waybar.retro-panels #custom-gamemode.on { color: {{ACCENT}}; }
+window#waybar #custom-power.performance, window#waybar.retro-btop #custom-power.performance, window#waybar.retro-panels #custom-power.performance { color: {{ACCENT}}; }

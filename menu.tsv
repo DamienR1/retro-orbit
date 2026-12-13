@@ -11,6 +11,10 @@ root|󰚰  Update|retro-orbit update
 root|󰒓  Setup|@setup
 root|󰐥  System|@system
 appearance|Theme…|retro-orbit theme pick
+appearance|Wallpaper…|retro-orbit theme wallpaper
+appearance|Colors from the current wallpaper (Custom theme)|retro-orbit theme from-wallpaper
+appearance|Font…|retro-orbit theme font
+appearance|Open the wallpaper folder|retro-orbit theme wallpaper folder
 appearance|Design: retro|retro-orbit theme design retro
 appearance|Design: new age|retro-orbit theme design new-age
 appearance|Bar layout…|retro-orbit bar layout
@@ -29,6 +33,8 @@ toggles|Desktop widgets|retro-orbit toggle widgets
 toggles|Black background behind windows|retro-orbit toggle blackout
 toggles|Animated wallpaper|retro-orbit toggle live
 toggles|Screensaver|retro-orbit toggle screensaver
+toggles|Game mode|retro-orbit toggle gamemode
+toggles|Theme picker previews|retro-orbit toggle previews
 capture|Area|retro-orbit capture area
 capture|Window|retro-orbit capture window
 capture|Whole screen|retro-orbit capture now
@@ -36,6 +42,8 @@ capture|Whole screen in 5 s|retro-orbit capture in5
 capture|Text from an area (copy it)|retro-orbit capture text
 capture|Record an area (again: stop)|retro-orbit capture record area
 capture|Record the screen (again: stop)|retro-orbit capture record screen
+tools|Control center|retro-orbit control
+tools|Workspace overview|retro-orbit overview
 tools|Set a reminder…|retro-orbit reminder
 tools|Waiting reminders|retro-orbit reminder list
 tools|Clear reminders|retro-orbit reminder clear
@@ -51,6 +59,10 @@ setup|Keybinds|$BIN/keyhints.sh
 setup|Edit my settings (user.lua)|kitty -e ${EDITOR:-nano} $HOME/.config/hypr/user.lua
 setup|Edit monitors (monitors.lua)|kitty -e ${EDITOR:-nano} $HOME/.config/hypr/monitors.lua
 setup|Clipboard history|$RD/clipboard.sh
+system|Power profile…|retro-orbit power
+system|Back up my settings|retro-orbit backup
+system|Restore settings from a backup…|retro-orbit restore
+system|Uninstall Retro Orbit…|retro-orbit uninstall
 system|Start the screensaver now|retro-orbit system screensaver
 system|Lock|retro-orbit system lock
 system|Log out|retro-orbit system logout

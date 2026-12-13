@@ -27,7 +27,7 @@ configuration {
     sel:      {{MENU_SEL}};
     onsel:    {{MENU_SEL_FG}};
 
-    font: "JetBrainsMono Nerd Font Bold 11";
+    font: "{{FONT}} Bold 11";
     background-color: transparent;
     text-color: @ink;
 }

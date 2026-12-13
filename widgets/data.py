@@ -74,7 +74,7 @@ def weather():
     try:
         lat, lon = [float(x) for x in first_value(WEATHER_DIR / "geolocation.txt").split(",")[:2]]
     except (OSError, ValueError):
-        return {"error": "No location yet · SUPER+SPACE → Setup → Location"}
+        return {"error": "No location yet: menu → Setup → Location"}
     try:
         city = first_value(WEATHER_DIR / "cityname.txt")
     except OSError:
