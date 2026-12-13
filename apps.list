@@ -29,4 +29,23 @@ node       | Node.js + npm                       | nodejs npm               |   
 docker     | Docker + Compose                    | docker docker-compose    |                          | 0 | docker.service
 tailscale  | Tailscale VPN                       | tailscale                |                          | 0 | tailscaled.service
 craft      | Craft Anything (community AUR pkg)  |                          | craft-anything-bin       | 0 |
+libreoffice | LibreOffice (Writer, Calc, Impress…) | libreoffice-fresh       |                          | 0 |
+# Craft App Suite (storytold): community AUR packages of the prebuilt releases
+craftlaunch | Craft: launcher (installs/updates the rest) |               | craft-launcher-bin       | 0 |
+vectorcraft | Craft: VectorCraft (vector art)     |                          | vectorcraft-bin          | 0 |
+photocraft | Craft: PhotoCraft (photo editor)     |                          | photocraft-bin           | 0 |
+lightcraft | Craft: LightCraft (photo library, raw) |                        | lightcraft-bin           | 0 |
+designcraft | Craft: DesignCraft (page layout)    |                          | designcraft-bin          | 0 |
+figcraft   | Craft: FigCraft (UI design)          |                          | figcraft-bin             | 0 |
+filmcraft  | Craft: FilmCraft (video editor)      |                          | filmcraft-bin            | 0 |
+effectcraft | Craft: EffectCraft (motion graphics) |                         | effectcraft-bin          | 0 |
+anicraft   | Craft: AniCraft (2D animation)       |                          | anicraft-bin             | 0 |
+soundcraft | Craft: SoundCraft (audio workstation) |                         | soundcraft-bin           | 0 |
+wordcraft  | Craft: WordCraft (word processor)    |                          | wordcraft-bin            | 0 |
+gridcraft  | Craft: GridCraft (spreadsheet)       |                          | gridcraft-bin            | 0 |
+deckcraft  | Craft: DeckCraft (presentations)     |                          | deckcraft-bin            | 0 |
+pdfcraft   | Craft: PDFCraft (PDF workbench)      |                          | pdfcraft-bin             | 0 |
+cadcraft   | Craft: CADCraft (CAD drafting)       |                          | cadcraft-bin             | 0 |
+texturecraft | Craft: TextureCraft (3D texture painting) |                   | texturecraft-bin         | 0 |
+materialcraft | Craft: MaterialCraft (PBR materials) |                       | materialcraft-bin        | 0 |
 pokemon    | Pokémon colorscripts                |                          | pokemon-colorscripts-git | 0 |
