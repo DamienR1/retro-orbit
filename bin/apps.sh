@@ -38,6 +38,8 @@ install_keys() {
     done < <(entries)
     [ "$found" = 1 ] || warn "Unknown app: $k"
   done
+  # setup.sh adds the extras' packages, so everything installs in one pacman and one AUR transaction
+  repo+=(${RETRO_EXTRA_REPO:-}); aur+=(${RETRO_EXTRA_AUR:-})
   if [ "$steam" = 1 ] && ! grep -q '^\[multilib\]' /etc/pacman.conf; then
     say "Steam needs the multilib repo: turning it on in /etc/pacman.conf"
     sudo sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf

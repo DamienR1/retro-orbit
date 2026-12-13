@@ -86,7 +86,6 @@ Card {
              : l.indexOf("fog") >= 0 ? "fog" : l.indexOf("overcast") >= 0 ? "cloud" : l.indexOf("partly") >= 0 ? "partly" : l.indexOf("clear") >= 0 ? "sun" : "cloud";
     }
     function skyColor(k) { return k === "sun" || k === "partly" ? tc.y : k === "snow" ? tc.f : tc.k }
-    frame: Theme.accent2
     badge: (w.city || "weather").toLowerCase()
     retro: Component {
         ColumnLayout {

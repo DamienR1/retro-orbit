@@ -9,12 +9,11 @@ Item {
     property int cardWidth: 380
     readonly property int pad: 26
     // retro design: the card's btop face (built with ascii.js) replaces the contents, and
-    // Floating.qml draws the box in `frame` with `badge` on the top edge's right end
+    // Floating.qml draws the box in the theme's accent with `badge` on the top edge's right end
     property Component retro: null
     property string badge: ""
     property color badgeFg: Theme.cool
     property color badgeBg: Theme.panel
-    property color frame: Theme.cream
     readonly property bool useRetro: Theme.retro && retro !== null
     readonly property var tc: ({ k: "" + Theme.cool, y: "" + Theme.accent2, o: "" + Theme.accent, r: "" + Theme.warn,
                                  m: "" + Theme.outline, f: "" + Theme.ink, bg: "" + Theme.panel })

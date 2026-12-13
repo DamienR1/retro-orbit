@@ -29,6 +29,34 @@ steam_dirs() {  # every Steam install folder, once each
 }
 steam_running() { pgrep -x 'steam|steamwebhelper' >/dev/null 2>&1; }
 millennium_installed() { [ -d /usr/lib/millennium ] || [ -f "$MILLENNIUM_CFG" ]; }
+millennium_install() {  # the upstream release, sha256-checked (asks for your password)
+  # Not the AUR millennium-bin: it leaves out libmillennium_bootstrap_x64.so, which Steam's 64-bit client
+  # (steamrt64, Steam's default now) needs, so Millennium never loads there.
+  local api=https://api.github.com/repos/SteamClientHomebrew/Millennium/releases/latest tag tmp f rc=1
+  tag="$(curl -fsSL --max-time 20 "$api" | jq -r .tag_name)" && [ -n "$tag" ] && [ "$tag" != null ] || { echo "Couldn't reach GitHub for Millennium."; return 1; }
+  tmp="$(mktemp -d)"; f="millennium-$tag-linux-x86_64"
+  if curl -fsSL --max-time 300 -o "$tmp/$f.tar.gz" "https://github.com/SteamClientHomebrew/Millennium/releases/download/$tag/$f.tar.gz" \
+     && curl -fsSL --max-time 20 -o "$tmp/$f.sha256" "https://github.com/SteamClientHomebrew/Millennium/releases/download/$tag/$f.sha256" \
+     && (cd "$tmp" && sha256sum -c --quiet "$f.sha256"); then
+    # only usr/ from the tarball, owned by root (it holds usr/lib/millennium)
+    sudo tar -xzf "$tmp/$f.tar.gz" -C / --no-same-owner ./usr \
+      && sudo chmod +x /usr/lib/millennium/libmillennium_pvs64 /usr/lib/millennium/libmillennium_luavm_x86 /usr/lib/millennium/libmillennium_luavm_x64 2>/dev/null
+    rc=$?
+  else echo "Millennium download failed or its checksum didn't match."; fi
+  rm -rf "$tmp"; [ "$rc" = 0 ] && millennium_link; return "$rc"
+}
+millennium_link() {  # Millennium's preload links inside Steam (upstream's install.sh does the same); needs Steam's first run
+  local s="$HOME/.local/share/Steam" m=/usr/lib/millennium
+  [ -d "$s/ubuntu12_32" ] && [ -f "$m/libmillennium_bootstrap_x86.so" ] || return 0
+  mkdir -p "$s/ubuntu12_64" "$s/steamrt64"
+  ln -sfn "$m/libmillennium_bootstrap_x86.so" "$s/ubuntu12_32/libXtst.so.6"
+  [ -f "$m/libmillennium_bootstrap_hhx64.so" ] && ln -sfn "$m/libmillennium_bootstrap_hhx64.so" "$s/ubuntu12_64/libXtst.so.6" \
+    && ln -sfn "$m/libmillennium_hhx64.so" "$s/ubuntu12_64/libmillennium_hhx64.so"
+  # the 64-bit client runs in a container that sees the host's /usr under /run/host
+  [ -f "$m/libmillennium_bootstrap_x64.so" ] && ln -sfn "/run/host$m/libmillennium_bootstrap_x64.so" "$s/steamrt64/libXtst.so.6"
+  [ -d "$HOME/.steam/steam" ] && touch "$HOME/.steam/steam/.cef-enable-remote-debugging"
+  return 0
+}
 write_steam_theme() {  # palette loaded; writes the skin into every Steam install
   local d out f tmp
   tmp="$(mktemp -d)"
@@ -49,8 +77,10 @@ write_steam_theme() {  # palette loaded; writes the skin into every Steam instal
   rm -rf "$tmp"
 }
 steam_activate() {  # make Retro Orbit Millennium's active theme (only while Steam is closed)
-  [ -f "$MILLENNIUM_CFG" ] && command -v python3 >/dev/null 2>&1 || return 1
+  command -v python3 >/dev/null 2>&1 || return 1
   steam_running && return 1
+  # before Millennium's first start there's no config yet: start one, Millennium fills in the rest
+  [ -f "$MILLENNIUM_CFG" ] || { mkdir -p "$(dirname "$MILLENNIUM_CFG")" && echo '{}' > "$MILLENNIUM_CFG"; } || return 1
   python3 - "$MILLENNIUM_CFG" "$STEAM_THEME" "$RETRO_DIR/steam-theme.before" <<'STEAMPY'
 import json, os, sys
 p, name, before = sys.argv[1:4]

@@ -89,7 +89,6 @@ Card {
         font.pixelSize: 12; color: Theme.muted; Layout.fillWidth: true
     }
     // retro face: gateway / ollama lights, last session, today, next job
-    frame: Theme.warn
     badge: !ready ? "" : !h.installed ? "NOT INSTALLED" : !up ? "OFFLINE" : h.busy > 0 ? "WORKING · " + h.busy : "IDLE"
     badgeFg: Theme.panel
     badgeBg: up ? Theme.cool : Theme.warn

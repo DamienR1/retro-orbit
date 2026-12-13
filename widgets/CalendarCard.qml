@@ -86,7 +86,7 @@ Card {
 
     Txt {
         visible: !root.cal.configured || !!root.cal.error || root.cal.today.length === 0
-        text: !root.cal.configured ? "Link a calendar: retro-theme --calendar <iCal link>"
+        text: !root.cal.configured ? "Link a calendar: SUPER+SPACE → Setup → Calendar link"
             : root.cal.error ? root.cal.error : "No events today. Clear skies."
         color: Theme.muted
         wrapMode: Text.Wrap
@@ -112,7 +112,6 @@ Card {
         }
     }
     // retro face: text month grid, today highlighted, event days in accent, today's agenda
-    frame: Theme.cool
     badge: Qt.formatDate(shown, "MMMM yyyy").toLowerCase()
     retro: Component {
         Mono {
@@ -133,7 +132,7 @@ Card {
                 out.push(A.rule(t, 27));
                 const ev = root.cal.today || [];
                 out.push(A.c(t.k, "today"));
-                if (!root.cal.configured) out.push(A.c(t.m, "link a calendar:"), A.c(t.m, "retro-theme --calendar <url>"));
+                if (!root.cal.configured) out.push(A.c(t.m, "link a calendar:"), A.c(t.m, "SUPER+SPACE → Setup"));
                 else if (root.cal.error) out.push(A.c(t.r, A.fit(root.cal.error, 27)));
                 else if (!ev.length) out.push(A.c(t.m, "— nothing scheduled —"));
                 else ev.slice(0, 3).forEach(e => out.push(A.c(t.y, A.fit(e.time, 6)) + A.esc(A.fit(e.title, 21))));

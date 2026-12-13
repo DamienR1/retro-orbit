@@ -171,13 +171,23 @@ LIBDIR=/usr/local/lib/retro-orbit
 UNITS=/etc/systemd/system
 
 install_sync() {  # root-owned copies + a path watcher, so theme switches update the boot screens
-  local retro="$1" user="$2" theme="$3" parts="${4:-grub,splash,logo}"
+  local retro="$1" user="$2" theme="$3" parts="${4:-grub,splash,logo}" design
+  design="$(tr -cd 'a-z-' < "$retro/design" 2>/dev/null)"; [ -n "$design" ] || design=new-age
   id "$user" >/dev/null 2>&1 || die "Unknown user: $user"
   rm -rf "$SHARE"; mkdir -p "$SHARE/templates" "$LIBDIR"
   cp -r "$retro/themes" "$retro/boot" "$SHARE/"
   cp -f "$retro/templates/grub-theme.txt" "$SHARE/templates/"
   cp -f "$retro/boot-apply.sh" "$SHARE/boot-apply.sh"
   echo "$parts" | tr -cd 'a-z,' > "$SHARE/parts"   # which boot pieces you chose
+  # both designs' boot files, so a design switch only writes the request (no sudo, no foreground rebuild)
+  local src; src="$(getent passwd "$user" | cut -d: -f6)/.local/share/retro-orbit"
+  if [ -d "$src/boot" ] && [ -d "$src/variants/retro/boot" ]; then
+    mkdir -p "$SHARE/design/new-age/templates" "$SHARE/design/retro/templates"
+    cp -r "$src/boot" "$SHARE/design/new-age/"; cp -f "$src/templates/grub-theme.txt" "$SHARE/design/new-age/templates/"
+    cp -r "$src/boot" "$SHARE/design/retro/"; cp -r "$src/variants/retro/boot/." "$SHARE/design/retro/boot/"
+    cp -f "$src/variants/retro/templates/grub-theme.txt" "$SHARE/design/retro/templates/" 2>/dev/null \
+      || cp -f "$src/templates/grub-theme.txt" "$SHARE/design/retro/templates/"
+  fi
   install -m 755 "$retro/boot-sync.sh" "$LIBDIR/boot-sync.sh"
   chown -R root:root "$SHARE" "$LIBDIR"; chmod -R go-w "$SHARE" "$LIBDIR"
   install -m 644 "$retro/systemd/retro-orbit-boot.path" "$UNITS/retro-orbit-boot.path"
@@ -185,8 +195,8 @@ install_sync() {  # root-owned copies + a path watcher, so theme switches update
   # the one file you write: just the theme name
   mkdir -p /var/lib/retro-orbit /var/lib/retro-orbit-boot
   chown "$user": /var/lib/retro-orbit; chmod 755 /var/lib/retro-orbit
-  echo "$theme" > /var/lib/retro-orbit-boot/current
-  echo "$theme" > /var/lib/retro-orbit/boot-request; chown "$user": /var/lib/retro-orbit/boot-request
+  echo "$theme $design" > /var/lib/retro-orbit-boot/current
+  echo "$theme $design" > /var/lib/retro-orbit/boot-request; chown "$user": /var/lib/retro-orbit/boot-request
   systemctl daemon-reload
   systemctl enable --now retro-orbit-boot.path
   systemctl enable retro-orbit-boot.service   # also catches up at startup

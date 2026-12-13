@@ -82,7 +82,6 @@ Card {
         graph.requestPaint();
     }
     // retro face: ■ meters and braille down / up graphs
-    frame: Theme.accent
     badge: nominal ? "SYSTEMS NOMINAL" : "CHECK SYSTEMS"
     badgeFg: nominal ? Theme.accent2 : Theme.panel
     badgeBg: nominal ? Theme.panel : Theme.warn

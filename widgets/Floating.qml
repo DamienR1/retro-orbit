@@ -45,7 +45,7 @@ PanelWindow {
         radius: Theme.retro ? 0 : 26 * win.cardScale
         color: Theme.panel
         border.width: Theme.retro ? 1 : 4
-        border.color: Theme.retro ? (win.cardItem && win.cardItem.useRetro ? win.cardItem.frame : Theme.cream) : Theme.outline
+        border.color: Theme.retro ? Theme.accent : Theme.outline   // retro: every box in the theme's one accent
     }
     readonly property var cardItem: holder.children.length ? holder.children[0] : null
     // retro: the card's status tag sits on the top edge, right end (btop style)

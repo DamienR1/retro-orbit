@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Retro Orbit theme switcher (Hyprland, Lua config shipped by Retro Orbit itself)
 #
-#   retro-theme                → pick a theme from a Rofi menu
+#   retro-theme                → pick a theme from a Rofi menu (everything else: SUPER+SPACE, the Retro Orbit menu)
 #   retro-theme red-planet     → switch everything to one theme
 #   retro-theme --list         → list themes
 #   retro-theme --render       → (re)write every theme's files, apply nothing
@@ -20,19 +20,20 @@
 #   retro-theme --spotify      → theme the Spotify desktop app with Spicetify (follows theme switches)
 #   retro-theme --restore-spotify / --restore-discord → put those apps back to their own look
 #   retro-theme --steam        → Steam theme (needs Millennium); --restore-steam puts Steam back
+#   retro-theme --millennium   → install Millennium, the Steam theme loader (upstream release; asks for your password)
 #   retro-theme --discord      → (re)apply the Discord theme for Vencord / Vesktop (done automatically on switches)
 #   retro-theme --design retro|new-age → retro (btop / ASCII-art look) or new age (stripes and sticker badges) designs
 #   retro-theme --autohide on|off → hide the bar while the focused workspace has no windows
 #   retro-theme --animations   → use the Retro Orbit docking window animations
 #   retro-theme --restore-animations → back to the plain default animations
-#   retro-theme --layout [classic|islands|patches|split|btop|panels] → bar layout (menu without a name; also SUPER+ALT+B);
+#   retro-theme --layout [classic|islands|patches|split|btop|panels|btop-bottom|panels-bottom] → bar layout (menu without a name; also SUPER+ALT+B);
 #                                btop and panels belong to the retro design, the others to new age
 #   retro-theme --clock 12|24  → 12-hour or 24-hour clocks in the bar
 #   retro-theme --sounds on|off|toggle → system sound effects (volume, screenshot, login chime); fuel alerts still sound
 #   retro-theme --obsidian <vault>|off → Obsidian in the theme colors: a CSS snippet in that vault (follows theme switches)
 #   retro-theme --opacity solid|default → every window 100% opaque, or slightly see-through when unfocused
 #
-# Keys: SUPER+W this menu · SUPER+ALT+B bar layout · SUPER+D launcher · SUPER+ALT+V clipboard
+# Keys: SUPER+SPACE the Retro Orbit menu · SUPER+ALT+B bar layout · SUPER+D launcher · SUPER+ALT+V clipboard
 
 set -uo pipefail
 
@@ -95,8 +96,9 @@ open(p, "w").write(s)
 PY
     pkill -USR2 -x cava 2>/dev/null || true
   fi
-  # Window borders: hyprland.lua loads this file on every config reload; hyprctl eval applies it now
-  local borders="general = { col = { active_border = 'rgb(${ACCENT#\#})', inactive_border = 'rgb(${BG2#\#})' } }, decoration = { shadow = { color = 'rgb(${ACCENT#\#})', color_inactive = 'rgb(${BG2#\#})' } }"
+  # Window borders and corners: hyprland.lua loads this file on every config reload; hyprctl eval applies it now
+  local r=10; [ "$(cat "$RETRO_DIR/design" 2>/dev/null)" = retro ] && r=0   # sharp corners on the retro design
+  local borders="general = { col = { active_border = 'rgb(${ACCENT#\#})', inactive_border = 'rgb(${BG2#\#})' } }, decoration = { rounding = $r, shadow = { color = 'rgb(${ACCENT#\#})', color_inactive = 'rgb(${BG2#\#})' } }"
   mkdir -p "$HYPR/generated"
   printf -- '-- Retro Orbit theme colors (written by retro-theme)\nhl.config({ %s })\n' "$borders" > "$HYPR/generated/colors.lua"
   command -v hyprctl >/dev/null 2>&1 && hyprctl eval "hl.config({ $borders })" >/dev/null 2>&1 || true
@@ -158,6 +160,11 @@ install_extras() {  # every theme's cursor + folder icons into ~/.local/share/ic
     orig="$(gs_get icon-theme)"; case "$orig" in Retro-*|"") orig="Papirus-Dark" ;; esac
     echo "$orig" > "$RETRO_DIR/originals/icon-theme"
   fi
+  # already installed from these files? (install.sh and a design switch re-copy extras/, which makes them newer)
+  local stamp="$icons/.retro-orbit-extras"
+  if [ "$(cat "$stamp" 2>/dev/null)" = "$orig" ] && [ -z "$(find "$RETRO_DIR/extras/" -newer "$stamp" -print -quit)" ]; then
+    return 0
+  fi
   for d in "$RETRO_DIR"/extras/cursors/*-Cursor; do
     name="$(basename "$d")"
     rm -rf "${icons:?}/$name"; cp -r "$d" "$icons/$name"
@@ -183,6 +190,7 @@ Type=Scalable
 Context=Places
 IDX
   done
+  echo "$orig" > "$stamp"
 }
 
 apply_extras() {  # cursor, folder icons, sounds (palette must be loaded)
@@ -246,13 +254,14 @@ clock_time() {  # 12H/24H clocks: retro-theme --clock 12|24
 
 render() {  # render <template> <output>   (uses the palette variables currently loaded)
   local tpl="$RETRO_DIR/templates/$1" out="$2" script=""
-  mkdir -p "$(dirname "$out")"
+  mkdir -p "${out%/*}"
   for k in NAME LABEL FILE MISSION BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BORDER LAUNCHER_BG LAUNCHER_FG INPUT_BG BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG STRIPE1 STRIPE2 STRIPE3 STRIPE4 MENU_SEL MENU_SEL_FG APP_SEL APP_SEL_FG CLOCK_TIME; do
     script+="s|{{${k}}}|${!k:-}|g;"
   done
   for k in BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG STRIPE1 STRIPE2 STRIPE3 STRIPE4 MENU_SEL MENU_SEL_FG APP_SEL APP_SEL_FG; do
-    local v="${!k:-#000000}"
-    script+="s|{{${k}_HEX}}|${v#\#}|g;s|{{${k}_RGB}}|$(hex_rgb "$v")|g;s|{{${k}_RGBC}}|$(hex_rgb "$v" | tr ';' ',')|g;"
+    local v="${!k:-#000000}" h rgb
+    h="${v#\#}"; printf -v rgb '%d;%d;%d' "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"   # same as hex_rgb, without a subshell per color
+    script+="s|{{${k}_HEX}}|$h|g;s|{{${k}_RGB}}|$rgb|g;s|{{${k}_RGBC}}|${rgb//;/,}|g;"
   done
   sed "$script" "$tpl" > "$out"
 }
@@ -341,8 +350,24 @@ render_theme_files() {  # every theme's waybar style, rofi, kitty, wallpaper and
     render waybar-split.jsonc   "$HYPR/waybar/configs/TOP-Retro-Split"
     render waybar-btop.jsonc    "$HYPR/waybar/configs/TOP-Retro-Btop"
     render waybar-panels.jsonc  "$HYPR/waybar/configs/TOP-Retro-Panels"
+    local l; for l in Btop Panels; do   # bottom copies: same bar, docked at the screen's bottom edge
+      sed -e 's/"position": "top"/"position": "bottom"/' -e 's/"margin-top"/"margin-bottom"/' \
+        "$HYPR/waybar/configs/TOP-Retro-$l" > "$HYPR/waybar/configs/BOT-Retro-$l"
+    done
     rm -f "$HYPR/waybar/configs/DUAL-Retro-Split" )   # old name
   [ -x "$RETRO_DIR/bar-autohide.sh" ] && "$RETRO_DIR/bar-autohide.sh" apply
+}
+
+swap_design_files() {  # swap_design_files <repo>: copy only the files the design changes, then re-apply
+  # A full install.sh re-copies everything (1,300+ images); this takes about 2 s instead
+  local src="$1" d
+  for d in templates wlogout boot extras; do
+    [ -d "$src/$d" ] && { rm -rf "$RETRO_DIR/$d"; cp -r "$src/$d" "$RETRO_DIR/"; }
+  done
+  cp "$src"/wallpapers/*.png "$RETRO_DIR/wallpapers/"
+  [ "$(cat "$RETRO_DIR/design" 2>/dev/null)" = retro ] && cp -r "$src/variants/retro/." "$RETRO_DIR/"
+  render_theme_files
+  bash "$RETRO_DIR/retro-theme.sh" "$(cat "$STATE" 2>/dev/null || echo orbit)" >/dev/null
 }
 
 sounds_apply() {  # sounds_apply on|off — app event sounds (bin/sound.sh checks .sounds-off itself)
@@ -354,12 +379,25 @@ sounds_apply() {  # sounds_apply on|off — app event sounds (bin/sound.sh check
   return 0
 }
 
-obsidian_render() {  # write the snippet into each vault listed in obsidian-vaults (palette must be loaded)
+obsidian_add() {  # obsidian_add <vault>: remember it, write the snippet, switch the snippet on (palette loaded)
+  local v="$1" a
+  [ -d "$v/.obsidian" ] || return 1
+  grep -qxF "$v" "$RETRO_DIR/obsidian-vaults" 2>/dev/null || echo "$v" >> "$RETRO_DIR/obsidian-vaults"
+  mkdir -p "$v/.obsidian/snippets"; render obsidian.css "$v/.obsidian/snippets/retro-orbit.css"
+  a="$v/.obsidian/appearance.json"; [ -s "$a" ] || echo '{}' > "$a"
+  jq '.enabledCssSnippets = (((.enabledCssSnippets // []) + ["retro-orbit"]) | unique)' "$a" > "$a.tmp" && mv "$a.tmp" "$a"
+}
+obsidian_vaults() { jq -r '.vaults[]?.path // empty' "$CFG_HOME/obsidian/obsidian.json" 2>/dev/null; }
+obsidian_render() {  # write the snippet into each vault in obsidian-vaults; with --obsidian all, new vaults join too (palette loaded)
   local v
+  if [ -f "$RETRO_DIR/.obsidian-all" ]; then
+    while IFS= read -r v; do grep -qxF "$v" "$RETRO_DIR/obsidian-vaults" 2>/dev/null || obsidian_add "$v"; done < <(obsidian_vaults)
+  fi
   [ -f "$RETRO_DIR/obsidian-vaults" ] || return 0
   while IFS= read -r v; do
     [ -d "$v/.obsidian" ] && render obsidian.css "$v/.obsidian/snippets/retro-orbit.css"
   done < "$RETRO_DIR/obsidian-vaults"
+  return 0
 }
 
 pick() {
@@ -367,26 +405,11 @@ pick() {
   local current="" menu="" choice rofi_cfg=()
   [ -f "$STATE" ] && current="$(cat "$STATE")"
   [ -f "$HYPR/rofi/config.rasi" ] && rofi_cfg=(-config "$HYPR/rofi/config.rasi")
-  if [ "$(cat "$RETRO_DIR/design" 2>/dev/null)" = "retro" ]; then menu+="▣ Design: retro (switch to new age)|__design"$'\n'
-  else menu+="◇ Design: new age (switch to retro)|__design"$'\n'; fi
   for t in $(themes); do
     local mark=""; [ "$t" = "$current" ] && mark="👉 "
     menu+="${mark}$(label_of "$t")|$t"$'\n'
   done
-  # Animate: drifting stars on new age, the turning ASCII planet on retro (live-wallpaper.sh picks)
-  if [ -f "$RETRO_DIR/.live-enabled" ]; then menu+="✦ Animate: on (turn off)|__live"$'\n'
-  else menu+="✧ Animate: off (turn on)|__live"$'\n'; fi
-  menu+="▤ Bar layout…|__layout"$'\n'
-  if [ -f "$RETRO_DIR/.bar-autohide" ]; then menu+="▁ Hide bar on empty workspaces: ✓ ON|__autohide"$'\n'
-  else menu+="▔ Hide bar on empty workspaces: ✗ OFF|__autohide"$'\n'; fi
-  [ -d "$RETRO_DIR/widgets" ] && menu+="▦ Desktop widgets…|__widgets"$'\n'
-  if [ -d "$RETRO_DIR/widgets" ]; then
-    if [ -f "$RETRO_DIR/.blackout-on" ]; then menu+="◼ Black background behind windows: on (turn off)|__blackout"$'\n'
-    else menu+="◻ Black background behind windows: off (turn on)|__blackout"$'\n'; fi
-  fi
-  if [ -f "$RETRO_DIR/.sounds-off" ]; then menu+="🔇 Sound effects: off (turn on)|__sounds"$'\n'
-  else menu+="🔊 Sound effects: on (turn off)|__sounds"$'\n'; fi
-  choice="$(printf '%s' "$menu" | cut -d'|' -f1 | rofi -dmenu -i -p "Retro Orbit" "${rofi_cfg[@]}")" || exit 0
+  choice="$(printf '%s' "$menu" | cut -d'|' -f1 | rofi -dmenu -i -p "Theme" "${rofi_cfg[@]}")" || exit 0
   [ -z "$choice" ] && exit 0
   printf '%s' "$menu" | grep -F "${choice}|" | head -n1 | cut -d'|' -f2
 }
@@ -598,6 +621,9 @@ PY
     done
     touch "$RETRO_DIR/.discord-skip"
     echo "Retro Orbit Discord theme removed (restart Discord if it's open)."; exit 0 ;;
+  --millennium)
+    millennium_install || exit 1
+    echo "Millennium installed. Theme Steam with:  retro-theme --steam"; exit 0 ;;
   --steam)
     rm -f "$RETRO_DIR/.steam-skip"
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
@@ -605,10 +631,11 @@ PY
     write_steam_theme
     if ! millennium_installed; then
       echo "Steam theme written. It needs Millennium to show up — install it with:"
-      echo "  curl -fsSL https://raw.githubusercontent.com/SteamClientHomebrew/Millennium/main/scripts/install.sh | bash"
+      echo "  retro-theme --millennium   (asks for your password)"
       echo "then run  retro-theme --steam  again."; exit 0
     fi
     touch "$RETRO_DIR/.steam-enabled"
+    millennium_link   # installed before Steam's first run, Millennium isn't linked into Steam yet
     if steam_activate; then
       echo "Steam theme: Retro Orbit is on. Open Steam to see it."
     else
@@ -648,12 +675,12 @@ STEAMPY
     [ "$want" = new-age ] || [ -d "$SRC/variants/retro" ] || { echo "No retro design files in $SRC/variants/retro — update the repo first."; exit 1; }
     echo "$want" > "$RETRO_DIR/design"
     echo "Switching to the ${want/-/ } design…"
-    RETRO_FROM_SETUP=1 bash "$SRC/install.sh" "$(cat "$STATE" 2>/dev/null || echo orbit)" >/dev/null || exit 1
+    swap_design_files "$SRC" || exit 1
     command -v notify-send >/dev/null 2>&1 && notify-send "Retro Orbit" "Design: ${want/-/ }" 2>/dev/null
     echo "Done — wallpapers, menus, lock, login and logout screens now use the ${want/-/ } design."
-    if [ -f "$RETRO_DIR/.boot-enabled" ]; then
-      echo "Now the boot menu and boot splash:"
-      exec bash "$RETRO_DIR/retro-theme.sh" --boot
+    # boot screens follow in the background (boot-sync.sh holds both designs); older setups need --boot once
+    if [ -f "$RETRO_DIR/.boot-enabled" ] && [ ! -d /usr/local/share/retro-orbit/design ]; then
+      echo "Run 'retro-theme --boot' once so the boot screens follow design switches too."
     fi
     exit 0 ;;
   --autohide)
@@ -672,7 +699,8 @@ STEAMPY
         classic|orbit) set_layout TOP-Retro-Orbit ;; islands) set_layout TOP-Retro-Islands ;;
         patches) set_layout TOP-Retro-Patches ;; split) set_layout TOP-Retro-Split ;;
         btop) set_layout TOP-Retro-Btop ;; panels) set_layout TOP-Retro-Panels ;;
-        *) echo "usage: retro-theme --layout [classic|islands|patches|split] (new age) or [btop|panels] (retro)"; exit 1 ;;
+        btop-bottom) set_layout BOT-Retro-Btop ;; panels-bottom) set_layout BOT-Retro-Panels ;;
+        *) echo "usage: retro-theme --layout [classic|islands|patches|split] (new age) or [btop|panels|btop-bottom|panels-bottom] (retro)"; exit 1 ;;
       esac
     else
       pick_layout
@@ -729,7 +757,12 @@ STEAMPY
   --obsidian)
     THEME="$(cat "$STATE" 2>/dev/null || echo orbit)"; NAME="$THEME"; source "$RETRO_DIR/themes/$THEME.palette"
     case "${2:-}" in
-      "") echo "usage: retro-theme --obsidian <vault folder>|off"; cat "$RETRO_DIR/obsidian-vaults" 2>/dev/null; exit 1 ;;
+      "") echo "usage: retro-theme --obsidian <vault folder>|all|off"; cat "$RETRO_DIR/obsidian-vaults" 2>/dev/null; exit 1 ;;
+      all)   # every vault Obsidian knows, now and later (each theme switch picks up new ones)
+        touch "$RETRO_DIR/.obsidian-all"; n=0
+        while IFS= read -r v; do obsidian_add "$v" && n=$((n + 1)); done < <(obsidian_vaults)
+        echo "Obsidian theme on for $n vault(s); new vaults join at the next theme switch."
+        [ "$n" -gt 0 ] || exit 1 ;;
       off)
         while IFS= read -r v; do
           rm -f "$v/.obsidian/snippets/retro-orbit.css"
@@ -737,14 +770,11 @@ STEAMPY
           [ -f "$a" ] && jq '.enabledCssSnippets = ((.enabledCssSnippets // []) - ["retro-orbit"])' "$a" > "$a.tmp" && mv "$a.tmp" "$a"
           echo "Obsidian theme removed from $v"
         done < <(cat "$RETRO_DIR/obsidian-vaults" 2>/dev/null)
-        rm -f "$RETRO_DIR/obsidian-vaults" ;;
+        rm -f "$RETRO_DIR/obsidian-vaults" "$RETRO_DIR/.obsidian-all" ;;
       *)
         v="$(realpath -m "$2")"
         [ -d "$v/.obsidian" ] || { echo "Not an Obsidian vault (no .obsidian folder): $v"; exit 1; }
-        grep -qxF "$v" "$RETRO_DIR/obsidian-vaults" 2>/dev/null || echo "$v" >> "$RETRO_DIR/obsidian-vaults"
-        obsidian_render
-        a="$v/.obsidian/appearance.json"; [ -s "$a" ] || echo '{}' > "$a"
-        jq '.enabledCssSnippets = (((.enabledCssSnippets // []) + ["retro-orbit"]) | unique)' "$a" > "$a.tmp" && mv "$a.tmp" "$a"
+        obsidian_add "$v"
         echo "Obsidian theme on for $v (if Obsidian is open and doesn't show it: Settings → Appearance → CSS snippets → retro-orbit)" ;;
     esac
     exit 0 ;;
@@ -778,14 +808,7 @@ STEAMPY
     command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
     echo "Window animations: back to the plain defaults."
     exit 0 ;;
-  "")        THEME="$(pick)"; [ -z "$THEME" ] && exit 0
-             if [ "$THEME" = "__live" ]; then exec "$RETRO_DIR/live-wallpaper.sh" toggle; fi
-             if [ "$THEME" = "__design" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --design toggle; fi
-             if [ "$THEME" = "__sounds" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --sounds toggle; fi
-             if [ "$THEME" = "__layout" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --layout; fi
-             if [ "$THEME" = "__autohide" ]; then exec setsid -f "$RETRO_DIR/bar-autohide.sh" toggle; fi   # own session: it restarts the bar that launched it
-             if [ "$THEME" = "__widgets" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --widgets; fi
-             if [ "$THEME" = "__blackout" ]; then exec bash "$RETRO_DIR/retro-theme.sh" --blackout toggle; fi ;;
+  "")        THEME="$(pick)"; [ -z "$THEME" ] && exit 0 ;;
   *)         THEME="$1" ;;
 esac
 
@@ -871,8 +894,14 @@ echo "$THEME" > "$STATE"
 WALL="$WALLDIR/$FILE.png"
 
 set_wallpaper "$WALL"
-apply_colors   # window borders, cava, swaync
-"$RETRO_DIR/bin/refresh.sh" >/dev/null 2>&1 &   # bar, rofi, swaync
+apply_colors   # window borders and corners, cava, swaync
+# Waybar and swaync reload in place (no restart, no flicker); widgets recolor live from Theme.qml
+if pidof waybar >/dev/null 2>&1; then
+  pkill -USR2 -x waybar 2>/dev/null || true   # SIGUSR2: Waybar re-reads its config and style.css
+  command -v swaync-client >/dev/null 2>&1 && (timeout 3 swaync-client -R --skip-wait >/dev/null 2>&1 &)
+else
+  "$RETRO_DIR/bin/refresh.sh" >/dev/null 2>&1 &
+fi
 
 # Drifting-star wallpaper follows the theme (only if turned on, and only on the charger)
 [ -x "$RETRO_DIR/live-wallpaper.sh" ] && setsid -f "$RETRO_DIR/live-wallpaper.sh" sync >/dev/null 2>&1
@@ -885,7 +914,7 @@ for pid in $(pidof kitty 2>/dev/null); do kill -SIGUSR1 "$pid" 2>/dev/null || tr
 BOOT_NOTE=""
 if [ -f "$RETRO_DIR/.boot-enabled" ]; then
   if [ -w /var/lib/retro-orbit/boot-request ] && [ -f /etc/systemd/system/retro-orbit-boot.path ]; then
-    printf '%s\n' "$THEME" > /var/lib/retro-orbit/boot-request
+    printf '%s %s\n' "$THEME" "$(tr -cd 'a-z-' < "$RETRO_DIR/design" 2>/dev/null || echo new-age)" > /var/lib/retro-orbit/boot-request
     BOOT_NOTE=" Boot screens are updating in the background (about a minute)."
   else
     BOOT_NOTE=" Run 'retro-theme --boot' once more to make the boot screens switch automatically."

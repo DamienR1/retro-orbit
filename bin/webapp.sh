@@ -56,8 +56,12 @@ remove_app() {
   note "Web app removed: $1"
 }
 
-list() { grep -l '^X-Retro-Orbit-Webapp=' "$APPS"/retro-webapp-*.desktop 2>/dev/null | while read -r f; do
-  printf '%-20s %s\n' "$(sed -n 's/^Name=//p' "$f")" "$(sed -n 's/^X-Retro-Orbit-Webapp=//p' "$f")"; done; }
+list() { local f n=0
+  for f in "$APPS"/retro-webapp-*.desktop; do
+    grep -q '^X-Retro-Orbit-Webapp=' "$f" 2>/dev/null || continue; n=$((n+1))
+    printf '%-20s %s\n' "$(sed -n 's/^Name=//p' "$f")" "$(sed -n 's/^X-Retro-Orbit-Webapp=//p' "$f")"
+  done
+  [ "$n" -gt 0 ] || echo "No web apps yet (retro-orbit app web)."; }
 
 pick() {
   local cfg="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/rofi/config.rasi" opts="" name url icon choice

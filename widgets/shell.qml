@@ -162,6 +162,9 @@ ShellRoot {
     // (384 = the cards' 380px rounded up to the grid; one grid square between them)
     readonly property int calX: Math.floor((screenW - 384 - grid) / grid) * grid
     readonly property int colX: calX - grid - 384
+    // narrow screens (under ~1,730 px): one column left of the clock instead of two
+    readonly property bool wide: colX - 2 * (grid + 432) >= 0
+    readonly property int leftX: wide ? colX - 2 * (grid + 432) : Math.max(0, colX - grid - 432)
 
     Floating {
         id: clockWin
@@ -186,19 +189,23 @@ ShellRoot {
         TelemetryCard { t: shell.tele }
     }
     Floating {
-        screen: shell.mainScreen; visible: shell.cardsVisible && shell.shown(key); editing: shell.editing; grid: shell.grid
-        layout: saved; key: "proxmox"; defaultX: shell.colX - shell.grid - 432; defaultY: 72
+        // hidden until a node is connected (retro-orbit proxmox): unconnected it is only a placeholder
+        screen: shell.mainScreen; visible: shell.cardsVisible && shell.shown(key) && (shell.editing || !(shell.pve && shell.pve.configured === false))
+        editing: shell.editing; grid: shell.grid
+        layout: saved; key: "proxmox"; defaultX: shell.wide ? shell.colX - shell.grid - 432 : shell.leftX
+        defaultY: shell.wide ? 72 : 72 + orbitWin.implicitHeight + hermWin.implicitHeight + 2 * shell.grid
         ProxmoxCard { p: shell.pve }
     }
     Floating {
         id: orbitWin
         screen: shell.mainScreen; visible: shell.cardsVisible && shell.shown(key); editing: shell.editing; grid: shell.grid
-        layout: saved; key: "orbit"; defaultX: shell.colX - 2 * (shell.grid + 432); defaultY: 72
+        layout: saved; key: "orbit"; defaultX: shell.leftX; defaultY: 72
         OrbitCard { iss: shell.issNow; track: shell.issTrack }
     }
     Floating {
+        id: hermWin
         screen: shell.mainScreen; visible: shell.cardsVisible && shell.shown(key); editing: shell.editing; grid: shell.grid
-        layout: saved; key: "hermes"; defaultX: shell.colX - 2 * (shell.grid + 432); defaultY: 72 + orbitWin.implicitHeight + shell.grid
+        layout: saved; key: "hermes"; defaultX: shell.leftX; defaultY: 72 + orbitWin.implicitHeight + shell.grid
         HermesCard { h: shell.herm; now: clock.date }
     }
 }

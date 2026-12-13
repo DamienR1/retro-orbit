@@ -120,7 +120,6 @@ Card {
     onIssChanged: map.requestPaint()
     onTrackChanged: map.requestPaint()
     // retro face: braille world map with the next 50 min of track, the station and home; alt / vel / distance
-    frame: Theme.cool
     badge: "ISS · " + (!ready ? "ACQUIRING" : iss.visibility === "eclipsed" ? "IN SHADOW" : "IN SUNLIGHT")
     badgeFg: Theme.panel
     badgeBg: Theme.accent2

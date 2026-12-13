@@ -119,7 +119,8 @@ if [ "$SKIP_HYPR" = 0 ]; then
     ( cd "$tmp/yay-bin" && makepkg -si --noconfirm ) || warn "yay install failed — install wlogout by hand later"
     rm -rf "$tmp"
   fi
-  command -v wlogout >/dev/null 2>&1 || aur wlogout || warn "wlogout install failed — CTRL+ALT+P (logout menu) won't open"
+  # with installer picks, wlogout joins the one AUR batch in step 2 (fewer AUR runs)
+  [ -n "$PICKS" ] || command -v wlogout >/dev/null 2>&1 || aur wlogout || warn "wlogout install failed — CTRL+ALT+P (logout menu) won't open"
   # SDDM login screen theme that Retro Orbit restyles (retro-theme --login)
   if [ ! -f /usr/share/sddm/themes/simple_sddm_2/theme.conf ]; then
     tmp="$(mktemp -d)"
@@ -187,11 +188,32 @@ if [ -n "$PICKS" ] && [ -f "$SRC/apps.list" ]; then
     KEYS+=("$key")
   done < <(for list in app ai; do f="$SRC/apps.list"; [ $list = ai ] && f="$SRC/ai.list"
             [ -f "$f" ] && sed "s/^/$list|/" "$f"; done)
-  if [ ${#KEYS[@]} -gt 0 ]; then
-    head_ "Apps and AI tools you picked"
-    RETRO_SRC="$SRC" bash "$SRC/bin/apps.sh" install "${KEYS[@]}" <"${TTY:-/dev/null}" || warn "Some apps didn't install — retry: retro-orbit app install ${KEYS[*]}"
+  # The extras' packages go in the same batch: one pacman and one AUR run instead of one per extra.
+  # (Each pacman run repeats its hooks — initramfs rebuilds, icon caches — so fewer runs is faster.)
+  # The extras below still install their own package if this batch missed it.
+  xr=(); xa=()
+  command -v wlogout >/dev/null 2>&1 || xa+=(wlogout)
+  { [ "$(pk splash)" = 0 ] || [ "$(pk logo)" = 0 ]; } && xr+=(plymouth)
+  [ "$(pk snapshots)" = 0 ] && [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && xr+=(snapper snap-pac grub-btrfs inotify-tools)
+  [ "$(pk widgets)" = 0 ] && xr+=(quickshell)
+  [ "$(pk live)" = 0 ] && xa+=(mpvpaper)
+  [ "$(pk spotify)" = 0 ] && ! command -v spotify >/dev/null 2>&1 && xa+=(spotify)
+  [ "$(pk vencord)" = 0 ] && xa+=(vesktop-bin)
+  [ "$(pk pokefetch)" = 0 ] && xa+=(pokemon-colorscripts-git)
+  # Spicetify downloads while the packages install (it only writes to ~/.spicetify)
+  SPICE_PID=""
+  if [ "$(pk spotify)" = 0 ] && [ ! -x "$HOME/.spicetify/spicetify" ]; then
+    ( st="$(mktemp)"; curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh -o "$st" \
+        && setsid -w sh "$st" </dev/null >/dev/null 2>&1; rm -f "$st" ) &
+    SPICE_PID=$!
+  fi
+  if [ ${#KEYS[@]} -gt 0 ] || [ ${#xr[@]} -gt 0 ] || [ ${#xa[@]} -gt 0 ]; then
+    head_ "Apps, AI tools and extras you picked"
+    RETRO_EXTRA_REPO="${xr[*]}" RETRO_EXTRA_AUR="${xa[*]}" RETRO_SRC="$SRC" bash "$SRC/bin/apps.sh" install "${KEYS[@]}" <"${TTY:-/dev/null}" \
+      || warn "Some apps didn't install — retry: retro-orbit app install ${KEYS[*]}"
   fi
 fi
+command -v wlogout >/dev/null 2>&1 || aur wlogout || warn "wlogout install failed — CTRL+ALT+P (logout menu) won't open"
 
 # ------------------------------------------------------------------ 3. extras
 if [ "$EXTRAS" = 1 ]; then
@@ -229,12 +251,6 @@ if [ "$EXTRAS" = 1 ]; then
      [ "$(cat "$RETRO_DIR/.boot-badge" 2>/dev/null)" != orbit ]; then asked=1
     ask "Update your boot screens to the ORBIT badge? (asks for your password, ~1 min)" y && { "$RT" --boot <"${TTY:-/dev/null}" || warn "Boot step failed — retry: retro-theme --boot"; }
   fi
-  if [ ! -f "$RETRO_DIR/.snapshots-enabled" ] && [ ! -f "$RETRO_DIR/.snapshots-offered" ] && \
-     [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && command -v grub-mkconfig >/dev/null 2>&1; then asked=1
-    offered snapshots
-    ask snapshots "System snapshots: save the system before every update, so you can boot the old one from GRUB if it breaks? (asks for your password)" y \
-      && { "$RT" --snapshots <"${TTY:-/dev/null}" || warn "Snapshots step failed — retry: retro-theme --snapshots"; }
-  fi
   if [ ! -f "$RETRO_DIR/.live-enabled" ] && [ ! -f "$RETRO_DIR/.live-offered" ]; then asked=1
     offered live
     if ls /sys/class/power_supply/*/type 2>/dev/null | xargs -r cat | grep -q Battery; then
@@ -250,11 +266,23 @@ if [ "$EXTRAS" = 1 ]; then
   if [ ! -f "$RETRO_DIR/.spotify-enabled" ] && [ ! -f "$RETRO_DIR/.spotify-offered" ]; then asked=1
     offered spotify
     if ask spotify "Install Spotify with the Retro Orbit theme (Spicetify)?" n; then
-      sudo pacman -S --needed --noconfirm spotify-launcher || true
+      # the AUR spotify package ships the app itself (spotify-launcher only downloads it on its first run),
+      # so Spicetify can patch it right now
+      command -v spotify >/dev/null 2>&1 || [ -d /opt/spotify ] || aur spotify || warn "Spotify install failed — retry: yay -S spotify"
+      # official installer into ~/.spicetify (prebuilt; the AUR package compiles). Without a terminal it skips its
+      # Marketplace question and exits 1 even though spicetify installed, so check for the program instead
+      [ -n "${SPICE_PID:-}" ] && wait "$SPICE_PID" 2>/dev/null || true   # started in step 2, beside the package batch
       if ! command -v spicetify >/dev/null 2>&1 && [ ! -x "$HOME/.spicetify/spicetify" ]; then
-        curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh </dev/null || warn "Spicetify install failed"
+        st="$(mktemp)"   # a file, not a pipe: with pipefail a failed pipe would end setup
+        curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh -o "$st" \
+          && { setsid -w sh "$st" </dev/null >/dev/null 2>&1 || true; }   # -w: wait; setsid: no terminal for its prompt
+        rm -f "$st"
+        [ -x "$HOME/.spicetify/spicetify" ] || warn "Spicetify install failed — retry: curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh"
       fi
-      say "Last step for Spotify: open Spotify once, log in, quit it, then run:  retro-theme --spotify"
+      export PATH="$HOME/.spicetify:$PATH"
+      mkdir -p "$HOME/.config/spotify"; [ -f "$HOME/.config/spotify/prefs" ] || : > "$HOME/.config/spotify/prefs"   # Spotify writes it on its first run; Spicetify only needs it to exist
+      if "$RT" --spotify; then say "Spotify is themed (Spicetify)."
+      else "$RETRO_DIR/bin/app-mods.sh" want spotify; say "Spotify: open it once and close it; Retro Orbit themes it then (by itself)."; fi
     fi
   fi
   STEAM_HOME=""
@@ -262,28 +290,40 @@ if [ "$EXTRAS" = 1 ]; then
   if { [ -n "$STEAM_HOME" ] || command -v steam >/dev/null 2>&1; } && [ ! -f "$RETRO_DIR/.steam-enabled" ] && [ ! -f "$RETRO_DIR/.steam-offered" ]; then asked=1
     offered steam
     if [ -d /usr/lib/millennium ]; then
-      ask steam "Theme Steam with Retro Orbit (Millennium is installed)?" y && { "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"; }
-    elif ask steam "Theme Steam with Retro Orbit? (installs Millennium, the Steam theme loader; asks for your password)" n; then
-      sudo pacman -S --needed --noconfirm jq >/dev/null 2>&1 || true
-      if curl -fsSL https://raw.githubusercontent.com/SteamClientHomebrew/Millennium/main/scripts/install.sh | bash <"${TTY:-/dev/null}"; then
+      if ask steam "Theme Steam with Retro Orbit (Millennium is installed)?" y; then
+        # Steam unpacks its UI on the first run: theme it now if that happened, else right after it (bin/app-mods.sh)
         if [ -n "$STEAM_HOME" ]; then "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"
-        else say "Millennium installed. Open Steam once, sign in, quit it, then run:  retro-theme --steam"; fi
+        else "$RETRO_DIR/bin/app-mods.sh" want steam; say "Steam: open it once and close it; Retro Orbit themes it then (by itself)."; fi
+      fi
+    elif ask steam "Theme Steam with Retro Orbit? (installs Millennium, the Steam theme loader; asks for your password)" n; then
+      if "$RT" --millennium; then   # upstream release: the AUR packages miss Steam's 64-bit loader or compile ~20 min
+        if [ -n "$STEAM_HOME" ]; then "$RT" --steam || warn "Steam step failed — retry: retro-theme --steam"
+        else "$RETRO_DIR/bin/app-mods.sh" want steam; say "Steam: open it once and close it; Retro Orbit themes it then (by itself)."; fi
       else
-        warn "Millennium install failed — see https://docs.steambrew.app, then run: retro-theme --steam"
+        warn "Millennium install failed — retry: retro-theme --millennium, then: retro-theme --steam"
       fi
     fi
   fi
-  # Vencord: Discord client mod that loads the Retro Orbit Discord theme (needs Discord)
-  if command -v discord >/dev/null 2>&1 && [ ! -f "$RETRO_DIR/.vencord-offered" ]; then asked=1
+  # Vencord: Vesktop is Discord with Vencord built in, so the theme is on from its first start.
+  # The official Discord app (if installed) gets Vencord patched in after its first run (bin/app-mods.sh).
+  if [ ! -f "$RETRO_DIR/.vencord-offered" ]; then asked=1
     offered vencord
-    if ask vencord "Theme Discord with Retro Orbit? (installs Vencord into Discord; asks for your password)" n; then
-      vtmp="$(mktemp)"
-      if curl -fsSL https://vencord.dev/install.sh -o "$vtmp" && printf 'y\n' | sh "$vtmp" -install -branch auto; then
-        say "Vencord installed. Open Discord once, quit it, then run:  retro-theme --discord"
+    if ask vencord "Discord with Vencord and the Retro Orbit theme? (installs Vesktop)" n; then
+      if command -v vesktop >/dev/null 2>&1 || aur vesktop-bin; then
+        mkdir -p "$HOME/.config/vesktop/settings"   # Vesktop's settings folder: the theme is switched on before its first start
+        "$RT" --discord >/dev/null && say "Vesktop (Discord + Vencord) installed and themed."
       else
-        warn "Vencord install failed — retry: sh -c \"\$(curl -sS https://vencord.dev/install.sh)\""
+        warn "Vesktop install failed — retry: yay -S vesktop-bin, then: retro-theme --discord"
       fi
-      rm -f "$vtmp"
+      command -v discord >/dev/null 2>&1 && "$RETRO_DIR/bin/app-mods.sh" want discord
+    fi
+  fi
+  # Obsidian: the theme snippet goes into each vault; the first vault exists after Obsidian's first start
+  if command -v obsidian >/dev/null 2>&1 && [ ! -f "$RETRO_DIR/.obsidian-offered" ]; then asked=1
+    offered obsidian
+    if ask obsidian "Theme Obsidian with Retro Orbit? (every vault, follows theme switches)" y; then
+      "$RETRO_DIR/bin/app-mods.sh" want obsidian
+      say "Obsidian: open (or create) a vault once; Retro Orbit themes it then (by itself)."
     fi
   fi
   # starship: the shell prompt in the theme's colors (install.sh already hooked it into ~/.zshrc)
@@ -337,6 +377,13 @@ if [ "$EXTRAS" = 1 ]; then
         warn "pokemon-colorscripts didn't install — retry: yay -S pokemon-colorscripts-git"
       fi
     fi
+  fi
+  # last: once snapper is set up, every package install takes two snapshots (and grub-btrfs rebuilds GRUB)
+  if [ ! -f "$RETRO_DIR/.snapshots-enabled" ] && [ ! -f "$RETRO_DIR/.snapshots-offered" ] && \
+     [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && command -v grub-mkconfig >/dev/null 2>&1; then asked=1
+    offered snapshots
+    ask snapshots "System snapshots: save the system before every update, so you can boot the old one from GRUB if it breaks? (asks for your password)" y \
+      && { "$RT" --snapshots <"${TTY:-/dev/null}" || warn "Snapshots step failed — retry: retro-theme --snapshots"; }
   fi
   [ "$asked" = 0 ] && say "All extras are already set up."
 fi

@@ -110,17 +110,7 @@ def build(key):
         # wallpaper: ringed planet on the darkest shade
         png(ap.wallpaper_svg(p, key), pr("wallpapers", key + ".png"), 1920, 1080)
         # the animated wallpaper is built on the computer from lib/ascii_planet.py (live-wallpaper.sh)
-        # logout: flat darkest shade + btop-box buttons with pixel icons
-        wl = pr("wlogout", F)
-        png(svg(1920, 1080, "", D), os.path.join(wl, "bg.png"), 1920, 1080)
-        for name, ic in PIX.items():
-            for hover in (False, True):
-                bg, fg, acc, bd = (p["ACCENT"], p["BG"], p["BG"], p["ACCENT"]) if hover else (p["BG"], p["FG"], p["ACCENT"], p["MUTED"])
-                body = (frame(6, 18, 288, 330, bd, name, fg, 22, bg)
-                        + f'<g transform="translate(78 84) scale(9)" shape-rendering="crispEdges"><path d="{pix_path(ic, "a")}" fill="{acc}"/>'
-                          f'<path d="{pix_path(ic, "x")}" fill="{fg}"/></g>'
-                        + f'<text x="150" y="300" text-anchor="middle" font-family="{FONT}" font-size="26" font-weight="700" fill="{fg}">[{KEYS[name]}]</text>')
-                png(svg(300, 360, body), os.path.join(wl, "icons", name + ("-hover" if hover else "") + ".png"), 300, 360)
+        # logout: both designs share the round badge buttons (wlogout/, variants/make.py): readable at every screen size
         # GRUB: logo + boot box baked into the background; the menu is drawn by GRUB inside the box
         g = pr("boot", "grub", F)
         lw = max(map(len, LOGO)) * 18 * CW

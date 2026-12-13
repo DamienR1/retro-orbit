@@ -30,6 +30,8 @@ Install Arch with the guided installer (`archinstall` on the Arch ISO). Pick:
 | Setting | Choose |
 |---|---|
 | Bootloader | **GRUB** (needed for the themed boot menu + boot splash; anything else works, just without those) |
+| Disk configuration | **btrfs** with the default subvolumes (needed for snapshots before updates) |
+| Disk encryption | **LUKS** (recommended): a lost or stolen PC can't be read. You type a passphrase at every boot. It can only be set up now: adding it later means reinstalling |
 | Profile | **Minimal** (no desktop — Hyprland comes in Part 2) |
 | Audio | **Pipewire** |
 | Network | **NetworkManager** |
@@ -116,7 +118,7 @@ curl -fsSL https://raw.githubusercontent.com/DamienR1/retro-orbit/main/setup.sh 
 | `retro-theme --fuel test` | Hear the low-battery and docking alerts |
 | `retro-theme --discord` | (Re)apply the Discord theme (Vencord / Vesktop) |
 | `retro-theme --spotify` | Theme Spotify (after installing Spicetify) |
-| `retro-theme --obsidian ~/Vault` | Obsidian in the theme colors (a CSS snippet in that vault, turned on for you; follows theme switches). `--obsidian off` removes it |
+| `retro-theme --obsidian ~/Vault` | Obsidian in the theme colors (a CSS snippet in that vault, turned on for you; follows theme switches). `--obsidian all`: every vault, new ones too. `--obsidian off` removes it |
 | `retro-theme --snapshots` | Set up system snapshots (if you skipped them in setup) |
 | `retro-theme --help` | Every option, including all the `--restore-…` undo commands |
 
@@ -165,7 +167,6 @@ On a laptop's built-in screen (`eDP-1`, `eDP-2` or `LVDS-1`) the bar draws small
 |---|---|
 | SUPER + Return / E / D | Terminal / files / app launcher |
 | SUPER + SPACE | The Retro Orbit menu: apps, appearance, toggles, capture, setup, system |
-| SUPER + W | Retro Orbit theme menu |
 | SUPER + ALT + B | Bar layout |
 | SUPER + ALT + V | Clipboard history |
 | SUPER + H | Every keybind, searchable |
@@ -208,6 +209,8 @@ retro-theme --widgets off
 retro-theme --widgets reset        # put them back in their default spots
 retro-theme --widgets              # menu: all widgets on/off, and show or hide each card
 retro-theme --widgets hide proxmox # or show; cards: clock weather calendar telemetry proxmox orbit hermes
+retro-orbit widgets location     # search a city for the weather and ISS cards (also SUPER+SPACE → Setup)
+retro-orbit widgets calendar     # paste your iCal link, checked before it's saved (also SUPER+SPACE → Setup)
 retro-theme --calendar '<link>'    # Google Calendar: Settings > your calendar > Secret address in iCal format
 retro-theme --calendar off
 ```
@@ -309,10 +312,10 @@ Window borders come from `~/.config/hypr/generated/colors.lua`, which every swit
 
 - **Drifting stars** (optional, off by default): the stars slowly drift behind the stripes.
   Turn it on from the ◐ menu (*Animate*) or with `retro-theme --live on`. On the retro design the same setting
-  turns the ASCII planet instead (one full turn, built once per theme with python3, rsvg-convert and ffmpeg).
+  turns the ASCII planet instead (one full turn).
   It only plays while the charger is plugged in and stops by itself on battery.
-  Each theme's loop is built once on your computer (a minute or two) and needs `mpvpaper`
-  (from the AUR: `yay -S mpvpaper`). Turn it off with `retro-theme --live off`.
+  The loops are premade (`wallpapers/live/`, one per theme and design), so switching themes is instant.
+  Needs `mpvpaper` (from the AUR: `yay -S mpvpaper`). Turn it off with `retro-theme --live off`.
 - **Docking window animations**: windows glide up and settle into place, and drop away when closed.
   Undo with `retro-theme --restore-animations`.
 - **Sound effects**: turn them on or off from the ◐ menu's *Sound effects* row, or with `retro-theme --sounds off` / `on`.
@@ -331,7 +334,11 @@ They always pop up on screen and play their sound, even in Do Not Disturb. Hear 
 - **Discord** (Vesktop or Vencord): the *Retro Orbit* theme is installed and switched on automatically, and follows
   every theme switch. If Discord was open during setup, turn it on once in Settings → Themes.
   Undo: `retro-theme --restore-discord` (bring it back: `retro-theme --discord`).
-- **Spotify** (desktop app, via Spicetify): `curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh`, open Spotify once, then run `retro-theme --spotify`.
+- **Setup does both for you.** The extras step installs Spotify with Spicetify, and Vesktop (Discord with Vencord built in), both themed right away.
+  The official Discord app, if you have it, gets Vencord after you open it once and close it:
+  a small watcher (started at login, `bin/app-mods.sh`) installs Spicetify's theme or Vencord right then and sends a notification.
+  `~/.config/retro-orbit/bin/app-mods.sh status` shows what is still waiting; its log is `~/.config/retro-orbit/app-mods.log`.
+- **Spotify** by hand (desktop app, via Spicetify): `curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh`, open Spotify once, then run `retro-theme --spotify`.
   Theme switches recolor Spotify without restarting it: the new colors show up as soon as you click back into Spotify (nothing runs in the background). Undo: `retro-theme --restore-spotify`.
 
 ### orbit-fetch
@@ -349,8 +356,8 @@ The *Retro Orbit* Steam theme runs on [Millennium](https://steambrew.app), the S
   a band of the four stripe colors under each game's banner (the game art stays), and the downloads
   and achievement bars blend through the four stripe colors. Store and Community pages get a lighter touch.
 - **Install:** setup offers it when Steam is installed. By hand:
-  `curl -fsSL https://raw.githubusercontent.com/SteamClientHomebrew/Millennium/main/scripts/install.sh | bash`,
-  then `retro-theme --steam`.
+  `retro-theme --millennium` (the upstream release, checksum-checked), then `retro-theme --steam`.
+  Not the AUR `millennium-bin`: it lacks the loader for Steam's 64-bit client, so the theme never shows.
 - **Theme switches** rewrite the Steam colors too; restart Steam to see them.
 - If Steam was open when it was installed, turn it on once: Steam Settings → Millennium → Themes → *Retro Orbit*.
 - **Undo:** close Steam, then `retro-theme --restore-steam` (bring it back: `retro-theme --steam`).

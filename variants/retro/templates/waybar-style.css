@@ -524,3 +524,66 @@ window#waybar.retro-panels #pulseaudio { border-right: none; }
 
 /* update available (bin/update.sh status): only shown when there is one */
 window#waybar #custom-retro_update, window#waybar.retro-btop #custom-retro_update, window#waybar.retro-panels #custom-retro_update { color: {{ACCENT}}; font-weight: bold; padding: 0 8px; }
+/* ═════════════════════════ terminal (retro design): shell prompt / bracketed readout ─────═ */
+window#waybar.retro-terminal > box { background-color: @deep; border: 1px solid @text; border-radius: 0px; padding: 0px 10px; }
+window#waybar.retro-terminal *, window#waybar.retro-terminal label, window#waybar.retro-terminal #tray { color: @text; font-weight: normal; }
+/* left side: shell prompt style with path-like brackets ([$> ~]) as if typing in a terminal */
+window#waybar.retro-terminal .modules-left { padding: 0px 12px; background: transparent; border-right: none; }
+window#waybar.retro-terminal #custom-arch { color: @active; font-size: 15px; }
+/* blinking cursor feel (blink after workspaces) */
+@keyframes blink-cursor {
+  from { opacity: 1; }
+  to { opacity: 0.3; }
+}
+window#waybar.retro-terminal .modules-left { animation: blink-cursor 1.2s infinite steps(2); }
+/* center: clock with bracketed readouts and prompt-like feel */
+window#waybar.retro-terminal #clock { 
+  font-weight: bold; 
+  letter-spacing: 0.5px; 
+  color: @text; 
+  padding: 0px 14px; 
+  background: transparent; 
+}
+/* clock bracketed by angle brackets like <date> — terminal header style */
+/* submap/hyprland/submap sits between — keep its default */
+window#waybar.retro-terminal #submap { color: @active; padding: 0px 8px; }
+/* right side: bracketed readouts with vertical bar separators */
+window#waybar.retro-terminal .modules-right { 
+  background: transparent; 
+  border-left: none; 
+}
+window#waybar.retro-terminal #tray { padding: 0px 8px; }
+window#waybar.retro-terminal #custom-retro_theme { 
+  color: @muted; 
+  font-size: 16px; 
+  padding: 0px 12px; 
+  background: transparent; 
+  border: none; 
+}
+/* network and other metrics in bracketed style like [net: X↑Y↓] */
+window#waybar.retro-terminal #network { 
+  color: @text; 
+  font-weight: normal; 
+  padding: 0px 12px; 
+}
+/* add left bracket to cpu/memory/temperature like in a terminal readout */
+window#waybar.retro-terminal #cpu, 
+window#waybar.retro-terminal #memory, 
+window#waybar.retro-terminal #temperature, 
+window#waybar.retro-terminal #disk, 
+window#waybar.retro-terminal #battery { 
+  border-left: none; 
+  padding-left: 10px; 
+}
+/* battery blinking when critical (terminal alert feel) */
+window#waybar.retro-terminal #battery.critical:not(.charging) { 
+  color: @warn; 
+  animation-name: blink-battery; 
+  animation-duration: 1s; 
+  animation-timing-function: steps(2); 
+  animation-iteration-count: infinite; 
+  animation-direction: alternate; 
+}
+@keyframes blink-battery {
+  to { color: @barfg; }
+}

@@ -94,6 +94,10 @@ cp "$HERE/menu.tsv" "$HERE/webapps.list" "$HERE/VERSION" "$RETRO_DIR/"   # the S
 rm -rf "$RETRO_DIR/animations"; cp -r "$HERE/animations" "$RETRO_DIR/"
 cp "$HERE/retro-theme.sh" "$HERE/sddm-apply.sh" "$HERE/boot-apply.sh" "$HERE/boot-sync.sh" "$HERE/snapshots-apply.sh" "$RETRO_DIR/"
 cp "$HERE/live-wallpaper.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/live-wallpaper.sh"
+# a running watcher keeps the old code in memory: restart it on the new file
+if pkill -f 'retro-orbit/live-wallpaper.sh daemon' 2>/dev/null && [ -f "$RETRO_DIR/.live-enabled" ]; then
+  setsid -f "$RETRO_DIR/live-wallpaper.sh" daemon >/dev/null 2>&1 </dev/null
+fi
 cp "$HERE/fuel-alerts.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/fuel-alerts.sh"
 cp "$HERE/launcher.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/launcher.sh"
 cp "$HERE/clipboard.sh" "$RETRO_DIR/"; chmod +x "$RETRO_DIR/clipboard.sh"
@@ -168,5 +172,5 @@ if [ -z "${RETRO_FROM_SETUP:-}" ]; then
   [ -f "$RETRO_DIR/.boot-enabled" ] || say "Optional: theme the GRUB menu and boot splash (asks for your password):  retro-theme --boot"
   [ -f "$RETRO_DIR/.spotify-enabled" ] || say "Optional: theme the Spotify desktop app (needs Spicetify):  retro-theme --spotify"
 fi
-say "Keys: SUPER+W themes · SUPER+ALT+B bar layout · SUPER+D apps · SUPER+H all keybinds"
-say "Switch everything at once: SUPER+W, or: retro-theme red-planet (open a new terminal first)"
+say "Keys: SUPER+SPACE the Retro Orbit menu · SUPER+D apps · SUPER+H all keybinds"
+say "Switch themes: SUPER+SPACE → Appearance → Theme, or: retro-theme red-planet (open a new terminal first)"

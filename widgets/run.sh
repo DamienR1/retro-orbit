@@ -9,7 +9,8 @@ flock -n 9 || exit 0                       # one supervisor at a time
 while [ -f "$RD/.widgets-on" ] || [ -f "$RD/.blackout-on" ]; do
   start=$SECONDS
   w=0; b=0; [ -f "$RD/.widgets-on" ] && w=1; [ -f "$RD/.blackout-on" ] && b=1
-  RETRO_WIDGETS=$w RETRO_BLACKOUT=$b qs -p "$DIR" >/dev/null 2>&1 9>&-
+  # QS_NO_RELOAD_POPUP: theme switches rewrite Theme.qml, which reloads the shell live; no "Config reloaded" toast
+  QS_NO_RELOAD_POPUP=1 RETRO_WIDGETS=$w RETRO_BLACKOUT=$b qs -p "$DIR" >/dev/null 2>&1 9>&-
   if [ $((SECONDS - start)) -lt 5 ]; then sleep 5; else sleep 1; fi   # don't spin if qs keeps failing
 done
 "$DIR/bar.sh" shown                        # never leave Waybar hidden

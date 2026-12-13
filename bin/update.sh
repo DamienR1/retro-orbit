@@ -50,7 +50,10 @@ status() {  # the bar's update icon: reads a cached check, refreshes it in the b
 }
 
 case "${1:-}" in
-  check)   check; exit ;;
+  check)   # quiet for the bar (status); a person in a terminal gets an answer either way
+           if check; then exit 0; fi
+           [ -t 1 ] && echo "Retro Orbit $(cat "$RD/VERSION" 2>/dev/null) is up to date (or GitHub couldn't be reached)."
+           exit 1 ;;
   status)  status; exit ;;
   migrate) migrate; exit ;;
   "") ;;

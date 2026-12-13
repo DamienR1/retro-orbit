@@ -1,5 +1,5 @@
 """ASCII ringed planet shared by the retro design: the still wallpaper (variants/make_retro.py)
-and the animated wallpaper (live-wallpaper.sh, through ascii_planet_loop.py).
+and the premade retro animated-wallpaper loops (wallpapers/live/*-ascii.mp4).
 
 One full turn is 2*pi of phase: the surface and both ring bands come back to where they
 started, so frames 0 .. N-1 with phase = 0.4 + 2*pi*i/N loop without a seam.

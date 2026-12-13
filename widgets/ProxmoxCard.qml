@@ -45,7 +45,7 @@ Card {
         wrapMode: Text.WordWrap
         font.pixelSize: 13
         text: root.p.error ? root.p.error
-            : root.p.configured === false ? "Link a node: put user@host of a Proxmox node in ~/.config/retro-orbit/proxmox.host (ssh key login)"
+            : root.p.configured === false ? "Not connected · SUPER+SPACE → Tools"
             : "Contacting cluster…"
     }
 
@@ -104,7 +104,6 @@ Card {
         Tile { label: "BACKUP"; value: root.ready ? root.backupText(root.p.backup) : ""; lit: root.ready && !!root.p.backup && !root.p.backup.ok }
     }
     // retro face: one block per node with ■ cpu / ram meters, guests / disk / backup line
-    frame: Theme.accent2
     badge: !ready ? "" : p.quorate ? "QUORUM OK · " + p.online + "/" + p.total : "NO QUORUM"
     badgeFg: Theme.panel
     badgeBg: ready && p.quorate && p.online === p.total ? Theme.accent2 : Theme.warn
@@ -115,7 +114,7 @@ Card {
                 visible: !root.ready
                 Layout.fillWidth: true; Layout.maximumWidth: 224; wrapMode: Text.Wrap
                 text: A.c(root.tc.m, root.p.error ? root.p.error
-                    : root.p.configured === false ? "link a node: put user@host of a Proxmox node in ~/.config/retro-orbit/proxmox.host (ssh key login)"
+                    : root.p.configured === false ? "not connected · SUPER+SPACE → Tools"
                     : "contacting cluster…")
             }
             Repeater {

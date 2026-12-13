@@ -8,22 +8,36 @@ cfg="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/rofi/config.rasi"; [ -f "$cfg" ] || 
 pkill -x rofi && exit 0
 route="${1:-root}"
 
+label_of() {  # label_of <label> <cmd> → what the row shows (toggles carry their state, submenus a ›)
+  case "$2" in
+    "retro-orbit toggle "*) printf '%s: %s' "$1" "$(retro-orbit toggle status "${2##* }")" ;;
+    @*) printf '%s  ›' "$1" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
 while :; do
   entries="$(grep -v '^#' "$RD/menu.tsv" | awk -F'|' -v r="$route" '$1==r')"
   [ -n "$entries" ] || { echo "No menu route: $route"; exit 1; }
-  labels=""
+  labels=""; cmds=""
   while IFS='|' read -r _ label cmd; do
-    case "$cmd" in
-      "retro-orbit toggle "*) label="$label: $(retro-orbit toggle status "${cmd##* }")" ;;
-      @*) label="$label  ›" ;;
-    esac
-    labels+="$label"$'\n'
+    labels+="$(label_of "$label" "$cmd")"$'\n'; cmds+="$cmd"$'\n'
   done <<< "$entries"
-  [ "$route" = root ] || labels+="‹ Back"$'\n'
-  lines="$(printf '%s' "$labels" | grep -c '')"; [ "$lines" -gt 14 ] && lines=14   # every entry visible, no scrolling
+  lines="$(printf '%s' "$labels" | grep -c '')"
+  if [ "$route" = root ]; then
+    # every submenu entry too, under the first screen: typing finds a setting wherever it lives
+    while IFS='|' read -r r label cmd; do
+      [ "$r" = root ] && continue
+      sec="$(grep -v '^#' "$RD/menu.tsv" | awk -F'|' -v r="@$r" '$1=="root" && $3==r {print $2}' | sed 's/^[^ ]* *//')"
+      labels+="$(label_of "$label" "$cmd")   · ${sec:-$r}"$'\n'; cmds+="$cmd"$'\n'
+    done < <(grep -v '^#' "$RD/menu.tsv" | grep -v '^$')
+  else
+    labels+="‹ Back"$'\n'; cmds+=$'\n'; lines=$((lines + 1))
+  fi
+  [ "$lines" -gt 14 ] && lines=14
   n="$(printf '%s' "$labels" | rofi -dmenu -i -format i -l "$lines" -p "Retro Orbit" ${cfg:+-config "$cfg"})" || exit 0
   [ -n "$n" ] || exit 0
-  cmd="$(printf '%s\n' "$entries" | sed -n "$((n + 1))p" | cut -d'|' -f3-)"
+  cmd="$(printf '%s' "$cmds" | sed -n "$((n + 1))p")"
   if [ -z "$cmd" ]; then route=root; continue; fi   # ‹ Back
   case "$cmd" in
     @*) route="${cmd#@}"; continue ;;

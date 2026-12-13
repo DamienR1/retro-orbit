@@ -14,7 +14,7 @@ appearance|Theme…|retro-orbit theme pick
 appearance|Design: retro|retro-orbit theme design retro
 appearance|Design: new age|retro-orbit theme design new-age
 appearance|Bar layout…|retro-orbit bar layout
-appearance|Desktop widgets…|$RT --widgets
+appearance|Pick widget cards…|$RT --widgets
 appearance|Clock: 12-hour|retro-orbit bar clock 12
 appearance|Clock: 24-hour|retro-orbit bar clock 24
 appearance|Windows: slightly see-through when unfocused|$RT --opacity default
@@ -26,6 +26,7 @@ toggles|Stay awake|retro-orbit toggle idle
 toggles|Hide bar on empty workspaces|retro-orbit toggle autohide
 toggles|Sound effects|retro-orbit toggle sounds
 toggles|Desktop widgets|retro-orbit toggle widgets
+toggles|Black background behind windows|retro-orbit toggle blackout
 toggles|Animated wallpaper|retro-orbit toggle live
 toggles|Screensaver|retro-orbit toggle screensaver
 capture|Area|retro-orbit capture area
@@ -38,17 +39,19 @@ capture|Record the screen (again: stop)|retro-orbit capture record screen
 tools|Set a reminder…|retro-orbit reminder
 tools|Waiting reminders|retro-orbit reminder list
 tools|Clear reminders|retro-orbit reminder clear
+tools|Connect the Proxmox widget…|retro-orbit proxmox
 tools|Time, battery and weather|retro-orbit notice
 install|Apps and AI tools…|retro-orbit app install
 install|Web app…|retro-orbit app web
 remove|Apps and AI tools…|retro-orbit app remove
 remove|Web app…|retro-orbit app web-remove
+setup|Location (weather and ISS)…|retro-orbit widgets location
+setup|Calendar link (iCal)…|retro-orbit widgets calendar
 setup|Keybinds|$BIN/keyhints.sh
 setup|Edit my settings (user.lua)|kitty -e ${EDITOR:-nano} $HOME/.config/hypr/user.lua
 setup|Edit monitors (monitors.lua)|kitty -e ${EDITOR:-nano} $HOME/.config/hypr/monitors.lua
 setup|Clipboard history|$RD/clipboard.sh
-system|Update everything|retro-orbit update
-system|Screensaver|retro-orbit system screensaver
+system|Start the screensaver now|retro-orbit system screensaver
 system|Lock|retro-orbit system lock
 system|Log out|retro-orbit system logout
 system|Reboot|retro-orbit system reboot

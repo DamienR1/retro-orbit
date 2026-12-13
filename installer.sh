@@ -66,7 +66,7 @@ d() { local s="$1"; shift
 on() { [ "${PICK[$1]}" = 1 ] && echo on || echo off; }
 declare -A LABEL=([widgets]="widgets" [live]="animated wallpaper" [anim]="animations" [solid]="solid windows" [autohide]="auto-hide bar"
   [clock24]="24-hour clock" [sounds]="UI sounds" [fuel]="battery alerts" [login]="login screen" [apps]="GTK/Qt apps" [grub]="GRUB menu"
-  [splash]="boot splash" [logo]="boot logo" [nvidia]="NVIDIA driver" [snapshots]="snapshots" [starship]="starship" [fetch]="orbit-fetch" [pokefetch]="pokéfetch" [spotify]="Spicetify" [vencord]="Vencord" [steam]="Millennium")
+  [splash]="boot splash" [logo]="boot logo" [nvidia]="NVIDIA driver" [snapshots]="snapshots" [starship]="starship" [fetch]="orbit-fetch" [pokefetch]="pokéfetch" [spotify]="Spotify + Spicetify" [vencord]="Vesktop + Vencord" [obsidian]="Obsidian theme" [steam]="Millennium")
 
 # ---- pre-flight: what this PC has decides which options make sense
 NET="no"; curl -fsI --max-time 5 https://archlinux.org >/dev/null 2>&1 && NET="yes"
@@ -76,12 +76,14 @@ GRUB="no"; { [ -d /boot/grub ] || command -v grub-mkconfig >/dev/null 2>&1; } &&
 GPU=""; for v in /sys/bus/pci/devices/*/vendor; do [ "$(cat "$v")" = 0x10de ] && case "$(cat "${v%vendor}class")" in 0x03*) GPU=nvidia ;; esac; done
 BAT="no"; ls /sys/class/power_supply/*/type 2>/dev/null | xargs -r cat | grep -q Battery && BAT="yes"
 HYPR="not yet (setup installs it)"; command -v Hyprland >/dev/null 2>&1 && HYPR="$(Hyprland --version 2>/dev/null | head -1 | cut -c1-40)"
+# disk encryption: LUKS under / (dm-crypt). It can only be set up when Arch is installed (archinstall: Disk encryption)
+LUKS="no"; [ "$(lsblk -no TYPE "$(findmnt -no SOURCE / 2>/dev/null | sed 's/\[.*//')" -s 2>/dev/null | grep -c crypt)" -gt 0 ] && LUKS="yes"
 SNAP_OK=0; [ "$FS" = btrfs ] && [ "$GRUB" = yes ] && SNAP_OK=1
 
 declare -A PICK=(
   [widgets]=1 [live]=0 [anim]=1 [solid]=1 [autohide]=0 [clock24]=1 [sounds]=1 [fuel]="$([ "$BAT" = yes ] && echo 1 || echo 0)"
   [login]=1 [apps]=1 [grub]="$([ "$GRUB" = yes ] && echo 1 || echo 0)" [splash]=1 [logo]=0 [snapshots]="$SNAP_OK" [nvidia]="$([ "$GPU" = nvidia ] && echo 1 || echo 0)"
-  [starship]=1 [fetch]=1 [pokefetch]=0 [spotify]=0 [vencord]=0 [steam]=0
+  [starship]=1 [fetch]=1 [pokefetch]=0 [spotify]=0 [vencord]=0 [obsidian]=1 [steam]=0
 )
 THEME=orbit; DESIGN=retro; LAYOUT=btop; FETCH=orbit
 # catalogs from the repo (apps.list, ai.list): key | label | repo pkgs | AUR pkgs | default | services
@@ -117,20 +119,21 @@ while :; do
   GRUB ............ $GRUB
   battery ......... $BAT
   NVIDIA GPU ...... $([ "$GPU" = nvidia ] && echo yes || echo no)
+  disk encryption . $([ "$LUKS" = yes ] && echo 'yes (LUKS)' || echo 'no — needs a reinstall, see README')
   Hyprland ........ $HYPR
 
   Setup installs Hyprland and about 60 packages from the Arch
   repos, plus wlogout from the AUR. Pick what you want on the
   next screens, then review everything before anything installs.
 
-  Keys: arrows move · SPACE checks · TAB buttons · ENTER next" 19 70 && i=1 || exit 0
+  Keys: arrows move · SPACE checks · TAB buttons · ENTER next" 21 70 && i=1 || exit 0
     [ "$NET" = yes ] || { dialog --msgbox "No internet: connect first (nmtui or iwctl), then run this again." 6 60; exit 1; }
     ;;
   theme)
     items=(); for t in "orbit:navy + orange" "expedition:blue + sunset" "red-planet:navy + mars red" "nebula:deep purple" \
       "aurora:forest green" "earthrise:ocean + land" "solar:golden yellow" "stardust:bubblegum pink" "eclipse:black + white"; do
       items+=("${t%%:*}" "${t#*:}" "$([ "${t%%:*}" = "$THEME" ] && echo on || echo off)"); done
-    r="$(d $i --title " theme " --radiolist "Color theme (switch any time later with SUPER+W):" 17 60 9 "${items[@]}")" \
+    r="$(d $i --title " theme " --radiolist "Color theme (switch later: SUPER+SPACE → Appearance):" 17 60 9 "${items[@]}")" \
       && { THEME="$r"; i=$((i+1)); } || i=$((i-1)) ;;
   design)
     r="$(d $i --title " design " --radiolist "Look of the bar, menus, lock and login screens:" 10 64 2 \
@@ -176,13 +179,14 @@ while :; do
     FETCH="$r"; PICK[fetch]=0; PICK[pokefetch]=0
     case "$FETCH" in orbit) PICK[fetch]=1 ;; poke) PICK[pokefetch]=1 ;; esac
     need() { [ "${PICK[app_$1]:-0}" = 1 ] || command -v "$2" >/dev/null 2>&1 || echo " - $3 not picked"; }
-    K="starship spotify vencord steam"
+    K="starship spotify vencord obsidian steam"
     r="$(d $i --separate-output --title " extras " --checklist \
-"Note: Spicetify, Vencord and Millennium only theme apps you have:
-they require Spotify, Discord and Steam respectively (apps step)." 15 78 4 \
+"Each one installs the app and its themer, and turns the theme on.
+Millennium needs Steam (apps step)." 16 78 5 \
       starship "starship shell prompt in theme colors" "$(on starship)" \
-      spotify  "Spicetify: Spotify theme$(need spotify spotify-launcher Spotify)" "$(on spotify)" \
-      vencord  "Vencord: Discord theme$(need discord discord Discord)" "$(on vencord)" \
+      spotify  "Spotify + Spicetify, themed" "$(on spotify)" \
+      vencord  "Vesktop: Discord with Vencord, themed" "$(on vencord)" \
+      obsidian "Obsidian theme (every vault)$(need obsidian obsidian Obsidian)" "$(on obsidian)" \
       steam    "Millennium: Steam theme$(need steam steam Steam)" "$(on steam)")" || continue
     set_checks "$K" "$r"; i=$((i+1)) ;;
   apps)
@@ -206,7 +210,7 @@ each tool signs in or picks its provider the first time you run it." 20 76 9 "${
     app_list=""; for a in $APP_KEYS; do [ "${PICK[app_$a]}" = 1 ] && app_list+="${LABEL[app_$a]%% (*} · "; done
     for a in $AI_KEYS; do [ "${PICK[ai_$a]}" = 1 ] && app_list+="${LABEL[ai_$a]%%[:(]*} · "; done
     app_list="${app_list% · }"
-    for k in widgets live anim solid autohide clock24 sounds fuel login apps grub splash logo snapshots starship fetch pokefetch spotify vencord steam; do
+    for k in widgets live anim solid autohide clock24 sounds fuel login apps grub splash logo snapshots starship fetch pokefetch spotify vencord obsidian steam; do
       [ "${PICK[$k]}" = 1 ] && yes_list+="${LABEL[$k]} · " || no_list+="${LABEL[$k]} · "; done
     yes_list="${yes_list% · }"; no_list="${no_list% · }"
     d $i --title " review " --yes-label "Install" --no-label "Back" --yesno \

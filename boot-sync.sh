@@ -23,9 +23,11 @@ render() {  # render <template> <out>, using the palette variables already loade
 
 # loop so a theme picked while a rebuild is running still gets applied
 for _ in 1 2 3 4 5; do
-  want="$(head -n1 "$REQ" 2>/dev/null | tr -cd 'a-z-')"
+  read -r want design _ < <(head -n1 "$REQ" 2>/dev/null)   # "<theme> <design>", each checked below
+  want="$(printf '%s' "${want:-}" | tr -cd 'a-z-')"; design="$(printf '%s' "${design:-}" | tr -cd 'a-z-')"
   [ -n "$want" ] && [ -f "$SHARE/themes/$want.palette" ] || exit 0
-  [ "$want" = "$(cat "$STATE/current" 2>/dev/null)" ] && exit 0
+  base="$SHARE"; [ -n "$design" ] && [ -d "$SHARE/design/$design/boot" ] && base="$SHARE/design/$design"
+  [ "$want $design" = "$(cat "$STATE/current" 2>/dev/null)" ] && exit 0
 
   echo "Applying boot screens for: $want (was: $(cat "$STATE/current" 2>/dev/null || echo none))"
   if (
@@ -33,11 +35,11 @@ for _ in 1 2 3 4 5; do
        # shellcheck source=/dev/null
        . "$SHARE/themes/$want.palette"
        set +a
-       render "$SHARE/templates/grub-theme.txt" "$STATE/grub-theme.txt"
-       bash "$SHARE/boot-apply.sh" apply "$SHARE" "$FILE" "$STATE/grub-theme.txt" \
+       render "$base/templates/grub-theme.txt" "$STATE/grub-theme.txt"
+       bash "$SHARE/boot-apply.sh" apply "$base" "$FILE" "$STATE/grub-theme.txt" \
          "$(tr -cd 'a-z,' < "$SHARE/parts" 2>/dev/null || echo grub,splash,logo)"
      ); then
-    echo "$want" > "$STATE/current"
+    echo "$want $design" > "$STATE/current"
   else
     echo "Boot screen update failed for $want (see: journalctl -u retro-orbit-boot)" >&2
     exit 1

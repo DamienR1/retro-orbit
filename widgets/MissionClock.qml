@@ -47,7 +47,6 @@ Card {
         Tile { label: "LAUNCHED"; value: root.launch ? Qt.formatDate(root.launchDate, "dd MMM") : "—"; lit: true }
     }
     // retro face: block-digit time, date, sol / week / launch table
-    frame: Theme.accent
     badge: "DAY " + pad3(Math.max(1, missionDay))
     badgeFg: Theme.accent
     retro: Component {
