@@ -39,8 +39,9 @@ pacman -S --needed --noconfirm snapper snap-pac grub-btrfs inotify-tools
 
 echo "== snapper config"
 if [ ! -f "$SNAP_CFG" ]; then
+  # archinstall's btrfs layout mounts its own @.snapshots there: set it aside for create-config, mount it again below
+  mountpoint -q /.snapshots && umount /.snapshots
   [ -e /.snapshots ] && ! mountpoint -q /.snapshots && rmdir /.snapshots 2>/dev/null || true
-  mountpoint -q /.snapshots && { echo "/.snapshots is already a mount but snapper has no config — fix by hand. Stopping."; exit 1; }
   snapper -c root create-config /
   # create-config makes an empty /.snapshots subvolume nested inside the root subvolume; a rollback
   # replaces the root subvolume, so swap it for a top-level @snapshots that survives the swap
@@ -54,7 +55,8 @@ fi
 echo "== @snapshots subvolume + /.snapshots mount"
 TOP="$(mktemp -d)"
 mount -o subvolid=5 "UUID=$ROOT_UUID" "$TOP"
-[ -d "$TOP/@snapshots" ] || btrfs subvolume create "$TOP/@snapshots"
+# (an fstab line for /.snapshots already, e.g. archinstall's @.snapshots: keep using that one)
+grep -Eq '^[^#]*[[:space:]]/\.snapshots[[:space:]]' /etc/fstab || [ -d "$TOP/@snapshots" ] || btrfs subvolume create "$TOP/@snapshots"
 umount "$TOP"; rmdir "$TOP"
 mkdir -p /.snapshots
 if ! grep -Eq '^[^#]*[[:space:]]/\.snapshots[[:space:]]' /etc/fstab; then
