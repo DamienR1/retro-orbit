@@ -34,15 +34,15 @@
 "network#retro": {
 	"interval": 1,
 	"format": "{ifname}",
-	"format-wifi": "󰇚 {bandwidthDownBytes}",
-	"format-ethernet": "󰇚 {bandwidthDownBytes}",
+	"format-wifi": "󰇚 {bandwidthDownBytes}  󰕒 {bandwidthUpBytes}",
+	"format-ethernet": "󰇚 {bandwidthDownBytes}  󰕒 {bandwidthUpBytes}",
 	"format-disconnected": "󰌙 offline",
 	"format-linked": "󰈁 {ifname} (No IP)",
 	"tooltip-format-wifi": "{essid} {icon} {signalStrength}%\n{ipaddr}\n↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
 	"tooltip-format-ethernet": "{ifname} 󰌘 {ipaddr}\n↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
 	"tooltip-format-disconnected": "󰌙 Disconnected",
 	"format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
-	"min-length": 11,
+	"min-length": 24,
 	"align": 0.5,
 	"on-click-right": "kitty -e nmtui"
 },
@@ -136,8 +136,8 @@
 "battery#patch": { "states": { "warning": 30, "critical": 15 }, "format": "{icon} {capacity}%", "format-charging": " {capacity}%",
 	"format-plugged": "󱘖 {capacity}%", "format-icons": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
 	"tooltip-format": "{timeTo} {power}w", "on-click-right": "$HOME/.config/retro-orbit/bin/power-menu.sh" },
-"network#patch": { "interval": 1, "format-wifi": "󰇚 {bandwidthDownBytes}",
-	"format-ethernet": "󰇚 {bandwidthDownBytes}", "format-disconnected": "󰌙 offline",
+"network#patch": { "interval": 1, "format-wifi": "󰇚 {bandwidthDownBytes} 󰕒 {bandwidthUpBytes}",
+	"format-ethernet": "󰇚 {bandwidthDownBytes} 󰕒 {bandwidthUpBytes}", "format-disconnected": "󰌙 offline",
 	"tooltip-format-wifi": "{essid} {signalStrength}%\n{ipaddr}\n↓{bandwidthDownBytes} ↑{bandwidthUpBytes}", "on-click-right": "kitty -e nmtui" },
 
   "hyprland/workspaces#patch": {
@@ -165,8 +165,8 @@
   "network#btop": {
     "interval": 2,
     "format": "<span color='{{COOL}}'>net</span> offline",
-    "format-wifi": "<span color='{{COOL}}'>net</span> ↓{bandwidthDownBytes}",
-    "format-ethernet": "<span color='{{COOL}}'>net</span> ↓{bandwidthDownBytes}",
+    "format-wifi": "<span color='{{COOL}}'>net</span> ↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
+    "format-ethernet": "<span color='{{COOL}}'>net</span> ↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
     "tooltip-format-wifi": "{essid} {signalStrength}%\n{ipaddr}\n↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
     "tooltip-format-ethernet": "{ifname} {ipaddr}\n↓{bandwidthDownBytes} ↑{bandwidthUpBytes}"
   },
