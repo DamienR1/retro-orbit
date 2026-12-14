@@ -1,0 +1,27 @@
+#!/bin/bash
+# orbit-bar <sticker|islands|patches|btop|panels|omarchy|next>: switch the bar's look.
+# The Retro Orbit bar (orbit.bar) watches ~/.config/omarchy/orbit-bar-style and
+# restyles live; "omarchy" draws it exactly like Omarchy's own bar.
+set -euo pipefail
+
+styles=(sticker islands patches btop panels omarchy)
+file=$HOME/.config/omarchy/orbit-bar-style
+pick=${1:-}
+
+if [[ $pick == next ]]; then
+  current=$(cat "$file" 2>/dev/null || echo omarchy)
+  pick=${styles[0]}
+  for i in "${!styles[@]}"; do
+    [[ $current == "${styles[$i]}" ]] && pick=${styles[$(( (i + 1) % ${#styles[@]} ))]}
+  done
+fi
+[[ " ${styles[*]} " == *" $pick "* ]] || { echo "Usage: orbit-bar <${styles[*]// /|}|next>" >&2; exit 1; }
+
+echo "$pick" >"$file"
+
+# Only the first time: make orbit.bar the active bar. Omarchy 4.6.1 leaves a
+# freshly swapped-in bar empty until the shell restarts, so restart once here.
+if [[ $(jq -r '.bar.id // ""' "$HOME/.config/omarchy/shell.json" 2>/dev/null) != orbit.bar ]]; then
+  omarchy bar use orbit.bar >/dev/null
+  omarchy-restart-shell >/dev/null 2>&1
+fi

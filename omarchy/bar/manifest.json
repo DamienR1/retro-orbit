@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "orbit.bar",
+  "name": "Retro Orbit",
+  "version": "1.1.0",
+  "author": "Retro Orbit (fork of the Omarchy bar)",
+  "license": "MIT",
+  "description": "The Omarchy bar with the Retro Orbit looks: sticker, islands, patches, btop, panels (switch with orbit-bar)",
+  "kinds": ["bar"],
+  "entryPoints": { "bar": "Bar.qml" },
+  "omarchy": { "clonedFrom": "omarchy.bar" }
+}

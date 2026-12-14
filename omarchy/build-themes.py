@@ -103,12 +103,20 @@ def colors_toml(p):
     return "\n".join(lines) + "\n"
 
 
+def shell_toml(p):
+    """Sticker-bar colors for the Retro Orbit bars (omarchy/bar), read by the shell as orbit.<key>."""
+    keys = {"bar-bg": "BAR_BG", "bar-fg": "BAR_FG", "outline": "BAR_OUTLINE",
+            "s1": "STRIPE1", "s2": "STRIPE2", "s3": "STRIPE3", "s4": "STRIPE4"}
+    return "[orbit]\n" + "".join(f'{k} = "{p[v].lower()}"\n' for k, v in keys.items() if v in p)
+
+
 def build(name):
     p = palette(os.path.join(REPO, "themes", name + ".palette"))
     d = os.path.join(OUT, "retro-" + name)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(os.path.join(d, "backgrounds"))
     open(os.path.join(d, "colors.toml"), "w", encoding="utf-8").write(colors_toml(p))
+    open(os.path.join(d, "shell.toml"), "w", encoding="utf-8").write(shell_toml(p))
     # backgrounds sort by name: the first one is what the theme opens with
     src = [(os.path.join(REPO, "wallpapers", name + ".png"), "1-new-age.png"),
            (os.path.join(REPO, "variants", "retro", "wallpapers", name + ".png"), "2-retro.png"),
