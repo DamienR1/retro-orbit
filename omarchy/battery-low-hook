@@ -1,0 +1,6 @@
+#!/bin/bash
+# Retro Orbit battery-low hook (installed as ~/.config/omarchy/hooks/battery-low.d/50-retro-orbit).
+# Omarchy runs it, with the battery percentage, right after its own warning ("Time to recharge!").
+# This swaps that card for a plain "Low battery" in the same Omarchy notification style.
+omarchy-notification-dismiss "$(omarchy-i18n battery.lowTitle)" >/dev/null 2>&1
+omarchy-notification-send -g 󱐋 -u normal "Low battery" -i battery-caution -t 30000

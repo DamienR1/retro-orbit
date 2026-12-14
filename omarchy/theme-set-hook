@@ -1,0 +1,35 @@
+#!/bin/bash
+# Retro Orbit theme-set hook (installed as ~/.config/omarchy/hooks/theme-set.d/50-retro-orbit).
+# Omarchy runs it after every theme switch. A retro-* theme carries a retro-orbit/ folder
+# (build-themes.py) with the starship prompt and the fastfetch colors orbit-fetch reads;
+# this copies them in. On any other theme, the prompt you had before goes back.
+#   starship: replaced only while ~/.config/starship.toml is ours (first line "# Retro Orbit prompt")
+#   or the first time, when yours is saved to ~/.config/retro-orbit/starship.toml.orig.
+#   Delete that first line to keep your own edits through theme switches.
+set -u
+theme=$HOME/.local/state/omarchy/current/theme
+src=$theme/retro-orbit
+[[ -d $src ]] || src=$HOME/.config/omarchy/themes/${1:-}/retro-orbit
+saved=$HOME/.config/retro-orbit/starship.toml.orig
+star=$HOME/.config/starship.toml
+ours() { [[ -f $star ]] && head -n1 "$star" | grep -q '^# Retro Orbit prompt'; }
+
+if [[ -d $src ]]; then
+  if [[ ! -e $star ]] || ours; then
+    cp -f "$src/starship.toml" "$star"
+  elif [[ ! -e $saved ]]; then
+    mkdir -p "${saved%/*}"
+    cp -f "$star" "$saved"
+    cp -f "$src/starship.toml" "$star"
+  fi
+  mkdir -p "$HOME/.config/fastfetch"
+  cp -f "$src/fastfetch.jsonc" "$HOME/.config/fastfetch/retro-orbit.jsonc"
+elif ours && [[ -f $saved ]]; then
+  cp -f "$saved" "$star"
+fi
+
+# Discord, Steam and Spotify colors, in the background so the switch isn't held up
+# (install-omarchy.sh fills in the repo's path)
+repo="@REPO@"
+[[ -x $repo/omarchy/app-themes.sh ]] && setsid -f "$repo/omarchy/app-themes.sh" </dev/null >/dev/null 2>&1
+exit 0

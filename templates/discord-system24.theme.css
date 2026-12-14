@@ -1,0 +1,64 @@
+/**
+ * @name Retro Orbit colors for system24
+ * @description Only the colors of the Retro Orbit theme ({{LABEL}}), for use with refact0r's system24. Turn on system24 as well; this changes nothing but its color variables. Generated: edit ~/.config/retro-orbit/templates/discord-system24.theme.css instead.
+ * @author drohrman
+ * @version 1.0.0
+ */
+
+/* html:root outranks system24's :root, so these win whichever theme Vencord loads first */
+html:root {
+    --colors: on;
+
+    /* text */
+    --text-0: {{ON_ACCENT}}; /* text on colored elements */
+    --text-1: {{FG}};
+    --text-2: {{FG}};
+    --text-3: color-mix(in oklch, {{FG}} 88%, {{BG}});
+    --text-4: {{COOL}};
+    --text-5: color-mix(in oklch, {{FG}} 45%, {{BG}});
+
+    /* backgrounds */
+    --bg-1: {{MUTED}};
+    --bg-2: color-mix(in oklch, {{BG2}} 60%, {{MUTED}});
+    --bg-3: {{BG2}};
+    --bg-4: {{BG}};
+    --hover: rgba({{MUTED_RGBC}}, 0.35);
+    --active: rgba({{MUTED_RGBC}}, 0.55);
+    --active-2: rgba({{MUTED_RGBC}}, 0.75);
+    --message-hover: var(--hover);
+
+    /* accents */
+    --accent-1: {{ACCENT2}};
+    --accent-2: {{ACCENT}};
+    --accent-3: {{ACCENT}};
+    --accent-4: color-mix(in oklch, {{ACCENT}} 88%, white);
+    --accent-5: color-mix(in oklch, {{ACCENT}} 85%, black);
+    --accent-new: {{WARN}};
+
+    /* the five named colors, each in five steps, from the theme's own */
+    --red-1: oklch(from {{WARN}} calc(l + 0.10) c h);
+    --red-2: oklch(from {{WARN}} calc(l + 0.05) c h);
+    --red-3: {{WARN}};
+    --red-4: oklch(from {{WARN}} calc(l - 0.05) c h);
+    --red-5: oklch(from {{WARN}} calc(l - 0.10) c h);
+    --green-1: oklch(from {{COOL}} calc(l + 0.05) c 155);
+    --green-2: oklch(from {{COOL}} l c 155);
+    --green-3: oklch(from {{COOL}} calc(l - 0.05) c 155);
+    --green-4: oklch(from {{COOL}} calc(l - 0.10) c 155);
+    --green-5: oklch(from {{COOL}} calc(l - 0.15) c 155);
+    --blue-1: oklch(from {{COOL}} calc(l + 0.05) c h);
+    --blue-2: {{COOL}};
+    --blue-3: oklch(from {{COOL}} calc(l - 0.05) c h);
+    --blue-4: oklch(from {{COOL}} calc(l - 0.10) c h);
+    --blue-5: oklch(from {{COOL}} calc(l - 0.15) c h);
+    --yellow-1: oklch(from {{ACCENT2}} calc(l + 0.05) c h);
+    --yellow-2: {{ACCENT2}};
+    --yellow-3: oklch(from {{ACCENT2}} calc(l - 0.05) c h);
+    --yellow-4: oklch(from {{ACCENT2}} calc(l - 0.10) c h);
+    --yellow-5: oklch(from {{ACCENT2}} calc(l - 0.15) c h);
+    --purple-1: oklch(from {{ACCENT}} calc(l + 0.05) c h);
+    --purple-2: {{ACCENT}};
+    --purple-3: oklch(from {{ACCENT}} calc(l - 0.05) c h);
+    --purple-4: oklch(from {{ACCENT}} calc(l - 0.10) c h);
+    --purple-5: oklch(from {{ACCENT}} calc(l - 0.15) c h);
+}

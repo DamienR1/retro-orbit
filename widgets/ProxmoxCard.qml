@@ -45,7 +45,7 @@ Card {
         wrapMode: Text.WordWrap
         font.pixelSize: 13
         text: root.p.error ? root.p.error
-            : root.p.configured === false ? "Not connected · SUPER+SPACE → Tools"
+            : root.p.configured === false ? (Theme.omarchy ? "Not connected · menu → Setup → Retro Orbit" : "Not connected · SUPER+SPACE → Tools")
             : "Contacting cluster…"
     }
 
@@ -114,7 +114,7 @@ Card {
                 visible: !root.ready
                 Layout.fillWidth: true; Layout.maximumWidth: 224; wrapMode: Text.Wrap
                 text: A.c(root.tc.m, root.p.error ? root.p.error
-                    : root.p.configured === false ? "not connected · SUPER+SPACE → Tools"
+                    : root.p.configured === false ? (Theme.omarchy ? "not connected · menu → setup → retro orbit" : "not connected · SUPER+SPACE → Tools")
                     : "contacting cluster…")
             }
             Repeater {

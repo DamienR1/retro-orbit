@@ -104,10 +104,32 @@ def colors_toml(p):
 
 
 def shell_toml(p):
-    """Sticker-bar colors for the Retro Orbit bars (omarchy/bar), read by the shell as orbit.<key>."""
+    """Retro Orbit colors for the bar (omarchy/bar) and desktop widgets (omarchy/widgets), read by the shell as orbit.<key>."""
     keys = {"bar-bg": "BAR_BG", "bar-fg": "BAR_FG", "outline": "BAR_OUTLINE",
-            "s1": "STRIPE1", "s2": "STRIPE2", "s3": "STRIPE3", "s4": "STRIPE4"}
+            "s1": "STRIPE1", "s2": "STRIPE2", "s3": "STRIPE3", "s4": "STRIPE4",
+            # desktop widgets (omarchy/widgets/Theme.qml)
+            "panel": "LAUNCHER_BG", "ink": "LAUNCHER_FG", "deep": "INPUT_BG", "accent-ink": "ON_ACCENT",
+            "accent2": "ACCENT2", "cool": "COOL", "warn": "WARN",
+            # the retro design's cards (dark btop boxes, like variants/retro/templates/widgets-theme.qml)
+            "bg": "BG", "bg2": "BG2", "fg": "FG", "muted": "MUTED"}
     return "[orbit]\n" + "".join(f'{k} = "{p[v].lower()}"\n' for k, v in keys.items() if v in p)
+
+
+def render(template, p):
+    """A Retro Orbit template with {{KEY}}, {{KEY_HEX}}, {{KEY_RGB}} and {{KEY_RGBC}}
+    filled from the palette, as retro-theme.sh's render() does."""
+    t = open(os.path.join(REPO, "templates", template), encoding="utf-8").read()
+    vals = dict(p)
+    vals.setdefault("FONT", "JetBrainsMono Nerd Font")
+    def fill(m):
+        key, kind = m.group(1), m.group(2)
+        v = vals.get(key, "#000000" if kind else "")
+        if not kind:
+            return v
+        h = v.lstrip("#")
+        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+        return {"_HEX": h, "_RGB": "%d;%d;%d" % (r, g, b), "_RGBC": "%d,%d,%d" % (r, g, b)}[kind]
+    return re.sub(r"\{\{([A-Z0-9]+(?:_[A-Z0-9]+)*?)(_HEX|_RGBC|_RGB)?\}\}", fill, t)
 
 
 def build(name):
@@ -117,6 +139,10 @@ def build(name):
     os.makedirs(os.path.join(d, "backgrounds"))
     open(os.path.join(d, "colors.toml"), "w", encoding="utf-8").write(colors_toml(p))
     open(os.path.join(d, "shell.toml"), "w", encoding="utf-8").write(shell_toml(p))
+    # the starship prompt and orbit-fetch's colors, copied in by the theme-set hook (omarchy/theme-set-hook)
+    os.makedirs(os.path.join(d, "retro-orbit"))
+    for tpl, out in (("starship.toml", "starship.toml"), ("fastfetch.jsonc", "fastfetch.jsonc")):
+        open(os.path.join(d, "retro-orbit", out), "w", encoding="utf-8").write(render(tpl, dict(p, NAME=name)))
     # backgrounds sort by name: the first one is what the theme opens with
     src = [(os.path.join(REPO, "wallpapers", name + ".png"), "1-new-age.png"),
            (os.path.join(REPO, "variants", "retro", "wallpapers", name + ".png"), "2-retro.png"),

@@ -1,0 +1,117 @@
+#!/bin/bash
+# Retro Orbit on Omarchy: set up the desktop widgets' data, and the blackout.
+# In the Omarchy menu under Setup → Retro Orbit (install-omarchy.sh adds the entries).
+#   orbit-setup location               search a place: the weather and ISS cards use it (Omarchy's weather too)
+#   orbit-setup calendar               paste a private iCal link for the calendar card, or remove it
+#   orbit-setup proxmox                connect the Proxmox card to a node over ssh (opens a terminal)
+#   orbit-setup blackout on|off|toggle black background behind windows
+set -uo pipefail
+
+RD=$HOME/.config/retro-orbit
+mkdir -p "$RD"
+note() { omarchy-notification-send -g 󰖟 -u normal "$@" >/dev/null 2>&1 || true; }
+refresh() { omarchy-shell orbit-widgets refresh >/dev/null 2>&1 || true; }
+show_card() {  # unhide a card in place, keeping the widgets' file watch
+  [[ -f $RD/widgets-hidden ]] || return 0
+  grep -vx "$1" "$RD/widgets-hidden" >"$RD/widgets-hidden.tmp"
+  cat "$RD/widgets-hidden.tmp" >"$RD/widgets-hidden"
+  rm -f "$RD/widgets-hidden.tmp"
+}
+
+location() {
+  local q json n rows pick i lat lon name cc
+  q=$(omarchy-menu-input "City (now: $(omarchy-weather-location 2>/dev/null || echo none))") || exit 0
+  q=${q//$'\n'/}
+  [[ -n $q ]] || exit 0
+  json=$(curl -fsS --max-time 10 -G https://geocoding-api.open-meteo.com/v1/search \
+    --data-urlencode "name=$q" -d count=8 -d language=en -d format=json) ||
+    { note "Location" "Couldn't reach the place search. Check the internet connection."; exit 1; }
+  n=$(jq '.results | length' <<<"$json" 2>/dev/null)
+  [[ $n =~ ^[1-9][0-9]*$ ]] || { note "Location" "No place called \"$q\" found."; exit 1; }
+  mapfile -t rows < <(jq -r '.results[] | [.name, .admin1, .country] | map(select(. != null and . != "")) | join(", ")' <<<"$json")
+  pick=$(omarchy-menu-select "Which one" "${rows[@]}" -- --width 700) || exit 0
+  for i in "${!rows[@]}"; do [[ ${rows[$i]} == "$pick" ]] && break; done
+  [[ ${rows[$i]} == "$pick" ]] || exit 0
+  lat=$(jq -r ".results[$i].latitude" <<<"$json")
+  lon=$(jq -r ".results[$i].longitude" <<<"$json")
+  name=$(jq -r ".results[$i] | [.name, .admin1] | map(select(. != null and . != \"\")) | join(\", \")" <<<"$json")
+  cc=$(jq -r ".results[$i].country_code // empty" <<<"$json")
+  # Omarchy's own weather spot, so its bar weather and these cards agree (°F follows the country)
+  omarchy-weather-location --set "$name" "$lat,$lon" ${cc:+--country "$cc"} >/dev/null || exit 1
+  refresh
+  note "Location set" "$name: the weather and ISS cards use it."
+}
+
+calendar() {
+  local url ics rows=()
+  [[ -f $RD/calendar.url ]] && rows+=("Remove the calendar link")
+  if (( ${#rows[@]} )); then
+    url=$(omarchy-menu-select "Calendar" "Paste a new link" "${rows[@]}" -- --width 500) || exit 0
+    if [[ $url == "Remove the calendar link" ]]; then
+      rm -f "$RD/calendar.url"; refresh; note "Calendar" "Link removed."; exit 0
+    fi
+  fi
+  url=$(omarchy-menu-input "iCal link (Google: Settings → your calendar → Secret address in iCal format)" --width 900) || exit 0
+  url=${url//[[:space:]]/}
+  [[ -n $url ]] || exit 0
+  case $url in
+    webcal://*) url="https://${url#webcal://}" ;;   # Apple/Outlook links: the same address over https
+    https://* | http://*) ;;
+    *) note "Calendar" "That isn't a link. Paste the address that starts with https:// or webcal://"; exit 1 ;;
+  esac
+  ics=$(curl -fsSL --max-time 20 "$url" 2>/dev/null)
+  grep -q 'BEGIN:VCALENDAR' <<<"$ics" || { note "Calendar" "That link didn't return a calendar (.ics). Nothing changed."; exit 1; }
+  umask 077
+  printf '%s\n' "$url" >"$RD/calendar.url"   # private: the link alone opens the calendar
+  show_card calendar
+  refresh
+  note "Calendar linked" "The calendar card shows your next events (refreshes every 10 minutes)."
+}
+
+proxmox() {
+  # a terminal for the ssh key copy, which asks for the node's password itself
+  if [[ ! -t 0 ]]; then
+    exec omarchy-launch-floating-terminal-with-presentation "$0 proxmox"
+  fi
+  local hostf=$RD/proxmox.host host user target
+  local ssho=(-o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new)
+  works() { [[ -n ${1:-} ]] && ssh "${ssho[@]}" "$1" 'pvesh get /version --output-format json' >/dev/null 2>&1; }
+  show_card proxmox
+  if works "$(cat "$hostf" 2>/dev/null)"; then echo "Already connected to $(cat "$hostf")."; refresh; return 0; fi
+  echo "The Proxmox card reads your cluster over ssh from one node (any node of a cluster works)."
+  host=$(gum input --placeholder "192.168.1.201" --prompt "Node address: ") || return 1
+  host=${host// /}
+  [[ -n $host ]] || { echo "No address: nothing changed."; return 1; }
+  user=$(gum input --value root --prompt "ssh user: ") || return 1
+  target=${user:-root}@$host
+  if ! works "$target"; then
+    [[ -f $HOME/.ssh/id_ed25519 || -f $HOME/.ssh/id_rsa ]] ||
+      { echo "Making an ssh key (no passphrase)…"; ssh-keygen -q -t ed25519 -N "" -f "$HOME/.ssh/id_ed25519"; }
+    echo "Copying your key to $target: type that account's password when asked (once)."
+    ssh-copy-id -o StrictHostKeyChecking=accept-new "$target" || { echo "Couldn't copy the key. Check the address and password."; return 1; }
+  fi
+  works "$target" || { echo "ssh works, but 'pvesh' didn't answer on $target. Is it a Proxmox node, and does $user have access? (root does)"; return 1; }
+  echo "$target" >"$hostf"
+  refresh
+  echo "Connected to $target. The card fills in within 30 s."
+}
+
+blackout() {
+  local f=$RD/blackout now
+  now=$(cat "$f" 2>/dev/null || echo off)
+  case ${1:-toggle} in
+    on | off) now=$1 ;;
+    toggle) [[ $now == on ]] && now=off || now=on ;;
+    status) echo "$now"; return 0 ;;
+    *) echo "Usage: orbit-setup blackout on|off|toggle|status" >&2; return 1 ;;
+  esac
+  echo "$now" >"$f"
+}
+
+case ${1:-} in
+  location) location ;;
+  calendar) calendar ;;
+  proxmox) proxmox ;;
+  blackout) blackout "${2:-toggle}" ;;
+  *) sed -n '3,7p' "$0" | sed 's/^# *//'; exit 1 ;;
+esac

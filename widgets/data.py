@@ -14,7 +14,9 @@ Standard library only. Errors come back as {"error": "..."} so the widget can sa
 """
 import json
 import re
+import subprocess
 import sys
+import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -70,20 +72,57 @@ def compass(deg):
     return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][round(deg / 45) % 8]
 
 
+def omarchy_location():
+    """Omarchy's weather spot as (lat, lon, city, imperial), or None: the place saved with
+    omarchy-weather-location --set (with or without coordinates), else the one Omarchy looks
+    up from the IP address; a place without coordinates is found with Open-Meteo's geocoder."""
+    try:
+        saved = json.loads((HOME / ".local/state/omarchy/settings/weather.json").read_text())
+    except (OSError, ValueError):
+        saved = {}
+    name = saved.get("name") or ""
+    if not name:
+        try:
+            name = subprocess.run(["omarchy-weather-location"], capture_output=True, text=True, timeout=10).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return None
+    if not name:
+        return None
+    country = (saved.get("country") or "").upper()
+    if "latitude" in saved and "longitude" in saved:
+        lat, lon = float(saved["latitude"]), float(saved["longitude"])
+    else:
+        try:
+            hits = json.loads(fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&name="
+                                    + urllib.parse.quote(name))).get("results") or []
+        except (OSError, ValueError):
+            return None
+        if not hits:
+            return None
+        lat, lon = hits[0]["latitude"], hits[0]["longitude"]
+        country = country or (hits[0].get("country_code") or "").upper()
+    # the US, Liberia and Myanmar use Fahrenheit
+    return lat, lon, name, country in ("US", "LR", "MM")
+
+
 def weather():
+    imperial = False
     try:
         lat, lon = [float(x) for x in first_value(WEATHER_DIR / "geolocation.txt").split(",")[:2]]
     except (OSError, ValueError):
-        return {"error": "No location yet: menu → Setup → Location"}
-    try:
-        city = first_value(WEATHER_DIR / "cityname.txt")
-    except OSError:
-        city = ""
-    imperial = False
-    try:
-        imperial = bool(re.search(r'(?m)^\s*units\s*=\s*"imperial"', (WEATHER_DIR / "config.toml").read_text()))
-    except OSError:
-        pass
+        spot = omarchy_location()
+        if not spot:
+            return {"error": "No location yet: menu → Setup → Location"}
+        lat, lon, city, imperial = spot
+    else:
+        try:
+            city = first_value(WEATHER_DIR / "cityname.txt")
+        except OSError:
+            city = ""
+        try:
+            imperial = bool(re.search(r'(?m)^\s*units\s*=\s*"imperial"', (WEATHER_DIR / "config.toml").read_text()))
+        except OSError:
+            pass
     url = ("https://api.open-meteo.com/v1/forecast"
            f"?latitude={lat:.3f}&longitude={lon:.3f}"
            "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m"

@@ -45,6 +45,17 @@ Item {
     }
     onLoadFailed: root.orbitStyle = ""
   }
+  // Retro Orbit blackout ("on" in ~/.config/retro-orbit/blackout): windows sit on black, so the
+  // plain Omarchy bar keeps the theme's text color instead of one picked for the wallpaper
+  property bool orbitBlackout: false
+  FileView {
+    path: root.home + "/.config/retro-orbit/blackout"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.orbitBlackout = text().trim() === "on"
+    onLoadFailed: root.orbitBlackout = false
+  }
   // sticker, islands and patches sit on light plates; btop and panels on dark ones
   readonly property bool orbitLight: orbitStyle === "sticker" || orbitStyle === "islands" || orbitStyle === "patches"
   function orbitColor(key, fallback) {
@@ -149,7 +160,7 @@ Item {
   readonly property bool consoleFading: consoleBlendAnimation.running || consoleBlend !== (consoleShown ? 1 : 0)
 
   // Alpha is mixed too, so translucent theme text stays translucent.
-  property color barForeground: orbitStyle !== "" ? orbitTextColor : useTransparentForeground ? Util.mix(transparentForeground, themeForeground, consoleBlend) : themeForeground
+  property color barForeground: orbitStyle !== "" ? orbitTextColor : useTransparentForeground && !orbitBlackout ? Util.mix(transparentForeground, themeForeground, consoleBlend) : themeForeground
   property bool foregroundAnimationWanted: true
   readonly property bool foregroundAnimationEnabled: foregroundAnimationWanted && !consoleFading
   property color background: Commons.Color.bar.background
