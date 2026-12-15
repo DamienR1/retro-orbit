@@ -2,7 +2,8 @@
 # Retro Orbit theme-set hook (installed as ~/.config/omarchy/hooks/theme-set.d/50-retro-orbit).
 # Omarchy runs it after every theme switch. A retro-* theme carries a retro-orbit/ folder
 # (build-themes.py) with the starship prompt and the fastfetch colors orbit-fetch reads;
-# this copies them in. On any other theme, the prompt you had before goes back.
+# this copies them in, and sets the theme's cursor. On any other theme, the prompt and
+# cursor you had before go back.
 #   starship: replaced only while ~/.config/starship.toml is ours (first line "# Retro Orbit prompt")
 #   or the first time, when yours is saved to ~/.config/retro-orbit/starship.toml.orig.
 #   Delete that first line to keep your own edits through theme switches.
@@ -26,6 +27,37 @@ if [[ -d $src ]]; then
   cp -f "$src/fastfetch.jsonc" "$HOME/.config/fastfetch/retro-orbit.jsonc"
 elif ours && [[ -f $saved ]]; then
   cp -f "$saved" "$star"
+fi
+
+# Cursor: the theme's Retro Orbit cursor (install-omarchy.sh copies them to ~/.local/share/icons).
+# ~/.icons/default/index.theme makes it the default for apps, and for Hyprland after the next login.
+# On any other theme, the cursor you had before goes back.
+name=${1:-$(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null)}
+dflt=$HOME/.icons/default/index.theme
+orig=$HOME/.config/retro-orbit/cursor-theme.orig
+set_cursor() {
+  gsettings set org.gnome.desktop.interface cursor-theme "$1" 2>/dev/null
+  hyprctl setcursor "$1" "${XCURSOR_SIZE:-24}" >/dev/null 2>&1
+}
+cur=""
+if [[ $name == retro-* ]]; then
+  cur=Retro
+  IFS=- read -ra words <<<"${name#retro-}"
+  for w in "${words[@]}"; do cur+="-${w^}"; done   # retro-red-planet: Retro-Red-Planet-Cursor
+  cur+=-Cursor
+fi
+if [[ -n $cur && -d $HOME/.local/share/icons/$cur ]]; then
+  if [[ ! -e $orig ]]; then
+    mkdir -p "${orig%/*}"
+    gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d "'" >"$orig"
+    [[ -f $dflt ]] && ! grep -q "Retro Orbit cursor" "$dflt" && cp -f "$dflt" "$orig.index"
+  fi
+  mkdir -p "${dflt%/*}"
+  printf '[Icon Theme]\n# Retro Orbit cursor (theme-set hook)\nName=Default\nInherits=%s\n' "$cur" >"$dflt"
+  set_cursor "$cur"
+elif [[ -f $dflt ]] && grep -q "Retro Orbit cursor" "$dflt"; then
+  if [[ -f $orig.index ]]; then cp -f "$orig.index" "$dflt"; else rm -f "$dflt"; fi
+  set_cursor "$(cat "$orig" 2>/dev/null || echo default)"
 fi
 
 # Discord, Steam and Spotify colors, in the background so the switch isn't held up

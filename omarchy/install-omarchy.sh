@@ -78,6 +78,16 @@ if [[ -f $cfg ]]; then
     else . end' "$cfg" >"$cfg.tmp" && mv "$cfg.tmp" "$cfg"
 fi
 
+# The Retro Orbit cursors, one per theme (the theme-set hook picks the theme's own)
+icons=$HOME/.local/share/icons
+for d in "$here"/../extras/cursors/*-Cursor; do
+  name=$(basename "$d")
+  rm -rf "${icons:?}/$name"; mkdir -p "$icons"; cp -r "$d" "$icons/$name"
+  while read -r alias target; do
+    [[ -n $alias ]] && ln -sfn "$target" "$icons/$name/cursors/$alias"
+  done <"$d/aliases"
+done
+
 mkdir -p "$HOME/.local/bin"
 install -m 755 "$here/orbit-bar" "$HOME/.local/bin/orbit-bar"
 install -m 755 "$here/orbit-setup" "$HOME/.local/bin/orbit-setup"
