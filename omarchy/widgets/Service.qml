@@ -32,7 +32,16 @@ Item {
     readonly property var mainMonitor: Hyprland.monitors.values.find(m => m.id === 0) ?? Hyprland.monitors.values[0] ?? null
     readonly property var mainWorkspace: mainMonitor ? mainMonitor.activeWorkspace : null
     readonly property bool workspaceEmpty: !mainWorkspace || mainWorkspace.toplevels.values.length === 0
-    readonly property bool widgetsOn: true   // the plugin being enabled is the switch
+    // "off" in ~/.config/retro-orbit/widgets hides the cards (orbit-setup widgets on|off|toggle)
+    property bool widgetsOn: true
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/retro-orbit/widgets"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: shell.widgetsOn = text().trim() !== "off"
+        onLoadFailed: shell.widgetsOn = true
+    }
     // blackout: "on" in ~/.config/retro-orbit/blackout (orbit-setup blackout on|off|toggle);
     // the Retro Orbit bar reads the same file and keeps the plain Omarchy bar's text light
     property bool blackoutOn: false

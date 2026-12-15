@@ -3,7 +3,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Ui
 
-// One system readout, picked by the layout entry's "stat" setting:
+// One system readout, picked by the layout entry's "stat" setting (icons as in the Arch Waybar):
 //   net (download and upload speed), cpu, mem, disk (root filesystem), temp (hottest sensor)
 // Hidden when it has nothing to show (no sensors, for temp). Click opens btop.
 BarWidget {
@@ -52,19 +52,19 @@ BarWidget {
       if (!prev) return
       var total = now.cpuTotal - prev.cpuTotal
       var busy = total > 0 ? Math.round(100 * (1 - (now.cpuIdle - prev.cpuIdle) / total)) : 0
-      root.label = "󰻠 " + busy + "%"
+      root.label = "󰍛 " + busy + "%"
       root.tip = "CPU " + busy + "%"
     } else if (root.stat === "mem") {
       var memTotal = n(1, 0), memFree = n(1, 1)
       var used = memTotal > 0 ? Math.round(100 * (1 - memFree / memTotal)) : 0
-      root.label = "󰍛 " + used + "%"
+      root.label = " " + used + "%"
       root.tip = "Memory " + (((memTotal - memFree) / 1048576).toFixed(1)) + " of " + ((memTotal / 1048576).toFixed(1)) + " GiB"
     } else if (root.stat === "disk") {
       root.label = "󰋊 " + n(3, 0) + "%"
       root.tip = "Disk (/) " + n(3, 0) + "% used"
     } else if (root.stat === "temp") {
       var milli = n(4, 0)
-      root.label = milli > 0 ? "󰔏 " + Math.round(milli / 1000) + "°" : ""
+      root.label = milli > 0 ? "󰈸 " + Math.round(milli / 1000) + "°" : ""
       root.tip = "Hottest sensor " + Math.round(milli / 1000) + "°C"
     }
   }

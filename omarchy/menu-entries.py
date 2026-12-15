@@ -1,5 +1,5 @@
 """Add Retro Orbit's rows to the Omarchy menu: Setup → Retro Orbit (location, calendar,
-Proxmox) and the blackout under Trigger → Toggle. They sit between two marker lines at
+Proxmox) and the blackout and desktop widgets under Trigger → Toggle. They sit between two marker lines at
 the top of the user's menu extension file, which this rewrites on every run.
   python3 menu-entries.py ~/.config/omarchy/extensions/omarchy-menu.jsonc"""
 import os
@@ -17,6 +17,9 @@ def block(setup):
   "setup.retro-orbit.proxmox": {{"icon":"\U000F048B","label":"Proxmox","action":"{setup} proxmox"}},
   "trigger.toggle.blackout-on": {{"icon":"\U000F0F65","label":"Black Behind Windows On","when":"[[ $({setup} blackout status) != on ]]","action":"{setup} blackout on"}},
   "trigger.toggle.blackout-off": {{"icon":"\U000F0F65","label":"Black Behind Windows Off","when":"[[ $({setup} blackout status) == on ]]","action":"{setup} blackout off"}},
+  "trigger.toggle.widgets-on": {{"icon":"\U000F0570","label":"Desktop Widgets On","when":"[[ $({setup} widgets status) != on ]]","action":"{setup} widgets on"}},
+  "trigger.toggle.widgets-off": {{"icon":"\U000F0570","label":"Desktop Widgets Off","when":"[[ $({setup} widgets status) == on ]]","action":"{setup} widgets off"}},
+  "trigger.toggle.widgets-edit": {{"icon":"\U000F03EB","label":"Edit Desktop Widgets","when":"[[ $({setup} widgets status) == on ]]","action":"omarchy-shell orbit-widgets toggle"}},
   // end Retro Orbit
 """
 

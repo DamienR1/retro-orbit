@@ -62,13 +62,20 @@ expose.window-overview kristofferR/omarchy-expose
 silvaio.gamemode silvaio/gamemode-switcher
 LIST
 
-# The stats widgets, once, at the start of the bar's right section. The layout
-# is shared by every bar style, so they show on all of them.
+# The stats widgets: network speed and disk at the end of the bar's left section, CPU,
+# memory and temperature at the start of its right section. Added once; a layout from an
+# older install (all five on the right) is moved over. The layout is shared by every bar style.
 cfg=$HOME/.config/omarchy/shell.json
-if [[ -f $cfg ]] && ! jq -e '[.. | objects | select(.id? == "orbit.stats")] | length > 0' "$cfg" >/dev/null; then
-  jq '.bar.layout.right = ([{id: "orbit.stats", stat: "net"}, {id: "orbit.stats", stat: "cpu"},
-        {id: "orbit.stats", stat: "mem"}, {id: "orbit.stats", stat: "disk"},
-        {id: "orbit.stats", stat: "temp"}] + (.bar.layout.right // []))' "$cfg" >"$cfg.tmp" && mv "$cfg.tmp" "$cfg"
+if [[ -f $cfg ]]; then
+  jq 'def left_stat: .id? == "orbit.stats" and (.stat == "net" or .stat == "disk");
+    if [.. | objects | select(.id? == "orbit.stats")] | length == 0 then
+      .bar.layout.left = ((.bar.layout.left // []) + [{id: "orbit.stats", stat: "net"}, {id: "orbit.stats", stat: "disk"}])
+      | .bar.layout.right = ([{id: "orbit.stats", stat: "cpu"}, {id: "orbit.stats", stat: "mem"},
+          {id: "orbit.stats", stat: "temp"}] + (.bar.layout.right // []))
+    elif [(.bar.layout.right // [])[] | select(left_stat)] | length > 0 then
+      .bar.layout.left = ((.bar.layout.left // []) + [(.bar.layout.right // [])[] | select(left_stat)])
+      | .bar.layout.right = [(.bar.layout.right // [])[] | select(left_stat | not)]
+    else . end' "$cfg" >"$cfg.tmp" && mv "$cfg.tmp" "$cfg"
 fi
 
 mkdir -p "$HOME/.local/bin"
@@ -99,13 +106,15 @@ python3 -I "$here/menu-entries.py" "$HOME/.config/omarchy/extensions/omarchy-men
 binds=$HOME/.config/hypr/bindings.lua
 if [[ -f $binds ]]; then
   added=0
+  # the edit key's old wording (an earlier install), so the key isn't bound twice
+  sed -i '/^o.bind("SUPER + ALT + W", "Move and resize desktop widgets"/d' "$binds"
   grep -q "Retro Orbit keys" "$binds" || printf '\n-- Retro Orbit keys (added by retro-orbit/omarchy/install-omarchy.sh)\n' >>"$binds"
   while IFS= read -r line; do
     grep -qF "$line" "$binds" || { echo "$line" >>"$binds"; added=1; }
   done <<'LUA'
+o.bind("SUPER + ALT + W", "Edit desktop widgets (move and resize; again to finish)", "omarchy-shell orbit-widgets toggle")
 o.bind("SUPER + ALT + A", "Exposé overview", "omarchy-shell expose toggle")
 o.bind("SUPER + ALT + B", "Next Retro Orbit bar", os.getenv("HOME") .. "/.local/bin/orbit-bar next")
-o.bind("SUPER + ALT + W", "Move and resize desktop widgets", "omarchy-shell orbit-widgets toggle")
 LUA
   (( added )) && hyprctl reload >/dev/null
 fi
@@ -128,4 +137,4 @@ omarchy bar use orbit.bar >/dev/null
 # loaded, and Omarchy 4.6.1 leaves a swapped-in bar empty until a restart.
 omarchy-restart-shell >/dev/null 2>&1
 
-echo "Done. Themes: Super+Ctrl+T. Next bar: Super+Alt+B. Overview: Super+Alt+A. Move widgets: Super+Alt+W."
+echo "Done. Themes: Super+Ctrl+T. Next bar: Super+Alt+B. Overview: Super+Alt+A. Edit widgets: Super+Alt+W."

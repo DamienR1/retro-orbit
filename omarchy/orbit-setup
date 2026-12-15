@@ -5,6 +5,7 @@
 #   orbit-setup calendar               paste a private iCal link for the calendar card, or remove it
 #   orbit-setup proxmox                connect the Proxmox card to a node over ssh (opens a terminal)
 #   orbit-setup blackout on|off|toggle black background behind windows
+#   orbit-setup widgets on|off|toggle  desktop widgets shown or hidden
 set -uo pipefail
 
 RD=$HOME/.config/retro-orbit
@@ -96,14 +97,14 @@ proxmox() {
   echo "Connected to $target. The card fills in within 30 s."
 }
 
-blackout() {
-  local f=$RD/blackout now
-  now=$(cat "$f" 2>/dev/null || echo off)
-  case ${1:-toggle} in
-    on | off) now=$1 ;;
+switch() {  # switch <name> <default> on|off|toggle|status: "on" or "off" in $RD/<name>, read by the widgets
+  local f=$RD/$1 now
+  now=$(cat "$f" 2>/dev/null || echo "$2")
+  case ${3:-toggle} in
+    on | off) now=$3 ;;
     toggle) [[ $now == on ]] && now=off || now=on ;;
     status) echo "$now"; return 0 ;;
-    *) echo "Usage: orbit-setup blackout on|off|toggle|status" >&2; return 1 ;;
+    *) echo "Usage: orbit-setup $1 on|off|toggle|status" >&2; return 1 ;;
   esac
   echo "$now" >"$f"
 }
@@ -112,6 +113,7 @@ case ${1:-} in
   location) location ;;
   calendar) calendar ;;
   proxmox) proxmox ;;
-  blackout) blackout "${2:-toggle}" ;;
-  *) sed -n '3,7p' "$0" | sed 's/^# *//'; exit 1 ;;
+  blackout) switch blackout off "${2:-}" ;;
+  widgets) switch widgets on "${2:-}" ;;
+  *) sed -n '3,8p' "$0" | sed 's/^# *//'; exit 1 ;;
 esac
