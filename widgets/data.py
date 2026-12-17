@@ -554,7 +554,7 @@ def self_test():
     assert compass(0) == "N" and compass(315) == "NW" and compass(359) == "N"
     assert short_cpu("AMD Ryzen 7 5800X 8-Core Processor") == "Ryzen 7 5800X"
     assert great_circle_km(0, 0, 0, 0) == 0 and abs(great_circle_km(0, 0, 0, 180) - 20015) < 1
-    assert abs(great_circle_km(45.84, -119.29, 47.61, -122.33) - 300) < 15   # Hermiston to Seattle
+    assert abs(great_circle_km(45.52, -122.68, 47.61, -122.33) - 234) < 10   # Portland to Seattle
     assert short_cpu("Intel(R) Core(TM) i7-7700 CPU @ 3.60GHz") == "i7-7700"
     res = [{"type": "node", "node": "B", "status": "online", "cpu": 0.5, "mem": 1, "maxmem": 4, "uptime": 9},
            {"type": "node", "node": "A", "status": "offline"},

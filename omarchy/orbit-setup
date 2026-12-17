@@ -84,7 +84,7 @@ proxmox() {
   show_card proxmox
   if works "$(cat "$hostf" 2>/dev/null)"; then echo "Already connected to $(cat "$hostf")."; refresh; return 0; fi
   echo "The Proxmox card reads your cluster over ssh from one node (any node of a cluster works)."
-  host=$(gum input --placeholder "192.168.1.201" --prompt "Node address: ") || return 1
+  host=$(gum input --placeholder "192.168.1.10" --prompt "Node address: ") || return 1
   host=${host// /}
   [[ -n $host ]] || { echo "No address: nothing changed."; return 1; }
   user=$(gum input --value root --prompt "ssh user: ") || return 1

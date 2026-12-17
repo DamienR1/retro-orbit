@@ -50,7 +50,7 @@ fi
 
 # 3. by hand
 say "The widget reads your cluster over ssh from one node (any node of a cluster works)."
-read -rp "Node address (IP or name, like 192.168.1.201): " host
+read -rp "Node address (IP or name, like 192.168.1.10): " host
 host="${host// /}"; [ -n "$host" ] || { echo "No address: nothing changed."; exit 1; }
 read -rp "ssh user [root]: " user; user="${user:-root}"
 target="$user@$host"
