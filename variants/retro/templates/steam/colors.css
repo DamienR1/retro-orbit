@@ -1,0 +1,20 @@
+/* Retro Orbit for Steam, retro design, {{LABEL}}. Written by retro-theme on every theme switch; don't edit here. */
+@font-face { font-family: "RO Mono"; font-weight: 300; src: local("DM Mono Light"), url(https://fonts.gstatic.com/s/dmmono/v16/aFTR7PB1QTsUX8KYvrGyIYQ.ttf); }
+@font-face { font-family: "RO Mono"; font-weight: 400; src: local("DM Mono"), url(https://fonts.gstatic.com/s/dmmono/v16/aFTU7PB1QTsUX8KYhh0.ttf); }
+@font-face { font-family: "RO Mono"; font-weight: 500 900; src: local("DM Mono Medium"), url(https://fonts.gstatic.com/s/dmmono/v16/aFTR7PB1QTsUX8KYvumzIYQ.ttf); }
+:root {
+  --ro-bg: {{BG}};
+  --ro-fg: {{FG}};
+  --ro-fg-dim: rgba({{FG_RGBC}}, .6);
+  --ro-accent: {{ACCENT}};
+  --ro-onaccent: {{ON_ACCENT}};
+  --ro-accent2: {{ACCENT2}};
+  --ro-cool: {{COOL}};
+  --ro-muted: {{MUTED}};
+  --ro-warn: {{WARN}};
+  --ro-hover: rgba({{MUTED_RGBC}}, .35);
+  --ro-active: rgba({{MUTED_RGBC}}, .6);
+  --ro-box: 2px solid {{MUTED}};
+  --ro-font: "RO Mono", "DM Mono", "{{FONT}}", monospace;
+  --ro-blocks: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}

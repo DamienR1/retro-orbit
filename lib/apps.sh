@@ -4,6 +4,7 @@
 
 # ---------------- Spotify (Spicetify) + Discord (Vesktop / Vencord) ----------------
 SPICE_THEME_DIR="$CFG_HOME/spicetify/Themes/RetroOrbit"
+SPICE_CSS="$RETRO_DIR/extras/spicetify/user.css"   # omarchy/app-themes.sh points this at the retro design
 discord_dirs() {  # every Vencord-based client config folder that exists
   local d
   for d in "$CFG_HOME/vesktop" "$CFG_HOME/Vencord" "$CFG_HOME/equibop" \
@@ -102,7 +103,7 @@ write_spicetify_theme() {  # all color schemes in one color.ini + the shared use
     ( NAME="$t"; source "$RETRO_DIR/themes/$t.palette"; render spicetify-color.ini "$RETRO_DIR/.spice-$t.ini" )
     cat "$RETRO_DIR/.spice-$t.ini" >> "$SPICE_THEME_DIR/color.ini"; rm -f "$RETRO_DIR/.spice-$t.ini"
   done
-  cp -f "$RETRO_DIR/extras/spicetify/user.css" "$SPICE_THEME_DIR/user.css"
+  cp -f "$SPICE_CSS" "$SPICE_THEME_DIR/user.css"
   cp -f "$RETRO_DIR/extras/spicetify/theme.js" "$SPICE_THEME_DIR/theme.js"
 }
 
@@ -121,8 +122,10 @@ write_spotify_live() {  # palette loaded → the colors file theme.js loads when
   [ -f "$x/index.html" ] && [ -w "$x" ] || return 1
   render spotify-live.css "$x/retro-orbit-live.css.tmp"
   # the whole stylesheet rides along, so style updates show up live too (no Spicetify re-apply)
-  cat "$RETRO_DIR/extras/spicetify/user.css" >> "$x/retro-orbit-live.css.tmp" 2>/dev/null
+  cat "$SPICE_CSS" >> "$x/retro-orbit-live.css.tmp" 2>/dev/null
   mv -f "$x/retro-orbit-live.css.tmp" "$x/retro-orbit-live.css"
+  # and Spicetify's own copy, or the other design's rules stay underneath (from Spotify's next start)
+  [ ! -w "$x/user.css" ] || cp -f "$SPICE_CSS" "$x/user.css"
 }
 
 apply_media() {  # NAME + palette loaded; quiet, never asks for anything

@@ -1,0 +1,27 @@
+/* Retro Orbit for Steam (Millennium), retro design: Store and Community pages
+   A light touch: the store keeps its own artwork and colors; text, buttons and scrollbars follow the theme. */
+body, body *:not(svg, svg *, i, [class*="icon" i]) { font-family: var(--ro-font) !important; letter-spacing: -0.05ch !important; }
+body *, body *::before, body *::after { border-radius: 0 !important; }
+*::-webkit-scrollbar { width: 10px !important; }
+*::-webkit-scrollbar-track { background: var(--ro-bg) !important; }
+*::-webkit-scrollbar-thumb { border: 2px solid transparent !important; border-radius: 0 !important; background-clip: content-box !important; background-color: var(--ro-muted) !important; }
+*::-webkit-scrollbar-thumb:hover { background-color: var(--ro-accent) !important; }
+
+/* buy, install, play */
+.btn_green_steamui, [class^="btn_green_"], .btn_blue_steamui, [class^="btn_blue_"] {
+  background: var(--ro-accent) !important; color: var(--ro-onaccent) !important; border: 1px solid var(--ro-accent) !important; text-shadow: none !important; box-shadow: none !important;
+}
+.btn_green_steamui:hover, [class^="btn_green_"]:hover, .btn_blue_steamui:hover, [class^="btn_blue_"]:hover { background: var(--ro-accent2) !important; border-color: var(--ro-accent2) !important; }
+.btn_green_steamui span, [class^="btn_green_"] span, .btn_blue_steamui span, [class^="btn_blue_"] span { background: transparent !important; color: var(--ro-onaccent) !important; }
+/* everyday buttons */
+[class^="btnv6_"], .btn_grey_steamui, .btn_grey_black, .btn_darkblue_white_innerfade {
+  background: var(--ro-bg) !important; color: var(--ro-fg) !important; border: 1px solid var(--ro-muted) !important; text-shadow: none !important; box-shadow: none !important;
+}
+[class^="btnv6_"] span, .btn_grey_steamui span, .btn_grey_black span, .btn_darkblue_white_innerfade span { background: transparent !important; color: inherit !important; }
+[class^="btnv6_"]:hover, .btn_grey_steamui:hover, .btn_grey_black:hover { border-color: var(--ro-accent) !important; color: var(--ro-accent) !important; }
+
+.discount_pct { background: var(--ro-accent2) !important; color: var(--ro-bg) !important; }
+/* meters (achievements, badges) */
+.achieveBarProgress, .progress_bar .progress, .profile_xp_block_remaining_bar_progress, .progress_bar_inner {
+  background: var(--ro-accent) !important; -webkit-mask: var(--ro-blocks); mask: var(--ro-blocks);
+}

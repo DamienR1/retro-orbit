@@ -382,6 +382,7 @@ The *Retro Orbit* Steam theme runs on [Millennium](https://steambrew.app), the S
 - **Look:** sticker-pill buttons and tabs, your selected game as an accent pill, a **LAUNCH** button,
   a band of the four stripe colors under each game's banner (the game art stays), and the downloads
   and achievement bars blend through the four stripe colors. Store and Community pages get a lighter touch.
+- **Retro design (and Omarchy):** Steam and Spotify get a terminal look that matches Discord's system24 instead: square boxes named in their top border, DM Mono text and block progress bars.
 - **Install:** setup offers it when Steam is installed. By hand:
   `retro-theme --millennium` (the upstream release, checksum-checked), then `retro-theme --steam`.
   Not the AUR `millennium-bin`: it lacks the loader for Steam's 64-bit client, so the theme never shows.

@@ -78,6 +78,7 @@ NAME=${theme#retro-}
 themes() { for f in "$RETRO_DIR"/themes/*.palette; do basename "$f" .palette; done; }
 render() {  # render <template> <output>, as retro-theme.sh does (palette variables loaded)
   local tpl="$RETRO_DIR/templates/$1" out="$2" script="" k v h rgb
+  [[ ! -f $repo/variants/retro/templates/$1 ]] || tpl=$repo/variants/retro/templates/$1   # Omarchy has the retro design
   mkdir -p "${out%/*}"
   for k in NAME LABEL FILE MISSION BG BG2 FG ACCENT ON_ACCENT ACCENT2 WARN COOL MUTED BAR_BORDER LAUNCHER_BG LAUNCHER_FG INPUT_BG BAR_BG BAR_FG BAR_OUTLINE BAR_ACTIVE BAR_ACTIVE_FG BAR_DOT BAR_PILL BAR_PILL_FG STRIPE1 STRIPE2 STRIPE3 STRIPE4 MENU_SEL MENU_SEL_FG APP_SEL APP_SEL_FG CLOCK_TIME FONT; do
     script+="s|{{${k}}}|${!k:-}|g;"
@@ -96,6 +97,7 @@ source "$RETRO_DIR/themes/$NAME.palette"
 FONT=${FONT:-JetBrainsMono Nerd Font}
 # shellcheck source=../lib/apps.sh
 source "$repo/lib/apps.sh"
+SPICE_CSS=$repo/variants/retro/extras/spicetify/user.css
 
 # Discord: the colors file, switched on once (right after system24 when that is on)
 for d in $(discord_dirs); do

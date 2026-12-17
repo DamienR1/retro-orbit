@@ -1,0 +1,178 @@
+/* ==========================================================================
+   Retro Orbit for Steam (Millennium), retro design: library, menus, dialogs
+   A terminal look to sit next to Discord's system24: flat background, square
+   boxes with their name in the top border, DM Mono text, block meters.
+   Steam's class names are hashed and change with its updates. The ones here
+   are the older names, which Millennium translates to the current ones.
+   Colors come from the :root block above this one.
+   ========================================================================== */
+
+/* ---------- Everywhere: one font, no round corners ---------- */
+body, body *:not(svg, svg *) { font-family: var(--ro-font) !important; letter-spacing: -0.05ch !important; }
+body *, body *::before, body *::after { border-radius: 0 !important; }
+:root [data-accent-color] { --color-accent-8: var(--ro-accent); --color-accent-10: var(--ro-accent2); }
+*::-webkit-scrollbar { width: 10px !important; }
+*::-webkit-scrollbar-track { background: transparent !important; }
+*::-webkit-scrollbar-thumb { border: 2px solid transparent !important; background-clip: content-box !important; background-color: var(--ro-muted) !important; }
+*::-webkit-scrollbar-thumb:hover { background-color: var(--ro-accent) !important; }
+
+/* Wrapper, page */
+._1ENHEsrSLcTRtPQFl1F-wL { background: var(--ro-bg) !important; }
+._2CmrnGY-Amtd83ScJkFvx2 { display: none !important; }
+._2Dd4T78PcCTUVgOtDGFY5j, ._3FmxxjyWNHU1PrBGnBe6tm._2l416KfEtI4CL0mCUEmOBw { background: var(--ro-bg) !important; }
+.Jbe--NUNw7sxbxGsMSjVa, ._3_IUVzR9tpG_JKEjhwXEAb { display: none !important; }            /* BackdropGlass: blurred art behind the page */
+
+/* ---------- The two boxes ---------- */
+.RGNMWtyj73_-WdhflrmuY > div:has(> ._9sPoVBFyE_vE87mnZJ5aB) { box-sizing: border-box; padding: 12px 12px 6px; gap: 10px; }
+._9sPoVBFyE_vE87mnZJ5aB, ._3BFcmjAaMyP6GTPwc0VyWi { position: relative; }
+._9sPoVBFyE_vE87mnZJ5aB::before, ._9sPoVBFyE_vE87mnZJ5aB ~ ._3BFcmjAaMyP6GTPwc0VyWi::before {
+  content: ""; position: absolute; inset: 0; z-index: 20; pointer-events: none;
+  border: var(--ro-box); transition: border-color .2s ease;
+}
+._9sPoVBFyE_vE87mnZJ5aB::after, ._9sPoVBFyE_vE87mnZJ5aB ~ ._3BFcmjAaMyP6GTPwc0VyWi::after {
+  position: absolute; top: -10px; left: 10px; z-index: 21; pointer-events: none; padding: 0 4px;
+  background: var(--ro-bg); color: var(--ro-cool); font: 500 14px/20px var(--ro-font); transition: color .2s ease;
+}
+._9sPoVBFyE_vE87mnZJ5aB::after { content: "games"; }
+._9sPoVBFyE_vE87mnZJ5aB ~ ._3BFcmjAaMyP6GTPwc0VyWi::after { content: "library"; }
+._9sPoVBFyE_vE87mnZJ5aB:hover::before, ._9sPoVBFyE_vE87mnZJ5aB ~ ._3BFcmjAaMyP6GTPwc0VyWi:hover::before { border-color: var(--ro-accent); }
+._9sPoVBFyE_vE87mnZJ5aB:hover::after, ._9sPoVBFyE_vE87mnZJ5aB ~ ._3BFcmjAaMyP6GTPwc0VyWi:hover::after { color: var(--ro-accent); }
+
+/* ---------- Top bar ---------- */
+._3Z7VQ1IMk4E3HsHvrkLNgo { background: var(--ro-bg) !important; box-shadow: none !important; }
+._1Ky59qmywxOUtNcI1cgmkX ._2Lu3d-5qLmW4i19ysTt2jT { color: var(--ro-cool) !important; }
+._1Ky59qmywxOUtNcI1cgmkX ._2Lu3d-5qLmW4i19ysTt2jT:hover { color: var(--ro-accent) !important; }
+/* STORE / LIBRARY / COMMUNITY */
+._7AlhCx3XGzBeIrQaCneUD ._19axKcqYRuaJ8vdYKYmtTQ { color: var(--ro-cool) !important; text-shadow: none !important; font-size: 18px !important; font-weight: 400 !important; text-transform: lowercase !important; }
+._7AlhCx3XGzBeIrQaCneUD:hover ._19axKcqYRuaJ8vdYKYmtTQ { color: var(--ro-accent) !important; }
+._7AlhCx3XGzBeIrQaCneUD._1gqEjB5QsKT_NftD1dEsdZ:not(._2cO0HdvLEGAdhosLekWsmo) ._19axKcqYRuaJ8vdYKYmtTQ { padding: 0 8px; background: var(--ro-accent); color: var(--ro-onaccent) !important; }
+._7AlhCx3XGzBeIrQaCneUD._1gqEjB5QsKT_NftD1dEsdZ ._19axKcqYRuaJ8vdYKYmtTQ::after { display: none !important; }
+._3pXasCUulX4jjqO79s4q_F._2MkHZqf7MrgW3f8qGHiI8Z { display: none; }          /* blue focus line */
+.title-area .title-area-highlight { display: none !important; }
+.title-area .title-area-icon:hover { background: var(--ro-muted) !important; }
+.title-area .title-area-icon.closeButton:hover { background: var(--ro-warn) !important; }
+/* news, notifications, account */
+._2Szzh5sKyGgnLUR870zbDE { background: transparent !important; color: var(--ro-cool) !important; }
+._2Szzh5sKyGgnLUR870zbDE._1oEwirQksXfZ-3RWWslbAR { color: var(--ro-accent) !important; box-shadow: inset 0 0 0 1px var(--ro-accent); }
+._2Szzh5sKyGgnLUR870zbDE:hover { background: var(--ro-hover) !important; }
+._3yD46y5pd3zOGR7CzKs0mC { background: transparent !important; color: var(--ro-fg) !important; box-shadow: inset 0 0 0 1px var(--ro-muted); }
+
+/* ---------- Games list ---------- */
+._3x1HklzyDs4TEjACrRO2tB, ._3x1HklzyDs4TEjACrRO2tB ._2TKEazUUS3TlniZfpc8OOe, ._3x1HklzyDs4TEjACrRO2tB ._20QAC4WMXm8qFE8waUT5oo, ._3x1HklzyDs4TEjACrRO2tB ._1ijTaXJJA5YWl_fW2IxcaT { background: transparent !important; box-shadow: none !important; }
+._3x1HklzyDs4TEjACrRO2tB ._2TKEazUUS3TlniZfpc8OOe { margin-top: 8px; }
+._3x1HklzyDs4TEjACrRO2tB ._3pSPluBgf0NeR1kkCLWMhR { background: transparent !important; box-shadow: inset 0 0 0 1px var(--ro-muted) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._3pSPluBgf0NeR1kkCLWMhR:hover { box-shadow: inset 0 0 0 1px var(--ro-accent) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._1ooROmAgkhoBH_o65yl9dJ { display: none !important; }   /* faint Steam logo on Home */
+._2PF_m-I5yte3WnQhpcz8RC, .uE7Pj4tb2n3_Bx4vjEX0a { background: transparent !important; box-shadow: inset 0 0 0 1px var(--ro-muted) !important; color: var(--ro-fg) !important; }
+._2tyaVs9BpqcW068aaOrO56 { background: var(--ro-cool) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._12vo5L1hsNGdao6_ssuirS, ._3x1HklzyDs4TEjACrRO2tB .vCCmYvn9yQ_V8CpKupllU { background: transparent !important; }
+._3x1HklzyDs4TEjACrRO2tB ._20QAC4WMXm8qFE8waUT5oo { box-shadow: inset 0 0 0 1px var(--ro-muted) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._20QAC4WMXm8qFE8waUT5oo:focus-within { box-shadow: inset 0 0 0 1px var(--ro-accent) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._12vo5L1hsNGdao6_ssuirS .DialogTextInputBase { border: 0 !important; box-shadow: none !important; background: transparent !important; color: var(--ro-fg) !important; }
+/* collection headers */
+._3x1HklzyDs4TEjACrRO2tB ._2sYIghGVXJr6tsQVvcryy8 { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+._3x1HklzyDs4TEjACrRO2tB ._2sYIghGVXJr6tsQVvcryy8 ._2mZ8LlvoUiyeEUtIWuTri { color: var(--ro-accent) !important; text-transform: lowercase !important; }
+._3x1HklzyDs4TEjACrRO2tB ._2sYIghGVXJr6tsQVvcryy8 ._29uten9Yy8q-n7woDEOXVF { color: var(--ro-cool) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._2sYIghGVXJr6tsQVvcryy8 svg { fill: var(--ro-accent) !important; color: var(--ro-accent) !important; }
+/* games */
+._3x1HklzyDs4TEjACrRO2tB ._2-O4ZG0KrnSrzISHBKctFQ { background: transparent !important; box-shadow: none !important; color: var(--ro-fg) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._2-O4ZG0KrnSrzISHBKctFQ._5YTBr7WwIfzVU_3nUtAph { color: var(--ro-fg-dim) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._2-O4ZG0KrnSrzISHBKctFQ:hover { background: var(--ro-hover) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._2-O4ZG0KrnSrzISHBKctFQ._1UBpAXP408Ez_L_mXhW5Q9 { background: var(--ro-active) !important; box-shadow: inset 3px 0 0 var(--ro-accent) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._2-O4ZG0KrnSrzISHBKctFQ._1UBpAXP408Ez_L_mXhW5Q9 .-BsLCHlCHg50lwvxnBWt1 * { color: var(--ro-accent) !important; }
+._3x1HklzyDs4TEjACrRO2tB ._1LVQp3h_vGOZ8TuDUEge0k ._3uk3F1BmAJQR6rl1TPcaif { color: var(--ro-accent2) !important; }
+
+/* ---------- Game page: play bar ---------- */
+._3Y87YQY56ZCOqhgcZFaDc5, ._3fLo166MlaNqP8r8tTyRz { background: var(--ro-bg) !important; box-shadow: none !important; }
+._3Yf8b2v5oOD8Wqsxu04ar._1U7LKpx70kEsz3jJwAFOi- { border-bottom: 1px solid var(--ro-muted); }
+._3ydigb6zZAjJ0JCDgHwSYA, ._2q-gZ3XJzlvSGHSF-GvSmi { background: transparent !important; border: 2px solid var(--ro-accent) !important; box-shadow: none !important; }
+._2q-gZ3XJzlvSGHSF-GvSmi { border-left: 0 !important; }
+._3ydigb6zZAjJ0JCDgHwSYA *, ._3ydigb6zZAjJ0JCDgHwSYA svg, ._2q-gZ3XJzlvSGHSF-GvSmi svg { color: var(--ro-accent) !important; fill: var(--ro-accent) !important; }
+._3ydigb6zZAjJ0JCDgHwSYA ._33cnXIqTRgRr49_FNXIHj6 { font-weight: 500 !important; text-transform: lowercase !important; }
+._3ydigb6zZAjJ0JCDgHwSYA:hover, ._2q-gZ3XJzlvSGHSF-GvSmi:hover { background: var(--ro-accent) !important; }
+._3ydigb6zZAjJ0JCDgHwSYA:hover *, ._3ydigb6zZAjJ0JCDgHwSYA:hover svg, ._2q-gZ3XJzlvSGHSF-GvSmi:hover svg { color: var(--ro-onaccent) !important; fill: var(--ro-onaccent) !important; }
+/* stats */
+._34lrt5-Fc3usZU6trA1P0- { color: var(--ro-cool) !important; text-transform: lowercase !important; }
+._2TYVGoD27ZMfjRirKQNLfk { color: var(--ro-accent2) !important; }
+._1tIg-QIrwMNtCm7NcYADyi, ._1tIg-QIrwMNtCm7NcYADyi svg { color: var(--ro-cool) !important; fill: var(--ro-cool) !important; }
+/* gear / info / heart */
+.lO1IF132jJ1gc9yz2HYvV ._3qDWQGB0rtwM3qpXTb11Q- { background: transparent !important; box-shadow: inset 0 0 0 1px var(--ro-muted) !important; color: var(--ro-cool) !important; }
+.lO1IF132jJ1gc9yz2HYvV ._3qDWQGB0rtwM3qpXTb11Q- svg { color: var(--ro-cool) !important; fill: var(--ro-cool) !important; }
+.lO1IF132jJ1gc9yz2HYvV ._3qDWQGB0rtwM3qpXTb11Q-:hover { box-shadow: inset 0 0 0 1px var(--ro-accent) !important; }
+/* meters: rows of blocks, like btop (play bar, achievements, downloads) */
+._25YVDTaClw6Y2COPsU0UaV, ._1i6AhxSEgz1FAUyiEt1Xsk._6MT2UJrz5bk1FX-saHB-i, ._6MT2UJrz5bk1FX-saHB-i ._1i6AhxSEgz1FAUyiEt1Xsk, .wi0pDywRgOCxhG7OqQNaA {
+  --color-progress-bar-foreground: var(--ro-accent); --color-progress-bar-background: var(--ro-muted);
+  height: 10px !important; background: var(--ro-muted) !important; border: 0 !important;
+  -webkit-mask: var(--ro-blocks); mask: var(--ro-blocks);
+}
+._25YVDTaClw6Y2COPsU0UaV > *, ._6MT2UJrz5bk1FX-saHB-i ._3WOeX9PHv29FSw4EKlG77h, .wi0pDywRgOCxhG7OqQNaA::before, .wi0pDywRgOCxhG7OqQNaA > div { background: var(--ro-accent) !important; height: 100%; }
+
+/* ---------- Game page: boxes ---------- */
+._31ptFGGMZrSQc5BCX1e5lm._3KfxIwlXEvum7FCD_AM2_t, ._2r4TK4BAuU-J4FuF_O7v_5 > ._31ptFGGMZrSQc5BCX1e5lm > div { background: transparent !important; border-image: none !important; box-shadow: none !important; }
+._2aor4XVOYzN1PBSREk0UbO ._2r4TK4BAuU-J4FuF_O7v_5 { background: transparent !important; border: 1px solid var(--ro-muted) !important; box-shadow: none !important; overflow: visible !important; }
+._2aor4XVOYzN1PBSREk0UbO ._2r4TK4BAuU-J4FuF_O7v_5:hover { border-color: var(--ro-accent) !important; }
+/* section names, set into the border */
+._1Q2q_tQ9_Eq8YdEHNAHS3F { background: transparent !important; box-shadow: none !important; color: var(--ro-cool) !important; text-transform: lowercase !important; }
+._1Q2q_tQ9_Eq8YdEHNAHS3F * { color: var(--ro-cool) !important; text-transform: lowercase !important; font-weight: 500 !important; }
+._2aor4XVOYzN1PBSREk0UbO ._2r4TK4BAuU-J4FuF_O7v_5 > ._1Q2q_tQ9_Eq8YdEHNAHS3F { margin-top: -11px !important; }
+._2aor4XVOYzN1PBSREk0UbO ._1Q2q_tQ9_Eq8YdEHNAHS3F ._3i0kopAostOz2IDi9HqmeN { background: var(--ro-bg); padding: 0 4px; }
+/* links: store page, guides … */
+._25f0fX6qbgdB7O_lMrbhCN { background: transparent !important; }
+._3-V8vjmrwuJM6Ws3tsjFJj ._31ptFGGMZrSQc5BCX1e5lm { border: 1px solid var(--ro-muted) !important; background: transparent !important; }
+.DY4_wSF8h9T5o46hO5I9V { background: transparent !important; }
+.DY4_wSF8h9T5o46hO5I9V ._2sNDjgK9EWiPLdNGkjun-w { color: var(--ro-cool) !important; text-transform: lowercase !important; }
+.DY4_wSF8h9T5o46hO5I9V:hover { background: var(--ro-accent) !important; }
+.DY4_wSF8h9T5o46hO5I9V:hover ._2sNDjgK9EWiPLdNGkjun-w { color: var(--ro-onaccent) !important; }
+/* game info, news, activity, community */
+._2jPMy2QZr8bWi6yrk5ZzHA, ._16XMX-NFf5I-, .cardcontainer { background: transparent !important; }
+._39Zk32AvV5cr6g-83IVRVS, .By7D93oEZkZtBeg23NDoR, ._1AYE16384J_ecLpN0sEYc5, ._3QS6OBHpvI5bXsSQA2zQuW, ._3x31AgESSlUqX3D4MTHv2m.AddToFeed { background: var(--ro-bg) !important; border: 1px solid var(--ro-muted) !important; box-shadow: none !important; }
+._39Zk32AvV5cr6g-83IVRVS:hover, .By7D93oEZkZtBeg23NDoR:hover, ._3QS6OBHpvI5bXsSQA2zQuW:hover { border-color: var(--ro-accent) !important; }
+._39Zk32AvV5cr6g-83IVRVS .fGDsmh9vz8h0RMEoRoAvF._3cX_vEKsN9S9EmR0O5w1Ol, .By7D93oEZkZtBeg23NDoR ._3cX_vEKsN9S9EmR0O5w1Ol { display: none !important; }   /* blurred copies of the picture */
+._1HZy7BvOZuPT8feUwadL4W, .LibriMVXcLl1HB60ZUp78 { background: transparent !important; }
+._1WdC0YUP8FT0dYWZ-QIVZL { background: var(--ro-accent) !important; color: var(--ro-onaccent) !important; text-transform: lowercase !important; }
+._1ujzuoxGhLunHZQqHAqRgg { color: var(--ro-accent) !important; text-transform: lowercase !important; }
+._3fsjzvni7TQ1NphLHM_5r3 { color: var(--ro-fg) !important; text-shadow: none !important; }
+._19LfMT7PFWg2xHOqNjR99q { color: var(--ro-cool) !important; text-transform: lowercase !important; }
+._1JlC29Ic6L-QvL-39X_d-X { background: transparent !important; border: 1px solid var(--ro-muted) !important; color: var(--ro-fg) !important; }
+
+/* ---------- Home: what's new + shelves ---------- */
+._4jbG0oe2QO4-, ._17uEBe5Ri8TMsnfELvs8-N, ._3Sb2o_mQ30IDRh0C72QUUu { background: var(--ro-bg) !important; }
+._17uEBe5Ri8TMsnfELvs8-N { border-bottom: 1px solid var(--ro-muted); }
+.MyNb5dG3FsBnKdp8j_ntk { display: none !important; }              /* shine over the covers */
+._3OSZu24hLN7YKjqGi7I2Xp { background: var(--ro-accent) !important; color: var(--ro-onaccent) !important; }
+._3_xMyCJAh_Dv99KgZ54P3j { background: transparent !important; box-shadow: inset 0 0 0 1px var(--ro-muted); }
+
+/* ---------- Downloads ---------- */
+._1bq4x9pa4-9RLY-dXWUZTp, ._3Mbhnlk1Go2j8yCdjthzc7 { background: var(--ro-bg) !important; }
+._3Mbhnlk1Go2j8yCdjthzc7 { border-bottom: 1px solid var(--ro-muted); }
+._3mZ2rKd2RECK4q4ufmsDYX, ._32eLZRkdi_FgZPoefB5zMS { background: transparent !important; }
+
+/* ---------- Bottom bar ---------- */
+._1_yS5UP7el0aN4vntx3dx, ._1_yS5UP7el0aN4vntx3dx ._3vCzSrrXZzZjVJFZNg9SGu { background: var(--ro-bg) !important; box-shadow: none !important; border: 0 !important; color: var(--ro-cool) !important; }
+._1_yS5UP7el0aN4vntx3dx * { color: var(--ro-cool) !important; }
+._1_yS5UP7el0aN4vntx3dx [role="button"]:hover *, ._2foCkpRXhqq0UGVE50BWqj:hover *, ._1TdaAqMFadi0UTqilrkelR:hover *, ._2EQ7ghgqIdjKv9jsQC0Zq9:hover * { color: var(--ro-accent) !important; }
+._1BxZDLT8KveuJzn-1q4NTP .OS07NfYlp6v-Eh5oQ7dwn { color: var(--ro-accent2) !important; }
+
+/* ---------- Buttons, inputs, dialogs ---------- */
+button.DialogButton, .DialogButton { background: transparent !important; color: var(--ro-fg) !important; border: 1px solid var(--ro-muted) !important; box-shadow: none !important; text-shadow: none !important; }
+button.DialogButton:hover, .DialogButton:hover, .DialogButton.gpfocus { background: var(--ro-hover) !important; border-color: var(--ro-accent) !important; color: var(--ro-accent) !important; }
+button.DialogButton.Primary, .DialogButton.Primary { background: var(--ro-accent) !important; border-color: var(--ro-accent) !important; color: var(--ro-onaccent) !important; }
+button.DialogButton.Primary:hover, .DialogButton.Primary:hover { background: var(--ro-accent2) !important; border-color: var(--ro-accent2) !important; color: var(--ro-onaccent) !important; }
+.DialogButton:disabled, .DialogButton.Disabled { opacity: .5; }
+.DialogTextInputBase, input.DialogTextInputBase, .DialogDropDown { background: var(--ro-bg) !important; color: var(--ro-fg) !important; border: 1px solid var(--ro-muted) !important; box-shadow: none !important; }
+.DialogTextInputBase:focus, .DialogDropDown:hover { border-color: var(--ro-accent) !important; }
+.ModalPosition_Content, .DialogContent._DialogLayout { background: var(--ro-bg) !important; border: var(--ro-box) !important; box-shadow: none !important; }
+.DialogHeader { color: var(--ro-accent) !important; }
+
+/* menus (Steam / View / right-click …) */
+body.DesktopUI .PP7LM0Ow1K5qkR8WElLpt { background: var(--ro-bg) !important; border: var(--ro-box) !important; box-shadow: none !important; }
+._2EstNjFIIZm_WUSKm5Wt7n { background: transparent !important; }
+body.DesktopUI ._1n7Wloe5jZ6fSuvV18NNWI, body.DesktopUI ._1BAKXmqQdWRWmWX9_CbhuY { color: var(--ro-fg) !important; }
+body.DesktopUI ._1n7Wloe5jZ6fSuvV18NNWI:hover, body.DesktopUI ._1BAKXmqQdWRWmWX9_CbhuY:hover,
+body.DesktopUI ._1n7Wloe5jZ6fSuvV18NNWI._18z-3vkWndCBO5WJgFldRK { background: var(--ro-accent) !important; color: var(--ro-onaccent) !important; }
+
+/* ---------- Plugins ---------- */
+#hltb-for-millennium .hltb-info, .hltb-info { background: var(--ro-bg) !important; border: 1px solid var(--ro-muted); }
+.hltb-info .hltb-gametime { color: var(--ro-accent2) !important; }
+.hltb-info .hltb-label { color: var(--ro-cool) !important; text-transform: lowercase !important; }
+.hltb-info .hltb-details-btn { color: var(--ro-accent) !important; text-transform: lowercase !important; }

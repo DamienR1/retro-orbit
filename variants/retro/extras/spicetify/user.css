@@ -1,0 +1,171 @@
+/* Retro Orbit for Spotify (Spicetify), retro design
+   A terminal look to sit next to Discord's system24: flat background, square boxes with their name in
+   the top border, DM Mono text and block meters. Colors: --spice-* from color.ini, replaced live by
+   retro-orbit-live.css on every theme switch.                                                        */
+
+@font-face { font-family: "RO Mono"; font-weight: 300; src: local("DM Mono Light"), url(https://fonts.gstatic.com/s/dmmono/v16/aFTR7PB1QTsUX8KYvrGyIYQ.ttf); }
+@font-face { font-family: "RO Mono"; font-weight: 400; src: local("DM Mono"), url(https://fonts.gstatic.com/s/dmmono/v16/aFTU7PB1QTsUX8KYhh0.ttf); }
+@font-face { font-family: "RO Mono"; font-weight: 500 900; src: local("DM Mono Medium"), url(https://fonts.gstatic.com/s/dmmono/v16/aFTR7PB1QTsUX8KYvumzIYQ.ttf); }
+@font-face { font-family: "RO Ascii"; src: url(https://refact0r.github.io/system24/assets/asciid.woff); }
+
+:root {
+  --ro-bg: var(--spice-window);
+  --ro-box: 2px solid var(--spice-misc);
+  --ro-hover: color-mix(in srgb, var(--spice-misc) 35%, transparent);
+  --ro-active: color-mix(in srgb, var(--spice-misc) 60%, transparent);
+  --ro-font: "RO Mono", "DM Mono", "JetBrainsMono Nerd Font", monospace;
+  --ro-blocks: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}
+
+/* ---------------- everywhere: one font, no round corners ---------------- */
+body, body *:not(svg, svg *) { font-family: var(--ro-font) !important; letter-spacing: -0.05ch !important; }
+body *, body *::before, body *::after { border-radius: 0 !important; }
+body, .Root, .Root__top-container, .Root__globalNav { background: var(--ro-bg) !important; }
+.Root { --panel-gap: 12px !important; }
+::selection { background: var(--spice-accent); color: var(--spice-on-accent); }
+.os-scrollbar-handle { background: var(--spice-misc) !important; }
+.os-scrollbar-handle:hover { background: var(--spice-accent) !important; }
+
+/* ---------------- the four boxes, named in their top border ---------------- */
+.Root__nav-bar, .Root__main-view, .Root__right-sidebar, .Root__now-playing-bar {
+  position: relative; overflow: visible !important;
+  background: var(--ro-bg) !important;
+}
+/* drawn on top, so the box doesn't change the size Spotify measures */
+.Root__nav-bar::before, .Root__main-view::before, .Root__right-sidebar:has(*)::before, .Root__now-playing-bar::before {
+  content: ""; position: absolute; inset: 0; z-index: 10; pointer-events: none;
+  border: var(--ro-box); transition: border-color .2s ease;
+}
+.Root__nav-bar::after, .Root__main-view::after, .Root__right-sidebar:has(*)::after, .Root__now-playing-bar::after {
+  position: absolute; top: -10px; left: 10px; z-index: 11; pointer-events: none;
+  padding: 0 4px; background: var(--ro-bg); color: var(--spice-subtext);
+  font: 500 14px/20px var(--ro-font); letter-spacing: -0.05ch; transition: color .2s ease;
+}
+.Root__nav-bar::after { content: "library"; }
+.Root__main-view::after { content: "browse"; }
+.Root__right-sidebar:has(*)::after { content: "info"; }
+.Root__now-playing-bar::after { content: "player"; }
+.Root__nav-bar:hover::before, .Root__main-view:hover::before, .Root__right-sidebar:hover::before, .Root__now-playing-bar:hover::before { border-color: var(--spice-accent); }
+.Root__nav-bar:hover::after, .Root__main-view:hover::after, .Root__right-sidebar:hover::after, .Root__now-playing-bar:hover::after { color: var(--spice-accent); }
+.Root__now-playing-bar { margin: 4px 0 0 !important; }
+.Root__right-sidebar:not(:has(*)) { background: none !important; }
+
+.main-yourLibraryX-libraryContainer, .main-yourLibraryX-library, .main-yourLibraryX-header,
+.Root__right-sidebar > div, .Root__right-sidebar aside, .Root__right-sidebar aside > div,
+.main-nowPlayingView-headerContainer, .main-view-container { background: transparent !important; box-shadow: none !important; }
+.Root__nav-bar, .Root__main-view, .Root__right-sidebar { --background-base: var(--ro-bg); }
+
+/* no album-colored gradients */
+#main-view main > div > div[style*="background-color"]:empty, #main-view main > div[style*="background-color"]:empty,
+.main-home-homeHeader, .main-home-filterChipsSection, .main-entityHeader-backgroundColor, .main-entityHeader-overlay,
+.main-entityHeader-background, .main-actionBarBackground-background, .main-topBar-background, .main-topBar-overlay,
+.main-nowPlayingView-coverArtVisualEnhancement, .main-nowPlayingView-canvasVisualEnhancement, .main-nowPlayingView-lyricsGradient {
+  background: transparent !important;
+}
+.before-scroll-node > div[style*="background-color"] { background: transparent !important; }
+/* artist pages: the tint under the photo (one class; the photo's own shade has two and stays) */
+#main-view div:not([class*=" "])[style*="--background-base"] { background: transparent !important; }
+/* the bar that stays on top while a page scrolls */
+#main-view main > div > div:has(> .contentSpacing .search-searchCategory-contentArea), .main-topBar-container { background: var(--ro-bg) !important; }
+
+/* ---------------- top: home + search ---------------- */
+[data-testid="home-button"], .main-globalNav-navLink, .main-globalNav-searchSection button[class*="button"], .main-globalNav-link-icon {
+  background: transparent !important; color: var(--spice-subtext) !important;
+}
+[data-testid="home-button"]:hover, .main-globalNav-navLink:hover { color: var(--spice-accent) !important; }
+.main-globalNav-searchInputContainer input, [data-testid="search-input"], form[role="search"] input {
+  background: var(--ro-bg) !important; color: var(--spice-text) !important;
+  border: var(--ro-box) !important; box-shadow: none !important;
+}
+form[role="search"] input:hover, form[role="search"] input:focus { border-color: var(--spice-accent) !important; }
+form[role="search"] input::placeholder, .main-globalNav-searchInputText { color: var(--spice-subtext) !important; }
+form[role="search"] kbd { background: var(--spice-misc) !important; color: var(--spice-text) !important; }
+
+/* ---------------- buttons + chips ---------------- */
+[data-encore-id="chip"], [data-encore-id="chip"] > * {
+  background: transparent !important; color: var(--spice-subtext) !important; border: 0 !important; box-shadow: none !important;
+}
+[data-encore-id="chip"] { border: 1px solid var(--spice-misc) !important; }
+[data-encore-id="chip"]:hover { border-color: var(--spice-accent) !important; }
+[data-encore-id="chip"]:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]) { border-color: var(--spice-accent) !important; }
+[data-encore-id="chip"]:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]),
+[data-encore-id="chip"]:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]) * {
+  background: var(--spice-accent) !important; color: var(--spice-on-accent) !important;
+}
+[data-encore-id="buttonPrimary"] > span, [data-testid="play-button"] > span, .main-playButton-PlayButton > span {
+  background: var(--spice-accent) !important; color: var(--spice-on-accent) !important; box-shadow: none !important;
+}
+[data-encore-id="buttonPrimary"] > span svg, [data-testid="play-button"] svg { fill: var(--spice-on-accent) !important; }
+[data-encore-id="buttonPrimary"]:hover > span, [data-testid="play-button"]:hover > span { background: var(--spice-accent2) !important; }
+[data-encore-id="buttonSecondary"] { border: 1px solid var(--spice-misc) !important; box-shadow: none !important; }
+[data-encore-id="buttonSecondary"]:hover { border-color: var(--spice-accent) !important; }
+
+/* the arrows at the end of a row of chips */
+[class*="search-searchCategory"] ~ * button, [data-encore-id="buttonSecondary"] > span { background: var(--ro-bg) !important; color: var(--spice-text) !important; }
+
+/* ---------------- lists ---------------- */
+.main-yourLibraryX-listItem [role="group"]:hover, .main-trackList-trackListRow:hover { background: var(--ro-hover) !important; }
+.main-yourLibraryX-listItem :is([aria-current], [aria-selected="true"]):not([aria-current="false"]),
+li[aria-selected="true"] > div[role="group"], .main-rootlist-rootlistItemLinkActive,
+.main-trackList-trackListRow[aria-selected="true"] {
+  background: var(--ro-active) !important; box-shadow: inset 3px 0 0 var(--spice-accent) !important;
+}
+.main-trackList-playingIcon, .main-trackList-rowTitle[data-is-playing="true"], .main-trackList-active .main-trackList-rowTitle { color: var(--spice-accent) !important; }
+.main-trackList-trackListHeaderRow { border-bottom: 1px solid var(--spice-misc) !important; }
+
+/* ---------------- cards + pictures ---------------- */
+.view-homeShortcutsGrid-shortcut, [data-testid="shortcut-card"] {
+  background: transparent !important; box-shadow: inset 0 0 0 1px var(--spice-misc) !important;
+}
+.view-homeShortcutsGrid-shortcut:hover, [data-testid="shortcut-card"]:hover { background: var(--ro-hover) !important; box-shadow: inset 0 0 0 1px var(--spice-accent) !important; }
+.main-card-card, [data-encore-id="card"] { background: transparent !important; box-shadow: none !important; }
+.main-card-card:hover, [data-encore-id="card"]:hover { background: var(--ro-hover) !important; }
+.main-cardImage-imageWrapper, .main-entityHeader-image, .main-entityHeader-shadow, .cover-art, .cover-art-image { box-shadow: none !important; }
+#main-view h2, #main-view h2 * { color: var(--spice-accent) !important; font-weight: 500 !important; }
+/* playlist, album and artist names in system24's block letters (letters it lacks fall back to the mono) */
+.main-entityHeader-title h1, .main-entityHeader-title h1 *, .main-entityHeader-title { font-family: "RO Ascii", var(--ro-font) !important; font-weight: 400 !important; letter-spacing: 0 !important; color: var(--spice-text) !important; }
+
+/* ---------------- right box: now playing, queue, devices ---------------- */
+.main-nowPlayingView-section, .main-nowPlayingView-lyricsContent, .main-nowPlayingView-aboutArtist,
+.main-nowPlayingView-credits, .main-nowPlayingView-queue {
+  background: transparent !important; border: 1px solid var(--spice-misc) !important; box-shadow: none !important;
+}
+.Root__right-sidebar * {
+  --background-elevated-base: var(--ro-hover) !important;
+  --background-tinted-base: var(--ro-hover) !important;
+  --lyrics-color-background: transparent !important;
+  --lyrics-color-active: var(--spice-accent) !important;
+  --lyrics-color-inactive: var(--spice-subtext) !important;
+  --lyrics-color-passed: var(--spice-subtext) !important;
+}
+
+/* ---------------- menus + dialogs ---------------- */
+.main-contextMenu-menu, [data-encore-id="popover"], .main-trackCreditsModal-container, .main-embedWidgetGenerator-container, [role="tooltip"], [data-encore-id="tooltip"] {
+  background: var(--ro-bg) !important; border: var(--ro-box) !important; box-shadow: none !important;
+}
+.main-contextMenu-menuItemButton:hover, .main-contextMenu-menuItemButton[aria-expanded="true"] { background: var(--spice-accent) !important; color: var(--spice-on-accent) !important; }
+.main-contextMenu-menuItemButton:hover * { color: var(--spice-on-accent) !important; }
+
+/* ---------------- player box ---------------- */
+.Root__now-playing-bar footer, .Root__now-playing-bar aside, .main-nowPlayingBar-nowPlayingBar { background: transparent !important; }
+.main-nowPlayingBar-nowPlayingBar { padding: 0 10px !important; }
+.main-trackInfo-name, .main-trackInfo-name * { color: var(--spice-text) !important; font-weight: 500 !important; }
+.main-trackInfo-artists, .main-trackInfo-artists * { color: var(--spice-subtext) !important; }
+[data-testid="control-button-playpause"], [data-testid="control-button-playpause"] > span { background: transparent !important; box-shadow: none !important; }
+[data-testid="control-button-playpause"] > span { border: 2px solid var(--spice-accent) !important; }
+[data-testid="control-button-playpause"] :is(span, svg, path) { color: var(--spice-accent) !important; fill: var(--spice-accent) !important; }
+[data-testid="control-button-playpause"]:hover > span { background: var(--spice-accent) !important; }
+[data-testid="control-button-playpause"]:hover :is(svg, path) { fill: var(--spice-on-accent) !important; }
+/* "Playing on …": a line of text instead of a solid bar */
+.Root__now-playing-bar .encore-bright-accent-set { background: transparent !important; border-top: 1px solid var(--spice-misc); }
+.Root__now-playing-bar .encore-bright-accent-set * { color: var(--spice-accent) !important; fill: var(--spice-accent) !important; }
+
+/* time + volume: rows of blocks, like a btop meter */
+.x-progressBar-progressBarBg {
+  height: 12px !important; background: var(--spice-misc) !important; overflow: hidden !important;
+  -webkit-mask: var(--ro-blocks); mask: var(--ro-blocks);
+}
+.x-progressBar-progressBarBg > div, .x-progressBar-sliderArea { height: 12px !important; background: transparent !important; }
+.x-progressBar-fillColor, .x-progressBar-progressFillColor { height: 12px !important; background: var(--spice-accent) !important; }
+.volume-bar :is(.x-progressBar-fillColor, .x-progressBar-progressFillColor) { background: var(--spice-accent2) !important; }
+.progress-bar__slider, .x-progressBar-handle { display: none !important; }
