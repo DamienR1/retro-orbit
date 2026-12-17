@@ -108,7 +108,7 @@ write_spicetify_theme() {  # all color schemes in one color.ini + the shared use
 
 spotify_xpui() {  # where Spotify (patched by Spicetify) loads its interface from
   local p c
-  p="$(spicetify path spotify 2>/dev/null | tail -n1)"
+  p="$(spicetify config spotify_path 2>/dev/null | tail -n1)"
   for c in "${p:+$p/Apps/xpui}" "$HOME/.local/share/spotify-launcher/install/usr/share/spotify/Apps/xpui" \
            "/opt/spotify/Apps/xpui" "/usr/share/spotify/Apps/xpui"; do
     [ -n "$c" ] && [ -d "$c" ] && { echo "$c"; return 0; }

@@ -24,4 +24,5 @@ echo "$pick" >"$file"
 if [[ $(jq -r '.bar.id // ""' "$HOME/.config/omarchy/shell.json" 2>/dev/null) != orbit.bar ]]; then
   omarchy bar use orbit.bar >/dev/null
   omarchy-restart-shell >/dev/null 2>&1
+  hyprctl reload >/dev/null 2>&1   # a screensaver cut off by the restart leaves the mouse pointer hidden
 fi

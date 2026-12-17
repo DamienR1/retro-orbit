@@ -1,10 +1,10 @@
 // Retro Orbit desktop widgets as an Omarchy service plugin (orbit.widgets).
 // Same cards as widgets/shell.qml on plain Arch: mission clock, weather, calendar, telemetry,
-// Proxmox, Hermes and the ISS tracker, shown on the main monitor while its workspace has no
+// Proxmox, Hermes, Home Assistant and the ISS tracker, shown on the main monitor while its workspace has no
 // windows. The card files are copied in from retro-orbit/widgets by install-omarchy.sh.
 // Edit mode (move with left-drag, resize with right-drag): Super+Alt+W, or
 // `omarchy-shell orbit-widgets toggle`. Hide a card: its key on a line of
-// ~/.config/retro-orbit/widgets-hidden (clock, weather, calendar, telemetry, proxmox, hermes, orbit).
+// ~/.config/retro-orbit/widgets-hidden (clock, weather, calendar, telemetry, proxmox, hermes, home, orbit).
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -23,6 +23,7 @@ Item {
     property var tele: ({})
     property var pve: ({})
     property var herm: ({})
+    property var home: ({})
     property var issNow: ({})
     property var issTrack: []
 
@@ -80,6 +81,14 @@ Item {
     Feed { id: calFeed; what: "calendar"; sink: v => shell.cal = v }
     Feed { id: pveFeed; what: "proxmox"; sink: v => shell.pve = v }
     Feed { id: hermFeed; what: "hermes"; sink: v => shell.herm = v }
+    Feed { id: homeFeed; what: "home"; sink: v => shell.home = v }
+    // a click on the Home Assistant card; its feed is read again once the switch is done
+    Process {
+        id: homeSwitch
+        property string entity
+        command: ["python3", "-I", shell.dataScript, "hometoggle", entity]
+        onExited: homeFeed.running = true
+    }
     // keep the last good position when one fetch fails
     Feed { id: issFeed; what: "iss"; sink: v => { if (!v.error || shell.issNow.latitude === undefined) shell.issNow = v } }
     Feed { id: trackFeed; what: "isstrack"; sink: v => { if (v.points) shell.issTrack = v.points } }
@@ -98,6 +107,7 @@ Item {
     Timer { interval: 10 * 60 * 1000; running: shell.widgetsOn; repeat: true; onTriggered: calFeed.running = true }
     Timer { interval: 30 * 1000; running: shell.cardsVisible && shell.shown("proxmox"); repeat: true; triggeredOnStart: true; onTriggered: pveFeed.running = true }
     Timer { interval: 30 * 1000; running: shell.cardsVisible && shell.shown("hermes"); repeat: true; triggeredOnStart: true; onTriggered: hermFeed.running = true }
+    Timer { interval: 15 * 1000; running: shell.cardsVisible && shell.shown("home") && shell.home.configured !== false; repeat: true; triggeredOnStart: true; onTriggered: homeFeed.running = true }
     Timer { interval: 10 * 1000; running: shell.cardsVisible && shell.shown("orbit"); repeat: true; triggeredOnStart: true; onTriggered: issFeed.running = true }
     Timer { interval: 5 * 60 * 1000; running: shell.cardsVisible && shell.shown("orbit"); repeat: true; triggeredOnStart: true; onTriggered: trackFeed.running = true }
     // a new day: re-read today's agenda right after midnight
@@ -112,7 +122,7 @@ Item {
         watchChanges: true
         onFileChanged: reload()
         onLoaded: shell.hiddenKeys = text().split("\n").map(l => l.trim()).filter(l => l)
-        onLoadFailed: shell.hiddenKeys = []
+        onLoadFailed: shell.hiddenKeys = ["hermes"]   // no file yet: only people who run Hermes want its card
     }
 
     // saved widget positions (drag a card to move it; retro-theme --widgets reset forgets them)
@@ -129,6 +139,7 @@ Item {
             property var telemetry: null
             property var proxmox: null
             property var hermes: null
+            property var home: null
             property var orbit: null
         }
     }
@@ -167,7 +178,7 @@ Item {
         function toggle(): void { shell.editing = !shell.editing }
         // re-read every card's data now (orbit-setup runs it after a change)
         function refresh(): void {
-            for (const f of [missionFeed, weatherFeed, calFeed, pveFeed, hermFeed, issFeed, trackFeed]) f.running = true
+            for (const f of [missionFeed, weatherFeed, calFeed, pveFeed, hermFeed, homeFeed, issFeed, trackFeed]) f.running = true
         }
     }
 
@@ -245,5 +256,15 @@ Item {
         screen: shell.mainScreen; visible: shell.cardsVisible && shell.shown(key); editing: shell.editing; grid: shell.grid
         layout: saved; key: "hermes"; defaultX: shell.leftX; defaultY: 72 + orbitWin.implicitHeight + shell.grid
         HermesCard { h: shell.herm; now: clock.date }
+    }
+    Floating {
+        // hidden until connected (orbit-setup home), like Proxmox
+        screen: shell.mainScreen; visible: shell.cardsVisible && shell.shown(key) && (shell.editing || (shell.home.configured !== undefined && shell.home.configured !== false))
+        editing: shell.editing; grid: shell.grid
+        layout: saved; key: "home"; defaultX: shell.leftX; defaultY: 72 + orbitWin.implicitHeight + hermWin.implicitHeight + 2 * shell.grid
+        HomeCard {
+            h: shell.home; busy: homeSwitch.running ? homeSwitch.entity : ""
+            onToggled: id => { if (!homeSwitch.running) { homeSwitch.entity = id; homeSwitch.running = true } }
+        }
     }
 }

@@ -7,6 +7,9 @@
   data.py telemetry  one JSON line every 2 s: cpu/ram/temp/disk % and network bytes/s
   data.py proxmox    cluster summary over ssh to the node in ~/.config/retro-orbit/proxmox.host
   data.py hermes     Hermes Agent gateway, Ollama, last session and next scheduled job (all local)
+  data.py home       Home Assistant: the picked devices, lights on, doors open, low batteries
+  data.py homelist   what can be picked, one "name<tab>entity id" per line (orbit-setup home)
+  data.py hometoggle <entity id>   switch a light, switch or fan
   data.py iss        ISS position from wheretheiss.at, plus its distance from the weather location
   data.py isstrack   ISS ground track, 40 minutes back to 50 minutes ahead
 
@@ -16,6 +19,7 @@ import json
 import re
 import subprocess
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -72,14 +76,17 @@ def compass(deg):
     return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][round(deg / 45) % 8]
 
 
-def omarchy_location():
+def omarchy_location(lookup=True):
     """Omarchy's weather spot as (lat, lon, city, imperial), or None: the place saved with
     omarchy-weather-location --set (with or without coordinates), else the one Omarchy looks
-    up from the IP address; a place without coordinates is found with Open-Meteo's geocoder."""
+    up from the IP address; a place without coordinates is found with Open-Meteo's geocoder.
+    lookup=False: only a place saved with coordinates, so no network."""
     try:
         saved = json.loads((HOME / ".local/state/omarchy/settings/weather.json").read_text())
     except (OSError, ValueError):
         saved = {}
+    if not lookup and not ("latitude" in saved and "longitude" in saved):
+        return None
     name = saved.get("name") or ""
     if not name:
         try:
@@ -105,24 +112,29 @@ def omarchy_location():
     return lat, lon, name, country in ("US", "LR", "MM")
 
 
-def weather():
-    imperial = False
+def home_location(lookup=True):
+    """(lat, lon, city, imperial) for the weather and ISS cards, or None: the waybar-weather
+    files, else Omarchy's weather spot."""
     try:
         lat, lon = [float(x) for x in first_value(WEATHER_DIR / "geolocation.txt").split(",")[:2]]
     except (OSError, ValueError):
-        spot = omarchy_location()
-        if not spot:
-            return {"error": "No location yet: menu → Setup → Location"}
-        lat, lon, city, imperial = spot
-    else:
-        try:
-            city = first_value(WEATHER_DIR / "cityname.txt")
-        except OSError:
-            city = ""
-        try:
-            imperial = bool(re.search(r'(?m)^\s*units\s*=\s*"imperial"', (WEATHER_DIR / "config.toml").read_text()))
-        except OSError:
-            pass
+        return omarchy_location(lookup)
+    try:
+        city = first_value(WEATHER_DIR / "cityname.txt")
+    except OSError:
+        city = ""
+    try:
+        imperial = bool(re.search(r'(?m)^\s*units\s*=\s*"imperial"', (WEATHER_DIR / "config.toml").read_text()))
+    except OSError:
+        imperial = False
+    return lat, lon, city, imperial
+
+
+def weather():
+    spot = home_location()
+    if not spot:
+        return {"error": "No location yet: menu → Setup → Location"}
+    lat, lon, city, imperial = spot
     url = ("https://api.open-meteo.com/v1/forecast"
            f"?latitude={lat:.3f}&longitude={lon:.3f}"
            "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m"
@@ -393,6 +405,105 @@ def hermes():
     return out
 
 
+# ---------------------------------------------------------------- home assistant
+# home-assistant.url, .token (a long-lived token, mode 600) and .entities (one entity id per line)
+HA = HOME / ".config/retro-orbit"
+HA_TOGGLE = ("light", "switch", "fan", "input_boolean")
+HA_OPEN = ("door", "window", "garage_door", "opening")
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a):
+        return None   # urllib would send the token along to wherever the redirect points
+
+
+def ha_read(name):
+    try:
+        return (HA / f"home-assistant.{name}").read_text().strip()
+    except OSError:
+        return ""
+
+
+def ha_call(path, body=None):
+    req = urllib.request.Request(ha_read("url").rstrip("/") + "/api/" + path,
+                                 data=None if body is None else json.dumps(body).encode(),
+                                 headers={"Authorization": "Bearer " + ha_read("token"), "Content-Type": "application/json",
+                                          "User-Agent": "retro-orbit-widgets"})
+    with urllib.request.build_opener(NoRedirect).open(req, timeout=10) as r:
+        return json.loads(r.read())
+
+
+def ha_row(s):
+    eid, state, a = s["entity_id"], s["state"], s.get("attributes", {})
+    domain, kind, ok = eid.split(".")[0], a.get("device_class"), s["state"] not in ("unavailable", "unknown")
+    on = state in ("on", "open", "unlocked") and ok
+    if not ok:
+        value = "offline"
+    elif domain == "climate":
+        value = f"{a['current_temperature']}°" if a.get("current_temperature") is not None else state
+    elif domain == "binary_sensor" and kind in HA_OPEN:
+        value = "open" if on else "closed"
+    elif domain == "sensor":
+        try:
+            state = f"{float(state):.1f}".removesuffix(".0")
+        except ValueError:
+            pass
+        value = " ".join(x for x in (state, a.get("unit_of_measurement")) if x)
+    else:
+        value = state.replace("_", " ")
+    return {"id": eid, "name": " ".join((a.get("friendly_name") or eid).split()), "value": value, "on": on, "ok": ok,
+            "toggle": domain in HA_TOGGLE}
+
+
+def summarize_ha(states, picked):
+    by_id = {s["entity_id"]: s for s in states}
+    lights = [s for s in states if s["entity_id"].startswith("light.")]
+
+    def low(s):
+        if s.get("attributes", {}).get("device_class") != "battery":
+            return False
+        if s["entity_id"].startswith("binary_sensor."):
+            return s["state"] == "on"
+        try:
+            return float(s["state"]) < 20
+        except ValueError:
+            return False
+    return {
+        "configured": True,
+        "rows": [ha_row(by_id.get(e, {"entity_id": e, "state": "unavailable"})) for e in picked],
+        "lightsOn": sum(s["state"] == "on" for s in lights), "lights": len(lights),
+        "open": sum(s["state"] == "on" and s["entity_id"].startswith("binary_sensor.")
+                    and s.get("attributes", {}).get("device_class") in HA_OPEN for s in states),
+        "lowBattery": sum(map(low, states)),
+    }
+
+
+def home():
+    if not (ha_read("url") and ha_read("token")):
+        return {"configured": False}
+    try:
+        return summarize_ha(ha_call("states"), ha_read("entities").split())
+    except urllib.error.HTTPError as e:
+        return {"configured": True, "error": "Token refused: menu → Setup → Retro Orbit → Home Assistant" if e.code == 401
+                else f"Home Assistant answered with error {e.code}"}
+    except Exception as e:
+        return {"configured": True, "error": f"Home Assistant unreachable ({e.__class__.__name__})"}
+
+
+def home_list():
+    useful = HA_TOGGLE + ("climate", "lock", "cover", "sensor", "binary_sensor")
+    rows = [ha_row(s) for s in ha_call("states") if s["entity_id"].split(".")[0] in useful]
+    rows.sort(key=lambda r: (useful.index(r["id"].split(".")[0]), r["name"].lower()))
+    for r in rows:
+        print(f"{r['name']}\t{r['id']}")
+
+
+def home_toggle(entity):
+    if entity.split(".")[0] not in HA_TOGGLE:
+        sys.exit("not something this card switches")
+    ha_call("services/homeassistant/toggle", {"entity_id": entity})
+
+
 # ---------------------------------------------------------------- iss
 ISS_API = "https://api.wheretheiss.at/v1/satellites/25544"
 
@@ -410,16 +521,13 @@ def iss():
     except Exception as e:
         return {"error": f"ISS position unavailable ({e.__class__.__name__})"}
     out = {k: d.get(k) for k in ("latitude", "longitude", "altitude", "velocity", "visibility", "footprint", "solar_lat", "solar_lon")}
-    try:
-        out["imperial"] = bool(re.search(r'(?m)^\s*units\s*=\s*"imperial"', (WEATHER_DIR / "config.toml").read_text()))
-    except OSError:
-        out["imperial"] = False
-    try:   # distance is worked out here; the location never leaves this machine
-        lat, lon = [float(x) for x in first_value(WEATHER_DIR / "geolocation.txt").split(",")[:2]]
-        out["home"] = {"lat": lat, "lon": lon, "name": first_value(WEATHER_DIR / "cityname.txt").split(",")[0],
+    # shortcut: no home mark for a place Omarchy only guessed from the IP address; cache the lookup if that matters
+    spot = home_location(lookup=False)   # this runs every 10 s
+    out["imperial"] = bool(spot and spot[3])
+    if spot:   # distance is worked out here; the ISS service never gets the location
+        lat, lon, city, _ = spot
+        out["home"] = {"lat": lat, "lon": lon, "name": city.split(",")[0],
                        "km": round(great_circle_km(lat, lon, d["latitude"], d["longitude"]))}
-    except (OSError, ValueError):
-        pass
     return out
 
 
@@ -457,6 +565,18 @@ def self_test():
     assert [n["name"] for n in sm["nodes"]] == ["A", "B"] and sm["online"] == 1, sm
     assert sm["nodes"][1]["running"] == 1 and sm["nodes"][1]["stopped"] == 1 and sm["guests"] == 2, sm
     assert sm["pool"] == {"name": "big", "pct": 25} and sm["backup"] is None, sm
+    ha = summarize_ha([
+        {"entity_id": "light.desk", "state": "on", "attributes": {"friendly_name": "Desk  lamp"}},
+        {"entity_id": "light.hall", "state": "off"}, {"entity_id": "light.gone", "state": "unavailable"},
+        {"entity_id": "sensor.t", "state": "21.46", "attributes": {"unit_of_measurement": "°C"}},
+        {"entity_id": "binary_sensor.front", "state": "on", "attributes": {"device_class": "door"}},
+        {"entity_id": "sensor.b", "state": "9", "attributes": {"device_class": "battery"}},
+        {"entity_id": "sensor.c", "state": "unknown", "attributes": {"device_class": "battery"}}],
+        ["light.desk", "sensor.t", "binary_sensor.front", "light.removed"])
+    assert (ha["lightsOn"], ha["lights"], ha["open"], ha["lowBattery"]) == (1, 3, 1, 1), ha
+    assert [(r["name"], r["value"], r["toggle"]) for r in ha["rows"]] == [
+        ("Desk lamp", "on", True), ("sensor.t", "21.5 °C", False), ("binary_sensor.front", "open", False),
+        ("light.removed", "offline", True)], ha
     print("ok")
 
 
@@ -471,8 +591,14 @@ if __name__ == "__main__":
     if cmd == "test":
         self_test()
         sys.exit(0)
+    if cmd == "homelist":
+        home_list()
+        sys.exit(0)
+    if cmd == "hometoggle":
+        home_toggle(sys.argv[2])
+        sys.exit(0)
     fn = {"mission": mission, "weather": weather, "calendar": calendar, "proxmox": proxmox,
-          "hermes": hermes, "iss": iss, "isstrack": isstrack}.get(cmd)
+          "hermes": hermes, "home": home, "iss": iss, "isstrack": isstrack}.get(cmd)
     if not fn:
         sys.exit(__doc__)
     print(json.dumps(fn(), ensure_ascii=False))

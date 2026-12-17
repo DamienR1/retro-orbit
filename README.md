@@ -21,6 +21,26 @@ scripts. The setup command below installs Hyprland and every package it needs, t
 
 ---
 
+## On Omarchy 4.6
+
+The guide below is for plain Arch. On Omarchy, Retro Orbit adds its themes, bar, desktop widgets, cursors and menu
+entries to the desktop you have:
+
+```bash
+git clone https://github.com/DamienR1/retro-orbit ~/retro-orbit
+~/retro-orbit/omarchy/install-omarchy.sh
+```
+
+| Command | Does |
+|---|---|
+| `orbit-setup update` | Get the newest Retro Orbit and install it; your theme, bar and settings stay (menu: Setup → Retro Orbit → Update) |
+| `orbit-setup uninstall` | Remove it and put back your earlier theme, wallpaper, bar, prompt, cursor and app themes. `--purge` also deletes your settings |
+| `orbit-setup spotify` | Let Spicetify theme Spotify (once, and again after a Spotify update) |
+| `omarchy/boot-splash.sh` | The boot splash; `boot-splash.sh restore` takes it off again |
+| `omarchy/export-plugins.sh <folder>` | The bar, stats and widgets as separate plugin repos for Omarchy's plugin page |
+
+---
+
 ## Full install guide
 
 ### Part 1 — Install Arch Linux

@@ -58,7 +58,7 @@ PanelWindow {
         Txt { id: badgeText; x: 4; font.pixelSize: 13; color: win.cardItem ? win.cardItem.badgeFg : Theme.cool; text: win.cardItem ? win.cardItem.badge : "" }
     }
     readonly property var titles: ({ orbit: "¹orbit tracker", proxmox: "²proxmox", clock: "³mission clock", calendar: "⁴calendar",
-                                     hermes: "⁵hermes", weather: "⁶weather", telemetry: "⁷telemetry" })
+                                     hermes: "⁵hermes", weather: "⁶weather", telemetry: "⁷telemetry", home: "⁸home" })
     Rectangle {
         visible: Theme.retro && !!win.titles[win.key]
         x: 12; y: face.y - height / 2

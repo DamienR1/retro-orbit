@@ -6,6 +6,7 @@
 #            (your system24 stays as it is); written into every Vencord-based client
 #   Steam:   the Retro Orbit skin for Millennium, in every Steam install
 #   Spotify: the Retro Orbit Spicetify theme, once Spicetify is installed
+# app-themes.sh restore: take all three off again (uninstall-omarchy.sh)
 # Uses the Arch version's app code (lib/apps.sh) from this repo.
 set -u
 
@@ -17,6 +18,58 @@ RETRO_DIR=$CFG_HOME/retro-orbit
 mkdir -p "$RETRO_DIR"
 for x in templates extras themes; do [[ -e $RETRO_DIR/$x ]] || ln -s "$repo/$x" "$RETRO_DIR/$x"; done
 STATE=$RETRO_DIR
+
+if [[ ${1:-} == restore ]]; then   # uninstall-omarchy.sh: every app back to its own look
+  # shellcheck source=../lib/apps.sh
+  source "$repo/lib/apps.sh"
+  for d in $(discord_dirs); do
+    rm -f "$d"/themes/retro-orbit-system24.theme.css "$d"/themes/.retro-orbit-system24-*
+    [[ ! -s $d/settings/settings.json ]] || python3 -I - "$d/settings/settings.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+if "enabledThemes" in d:
+    d["enabledThemes"] = [t for t in d["enabledThemes"] if t != "retro-orbit-system24.theme.css"]
+    json.dump(d, open(p, "w"), indent=4)
+PY
+  done
+  if [[ -s $MILLENNIUM_CFG ]]; then
+    python3 -I - "$MILLENNIUM_CFG" "$(cat "$STATE/steam-theme.before" 2>/dev/null || echo default)" "$STEAM_THEME" <<'PY'
+import json, sys
+p, old, name = sys.argv[1:4]
+d = json.load(open(p))
+if d.get("themes", {}).get("activeTheme") == name:
+    d["themes"]["activeTheme"] = old
+    json.dump(d, open(p, "w"), indent=4)
+PY
+  fi
+  for d in $(steam_dirs); do rm -rf "$d/millennium/themes/$STEAM_THEME" "$d/steamui/skins/$STEAM_THEME"; done
+  if [[ -f $STATE/.spotify-enabled ]] && command -v spicetify >/dev/null 2>&1; then
+    mapfile -t old <"$STATE/spicetify-theme.before" 2>/dev/null || old=()
+    spicetify -q config current_theme "${old[0]:-}" color_scheme "${old[1]:-}" >/dev/null 2>&1
+    if [[ -n ${old[0]:-} ]]; then spicetify -q --no-restart apply; else spicetify -q --no-restart restore; fi >/dev/null 2>&1
+    rm -rf "$(dirname "$(spicetify -c 2>/dev/null)")/Themes/RetroOrbit"
+  fi
+  rm -f "$STATE"/.spotify-noted "$STATE"/.steam-enabled "$STATE"/steam-theme.before "$STATE"/.spotify-enabled "$STATE"/spicetify-theme.before
+  exit 0
+fi
+
+if [[ ${1:-} == setup-spotify ]]; then   # orbit-setup spotify, in a terminal
+  command -v spicetify >/dev/null || { echo "Install Spicetify first: yay -S spicetify-bin"; exit 1; }
+  dir=$(spicetify config spotify_path 2>/dev/null | tail -n1)
+  [[ -n $dir && -d $dir/Apps ]] || { echo "Spicetify can't find Spotify. Open Spotify once and sign in, then run this again."; exit 1; }
+  if [[ ! -w $dir || ! -w $dir/Apps ]]; then   # as Spicetify's own guide says for a Spotify in /opt
+    echo "Spicetify needs to write in $dir (asks for your password)."
+    sudo chmod a+wr "$dir" && sudo chmod -R a+wr "$dir/Apps" || exit 1
+  fi
+  rm -f "$STATE/.spotify-enabled"
+  "$0"
+  for _ in {1..60}; do
+    [[ -f $STATE/.spotify-enabled ]] && { echo "Spotify is themed and follows your theme. Restart it if it's open."; exit 0; }
+    sleep 1
+  done
+  echo "Spicetify couldn't patch Spotify. See why: spicetify backup apply"; exit 1
+fi
 
 theme=$(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null || true)
 [[ $theme == retro-* && -f $RETRO_DIR/themes/${theme#retro-}.palette ]] || exit 0
@@ -78,13 +131,21 @@ fi
 
 # Spotify (Spicetify): every color scheme in one theme, this one picked; open Spotify recolors
 # when you click into it. The first time, Spicetify patches Spotify (in the background).
-if command -v spicetify >/dev/null 2>&1 && spicetify path spotify >/dev/null 2>&1; then
+spotify=$(spicetify config spotify_path 2>/dev/null | tail -n1)
+if [[ -n $spotify && -d $spotify/Apps ]]; then
   SPICE_THEME_DIR=$(dirname "$(spicetify -c 2>/dev/null)")/Themes/RetroOrbit
   write_spicetify_theme
+  if [[ ! -e $STATE/spicetify-theme.before && $(spicetify config current_theme 2>/dev/null) != RetroOrbit ]]; then
+    { spicetify config current_theme; spicetify config color_scheme; } >"$STATE/spicetify-theme.before" 2>/dev/null
+  fi
   spicetify -q config current_theme RetroOrbit color_scheme "$NAME" inject_theme_js 1 >/dev/null 2>&1
   if [[ ! -f $STATE/.spotify-enabled ]] || ! write_spotify_live; then
-    touch "$STATE/.spotify-enabled"
-    ( spicetify -q backup >/dev/null 2>&1; spicetify -q --no-restart apply >/dev/null 2>&1 && write_spotify_live ) >/dev/null 2>&1 &
+    if [[ -w $spotify && -w $spotify/Apps ]]; then
+      ( spicetify -q backup; spicetify -q --no-restart apply && touch "$STATE/.spotify-enabled" && write_spotify_live ) >/dev/null 2>&1 &
+    elif [[ ! -f $STATE/.spotify-noted ]]; then   # /opt/spotify is root's; said once
+      todo+=("Spotify: run 'orbit-setup spotify' once in a terminal (asks for your password).")
+      touch "$STATE/.spotify-noted"
+    fi
   fi
 fi
 

@@ -25,8 +25,8 @@ if [[ -d $src ]]; then
   fi
   mkdir -p "$HOME/.config/fastfetch"
   cp -f "$src/fastfetch.jsonc" "$HOME/.config/fastfetch/retro-orbit.jsonc"
-elif ours && [[ -f $saved ]]; then
-  cp -f "$saved" "$star"
+elif ours; then
+  if [[ -f $saved ]]; then cp -f "$saved" "$star"; else rm -f "$star"; fi   # none saved: there was none
 fi
 
 # Cursor: the theme's Retro Orbit cursor (install-omarchy.sh copies them to ~/.local/share/icons).

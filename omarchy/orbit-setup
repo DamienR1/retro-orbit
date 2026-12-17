@@ -4,8 +4,12 @@
 #   orbit-setup location               search a place: the weather and ISS cards use it (Omarchy's weather too)
 #   orbit-setup calendar               paste a private iCal link for the calendar card, or remove it
 #   orbit-setup proxmox                connect the Proxmox card to a node over ssh (opens a terminal)
+#   orbit-setup home                   connect the Home Assistant card and pick its devices (opens a terminal)
+#   orbit-setup spotify                let Spicetify theme Spotify (asks for your password; again after a Spotify update)
 #   orbit-setup blackout on|off|toggle black background behind windows
 #   orbit-setup widgets on|off|toggle  desktop widgets shown or hidden
+#   orbit-setup update                 get the newest Retro Orbit and install it (opens a terminal)
+#   orbit-setup uninstall              remove Retro Orbit and put back what was there (asks first)
 set -uo pipefail
 
 RD=$HOME/.config/retro-orbit
@@ -97,6 +101,46 @@ proxmox() {
   echo "Connected to $target. The card fills in within 30 s."
 }
 
+home() {
+  if [[ ! -t 0 ]]; then
+    exec omarchy-launch-floating-terminal-with-presentation "$0 home"
+  fi
+  local ha=$RD/home-assistant data=$HOME/.config/omarchy/plugins/orbit.widgets/data.py url token code list picked again=""
+  if [[ -s $ha.url && -s $ha.token ]]; then
+    again=$(gum choose --header "Home Assistant: $(cat "$ha.url")" "Pick devices" "New address or token" "Disconnect") || return 0
+    if [[ $again == Disconnect ]]; then
+      rm -f "$ha.url" "$ha.token" "$ha.entities"; refresh
+      echo "Disconnected. Delete the token in Home Assistant too: your name → Security."; return 0
+    fi
+  fi
+  if [[ $again != "Pick devices" ]]; then
+    url=$(cat "$ha.url" 2>/dev/null || jq -r '.baseUrl // empty' "$HOME/.config/omarchy/hass/config.json" 2>/dev/null)
+    url=$(gum input --width 70 --value "$url" --placeholder "http://homeassistant.local:8123" --prompt "Address: ") || return 1
+    url=${url//[[:space:]]/}; url=${url%/}
+    [[ $url =~ ^https?://[^/\"]+ ]] || { echo "The address must start with http:// or https://. Nothing changed."; return 1; }
+    echo "Make a token: open $url/profile/security, scroll to Long-lived access tokens, Create token, copy it."
+    token=$(gum input --password --char-limit 0 --width 70 --prompt "Paste the token: ") || return 1
+    token=${token//[[:space:]]/}
+    [[ $token =~ ^[A-Za-z0-9._-]+$ ]] || { echo "That doesn't look like a token. Nothing changed."; return 1; }
+    # through a pipe, so the token never shows in the process list
+    code=$(printf 'header = "Authorization: Bearer %s"\n' "$token" | curl -sS -K - -m 10 -o /dev/null -w '%{http_code}' "$url/api/")
+    case $code in
+      200) ;;
+      401) echo "Home Assistant refused that token. Nothing changed."; return 1 ;;
+      *) echo "No Home Assistant answer at $url (got ${code:-nothing}). Nothing changed."; return 1 ;;
+    esac
+    (umask 077; printf '%s\n' "$token" >"$ha.token.new") && mv -f "$ha.token.new" "$ha.token"
+    printf '%s\n' "$url" >"$ha.url"
+    echo "Connected."
+  fi
+  list=$(python3 -I "$data" homelist) && [[ -n $list ]] || { echo "Couldn't read the device list."; return 1; }
+  picked=$(gum filter --limit 8 --height 20 --header "Up to 8 devices: type to search, Tab to pick, Enter when done" <<<"$list") || picked=""
+  [[ -n $picked ]] && awk '{print $NF}' <<<"$picked" >"$ha.entities"
+  show_card home
+  refresh
+  echo "Done. The card shows on an empty workspace; click a light or switch to toggle it."
+}
+
 switch() {  # switch <name> <default> on|off|toggle|status: "on" or "off" in $RD/<name>, read by the widgets
   local f=$RD/$1 now
   now=$(cat "$f" 2>/dev/null || echo "$2")
@@ -113,7 +157,15 @@ case ${1:-} in
   location) location ;;
   calendar) calendar ;;
   proxmox) proxmox ;;
+  home) home ;;
+  spotify) exec "@REPO@/omarchy/app-themes.sh" setup-spotify ;;
   blackout) switch blackout off "${2:-}" ;;
   widgets) switch widgets on "${2:-}" ;;
-  *) sed -n '3,8p' "$0" | sed 's/^# *//'; exit 1 ;;
+  update | uninstall)
+    # (install-omarchy.sh fills in the repo's path)
+    script="@REPO@/omarchy/$1-omarchy.sh"
+    [[ -x $script ]] || { note "Retro Orbit" "Its repo copy is gone: $script"; exit 1; }
+    [[ -t 0 ]] || exec omarchy-launch-floating-terminal-with-presentation "$0 $1"
+    exec "$script" "${@:2}" ;;
+  *) sed -n '3,12p' "$0" | sed 's/^# *//'; exit 1 ;;
 esac

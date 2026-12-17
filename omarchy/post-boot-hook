@@ -1,0 +1,7 @@
+#!/bin/bash
+# Retro Orbit post-boot hook (installed as ~/.config/omarchy/hooks/post-boot.d/50-retro-orbit).
+# At login Hyprland loads the cursor called "default" and writes that name to gsettings, over the
+# theme's cursor. This sets the one the theme-set hook chose again; Hyprland copies it to gsettings.
+index=$HOME/.icons/default/index.theme
+grep -qs "Retro Orbit cursor" "$index" || exit 0
+hyprctl setcursor "$(sed -n 's/^Inherits=//p' "$index")" "${XCURSOR_SIZE:-24}" >/dev/null

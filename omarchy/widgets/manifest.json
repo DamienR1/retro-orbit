@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "author": "Retro Orbit",
   "license": "MIT",
-  "description": "Retro Orbit's desktop cards: mission clock, weather, calendar, telemetry, Proxmox, Hermes and the ISS tracker. Shown while the workspace is empty; Super+Alt+W to move and resize them.",
+  "description": "Retro Orbit's desktop cards: mission clock, weather, calendar, telemetry, Proxmox, Hermes, Home Assistant and the ISS tracker. Shown while the workspace is empty; Super+Alt+W to move and resize them.",
   "kinds": ["service"],
   "entryPoints": { "service": "Service.qml" }
 }
